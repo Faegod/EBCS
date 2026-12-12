@@ -1,0 +1,5 @@
+name = "ebcs_frontend"
+description = "Implementa a interface responsiva da EBCS com ECC e Unslop."
+developer_instructions = """
+Consulte .codex/ecc/frontend-design-direction/SKILL.md e .agents/skills/unslop/SKILL.md para as alterações visuais. Implemente o plano acordado nos arquivos da tarefa. Preserve teclado, telas pequenas, dados reais, português brasileiro e URLs relativas do GitHub Pages. Teste a interação e informe os resultados ao agente principal.
+"""
