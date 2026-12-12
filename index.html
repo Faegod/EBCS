@@ -1,47 +1,205 @@
 <!doctype html>
 <html lang="pt-BR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EBCS — Elite Brasiliense de Counter Strike</title>
-<meta name="description" content="Mixes de CS2 na Glacon, em Brasília. Conheça os formatos de 20 e 30 jogadores da EBCS.">
-<link rel="stylesheet" href="style.css">
-<header><a href="./" class="brand"><i></i>EBCS</a><a href="#formatos">Formatos <span>↘</span></a></header>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0d0e">
+  <title>EBCS — Elite Brasiliense de Counter-Strike</title>
+  <meta name="description" content="Mixes presenciais de Counter-Strike 2 toda segunda e quinta na Glacon, em Brasília. Conheça a comunidade, os times de cinco e os campeonatos da EBCS.">
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="preload" as="font" href="assets/anton.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/brasilia.webp">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mix.css">
+  <script src="main.js" defer></script>
+  <script src="mix.js" defer></script>
+</head>
+<body id="inicio">
+<a class="skip" href="#sobre">Pular para o conteúdo</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.3M7 17h2m3 0h2"/></symbol>
+  <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></symbol>
+</svg>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="#inicio" class="crest" aria-label="EBCS, início"><img src="assets/ebcs-160.webp" alt="EBCS" width="160" height="179"></a>
+    <nav id="links" aria-label="Navegação principal">
+      <a href="#sobre">A EBCS</a>
+      <a href="#jogo">O jogo</a>
+      <a href="#mix">Como funciona</a>
+      <a href="#formatos">Formatos</a>
+      <a href="#encontros">Onde jogar</a>
+    </nav>
+    <a class="action player-link" href="jogador.html">Já sou jogador <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+  </div>
+</header>
 <main>
-<section class="hero">
-<div class="copy">
-<div class="label">CS2 &nbsp; / &nbsp; Brasília, DF</div>
-<h1>Elite Brasiliense<br><em>de Counter Strike</em></h1>
-<p>Mixes presenciais de 5 contra 5 na Glacon, toda segunda e quinta.</p>
-</div>
-<img src="brasilia.svg" alt="" width="520" height="410">
+  <section class="hero" aria-labelledby="headline">
+    <div class="scene"><img src="assets/brasilia.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+    <div class="wrap intro">
+      <div class="kicker"><i aria-hidden="true"></i>Elite Brasiliense de Counter-Strike</div>
+      <h1 id="headline">O Counter-Strike<br>de <span>Brasília</span></h1>
+      <p>Toda segunda e quinta, a Glacon reúne a comunidade de CS2 para jogar 5 contra 5.</p>
+      <a class="action primary" href="#sobre">Conhecer a EBCS <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <div class="wrap hero-base">
+      <div><svg class="icon" aria-hidden="true"><use href="#pin"/></svg> Glacon, Brasília — DF</div>
+      <div><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg> Segundas e quintas</div>
+      <div><svg class="icon" aria-hidden="true"><use href="#team"/></svg> 5 contra 5</div>
+      <a href="#sobre"><span class="mouse"></span> Role para explorar</a>
+    </div>
+  </section>
+  <section id="sobre" class="section wrap split">
+    <div class="story reveal">
+      <div class="eyebrow">A comunidade</div>
+      <h2>Da fila online<br>pra mesma mesa</h2>
+      <p>Na Elite Brasiliense de Counter-Strike, você chega à lan house sem precisar montar um time. A cada encontro, a gente mistura os jogadores e sorteia as equipes. É daí que vem o nome <strong>mix</strong>.</p>
+      <p>Na Glacon, quem joga por diversão divide a bancada com profissionais. Hoje vocês podem disputar uma final. No próximo mix, podem sentar lado a lado pelo mesmo time.</p>
+    </div>
+    <div class="lan-art reveal"><img loading="lazy" src="assets/lan.webp" alt="" width="960" height="960"></div>
+  </section>
+  <section id="jogo" class="section game">
+    <div class="wrap split">
+      <div class="story reveal">
+        <div class="eyebrow">Counter-Strike 2</div>
+        <h2>Dez jogadores,<br>dois lados</h2>
+        <p>Uma partida acontece em um cenário chamado mapa. A disputa é dividida em rodadas curtas, os <em>rounds</em>. Cada round vencido vale um ponto no placar.</p>
+        <p>Selecione uma etapa para acompanhar a partida.</p>
+        <div class="stages" role="group" aria-label="Etapas da partida">
+          <button aria-pressed="true">Equipes</button>
+          <button aria-pressed="false">Rodada</button>
+          <button aria-pressed="false">Vitória</button>
+        </div>
+        <p id="explain" aria-live="polite">Cinco jogadores de cada lado. Uma equipe ataca e a outra defende. Depois de 12 rounds, elas trocam de lado.</p>
+      </div>
+      <div class="board reveal" data-stage="0" aria-hidden="true">
+        <svg class="radar" viewBox="0 0 500 440" fill="none">
+          <defs>
+            <pattern id="grid" patternUnits="userSpaceOnUse" width="22" height="22"><path d="M0 22V0H22" stroke="#ffffff" opacity=".12"/></pattern>
+          </defs>
+          <circle cx="250" cy="220" r="211" fill="url(#grid)" stroke="#d6bf83" stroke-opacity=".32"/>
+          <g stroke="#ffffff40" stroke-dasharray="3 6">
+            <circle cx="250" cy="220" r="168"/><circle cx="250" cy="220" r="108"/>
+            <path d="M0 220h500M250 0v440"/>
+          </g>
+          <g class="plan" stroke="#9b927b" stroke-width="2" fill="#292925" stroke-linejoin="round">
+            <path d="M158 64h90v44h74V83h42v53h34v50h-66v62h82v60h-36v34H252v41h-80v-43h-61v-58H77v-80h54v-68h27Z"/>
+            <path d="M201 64v48h-43m90-4v60h-56v37h84v-52h56v33m-201 16h32v62H77m115-59v60h54v36h-47v39m47-75h48v-47h38m-80 124v-40h70v-54m0 54h56" fill="none"/>
+          </g>
+          <g class="players"></g>
+        </svg>
+        <span class="result">13</span>
+        <div class="legend"><span>Ataque</span><span>Defesa</span></div>
+      </div>
+    </div>
+  </section>
+  <section id="mix" class="section wrap split journey">
+    <div class="story reveal">
+      <div class="eyebrow">Como funciona o mix</div>
+      <h2>Da lista<br>à final</h2>
+      <p>Os times mudam a cada encontro. Do primeiro mapa até a decisão, você joga com a mesma equipe.</p>
+      <a class="text-link" href="#caixas">Entenda as caixas <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <ol class="timeline">
+      <li><h3>Confirmação</h3><p>Coloque seu nome na lista da comunidade. A ordem de inscrição define quem fica com as vagas.</p></li>
+      <li><h3>Encontro na Glacon</h3><p>Com 20 jogadores, rola o quadrangular. Se a lista chegar a 30, tem sextangular.</p></li>
+      <li><h3>Caixas</h3><p>Os organizadores avaliam o nível de cada participante para equilibrar a disputa.</p></li>
+      <li><h3>Sorteio</h3><p>Minutos antes de começar, saem os times e os mapas da primeira fase.</p></li>
+      <li><h3>Fase de grupos</h3><p>Todos se enfrentam uma vez. Vitória vale 3 pontos, empate vale 1 e derrota vale 0.</p></li>
+      <li><h3>Semifinais</h3><p>Os capitães escolhem e eliminam mapas em turnos. Quem vencer dois mapas avança.</p></li>
+      <li><h3>Final</h3><p>Um mapa decide o título. Se empatar, tem prorrogação até sair um vencedor.</p></li>
+      <li><h3>Premiação</h3><p>O time campeão leva o valor acumulado com as contribuições dos jogadores.</p></li>
+    </ol>
+  </section>
+  <section class="section" id="caixas" aria-labelledby="caixas-title">
+  <div class="wrap mix-columns">
+    <div>
+      <p class="eyebrow">Sistema de caixas</p>
+      <h2 id="caixas-title">Cinco níveis<br>no mesmo time</h2>
+      <p class="mix-intro">Na EBCS, cada nível de habilidade recebe o nome de caixa. A organização avalia os jogadores antes do sorteio.</p>
+      <p class="mix-intro">Para equilibrar o jogo, o ideal é reunir uma pessoa de cada caixa em cada time. Veja como fica num quadrangular.</p>
+      <button type="button" class="mix-replay" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/>
+        </svg>
+        Rever distribuição
+      </button>
+    </div>
+    <div class="mix-grid">
+      <div class="mix-team-labels" aria-hidden="true">
+        <span>Caixa</span><span>Time 1</span><span>Time 2</span><span>Time 3</span><span>Time 4</span>
+      </div>
+      <div>Alta</div>
+      <div>Média alta</div>
+      <div>Média</div>
+      <div>Média baixa</div>
+      <div>Baixa</div>
+    </div>
+  </div>
 </section>
-<section id="formatos">
-<div class="row"><h2>Formatos do mix</h2>
-<div class="switch" role="group" aria-label="Formato do mix">
-<button aria-pressed="true">Quadrangular</button><button aria-pressed="false">Sextangular</button>
-</div></div>
-<div aria-live="polite">
-<div class="numbers">
-<div><strong>20</strong> jogadores</div>
-<div><strong>4</strong> times</div>
-<div><strong>3</strong> rodadas de grupos</div>
-<div><strong>R$ 400</strong> em premiação</div>
-</div>
-<p id="rules">Todos se enfrentam uma vez. Na semifinal, o 1º enfrenta o 4º e o 2º enfrenta o 3º.</p>
-<p>As semifinais são em melhor de três mapas. A final é decidida em mapa único.</p>
-</div>
+
+<section class="section" id="formatos" aria-labelledby="formatos-title">
+  <div class="wrap">
+    <div class="mix-heading">
+      <div>
+        <p class="eyebrow">Formatos do mix</p>
+        <h2 id="formatos-title">A disputa pelo título</h2>
+      </div>
+      <div class="mix-options" role="group" aria-label="Formato do mix">
+        <button type="button" aria-pressed="true" aria-controls="mix-details">Quadrangular</button>
+        <button type="button" aria-pressed="false" aria-controls="mix-details">Sextangular</button>
+      </div>
+    </div>
+    <div class="mix-columns" id="mix-details">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="mix-total"><span data-value="players">20</span> jogadores</div>
+        <div class="mix-squads" aria-hidden="true"></div>
+        <p class="mix-description"><span data-value="teams">4</span> times de 5 disputam <span data-value="rounds">3</span> rodadas. Todos se enfrentam uma vez.</p>
+        <p class="mix-description" data-value="qualify">Os quatro times passam à semifinal. A classificação define os confrontos.</p>
+        <div class="mix-prize">Prêmio do time campeão <strong data-value="prize">R$ 400</strong></div>
+      </div>
+      <div>
+        <div class="mix-bracket">
+          <div class="mix-stage">
+            <h3>Semifinais <span>MD3</span></h3>
+            <div class="mix-pair"><span>1º colocado</span><span>4º colocado</span></div>
+            <div class="mix-pair"><span>2º colocado</span><span>3º colocado</span></div>
+          </div>
+          <div class="mix-stage">
+            <h3>Final <span>MD1</span></h3>
+            <div class="mix-pair"><span>Vencedor da semi 1</span><span>Vencedor da semi 2</span></div>
+          </div>
+        </div>
+        <p class="mix-note">A semifinal é em melhor de três mapas (MD3). Na final, um único mapa decide o título (MD1).</p>
+      </div>
+    </div>
+  </div>
 </section>
+
+  <section id="encontros" class="section wrap split">
+    <div class="story reveal">
+      <div class="eyebrow">Onde jogar</div>
+      <h2>Glacon, Brasília</h2>
+      <p>Encontros presenciais toda segunda e quinta no Distrito Federal.</p>
+      <dl class="prices">
+        <div><dt>Lan house</dt><dd>R$ 50</dd></div>
+        <div><dt>Contribuição para o prêmio</dt><dd>R$ 20</dd></div>
+        <div><dt>Total por jogador</dt><dd>R$ 70</dd></div>
+      </dl>
+    </div>
+    <img loading="lazy" class="monument reveal" src="brasilia.svg" alt="" width="520" height="410">
+  </section>
 </main>
-<script>
-const buttons = document.querySelectorAll('button');
-const numbers = document.querySelectorAll('strong');
-buttons.forEach((button, index) => button.addEventListener('click', () => {
-  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  const values = index ? [30, 6, 5, 'R$ 600'] : [20, 4, 3, 'R$ 400'];
-  numbers.forEach((item, i) => item.textContent = values[i]);
-  document.querySelector('#rules').textContent = 'Todos se enfrentam uma vez. ' +
-    (index ? 'Os dois últimos são eliminados. ' : '') +
-    'Na semifinal, o 1º enfrenta o 4º e o 2º enfrenta o 3º.';
-}));
-</script>
+<footer>
+  <div class="wrap end">
+    <img loading="lazy" class="logo" src="assets/ebcs-480.webp" alt="Elite Brasiliense de Counter-Strike" width="480" height="536">
+    <h2>A gente se vê na segunda.<br>Ou na quinta.</h2>
+    <a class="action primary" href="jogador.html">Já sou jogador <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </div>
+  <div class="wrap baseline"><span>EBCS · Brasília, DF</span><a href="#inicio">Voltar ao início ↑</a></div>
+</footer>
+</body>
 </html>

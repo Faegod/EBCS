@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 410">
 <defs>
 <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" stroke="#393d41" fill="none"/></pattern>
-<pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse"><path stroke="#0e1013" d="M0 0H6"/></pattern>
-<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ccff4e"/><stop offset="1" stop-color="#68891b"/></linearGradient>
+<pattern id="lines" width="6" height="6" patternUnits="userSpaceOnUse"><path stroke="#0c0d0e" d="M0 0H6"/></pattern>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#e4cd95"/><stop offset="1" stop-color="#7f714f"/></linearGradient>
 </defs>
 <path fill="url(#grid)" d="M36 36h468v324H36z"/>
 <circle cx="280" cy="205" r="187" stroke="#53595a" stroke-dasharray="3 6" fill="none"/>
 <circle cx="280" cy="205" r="158" fill="url(#sun)"/>
 <circle cx="280" cy="205" r="158" fill="url(#lines)"/>
-<g fill="#0e1013" stroke="#0e1013" stroke-width="2">
+<g fill="#0c0d0e" stroke="#0c0d0e" stroke-width="2">
 <path d="M235 88h26v205h-26zM274 88h26v205h-26zM260 157h15v12h-15zM260 175h15v8h-15z"/>
 <path d="M95 289Q160 206 225 289ZM313 232Q382 344 451 232Z"/>
 <path d="M0 292H520V410H0Z"/>
 </g>
 <path stroke="#ced4ca" stroke-width="3" fill="none" d="M235 286V88h26M274 286V88h26M95 289Q160 206 225 289M313 232H451M38 292H505"/>
 <path fill="#343a3d" d="M70 302h410l-45 8H96zm48 18h302l-30 6H146zm50 14h203l-24 4H193z"/>
-<path stroke="#bfff32" stroke-width="2" d="M55 80h22M66 69v22M459 140h22m-11-11v22M238 362h60"/>
+<path stroke="#d6bf83" stroke-width="2" d="M55 80h22M66 69v22M459 140h22m-11-11v22M238 362h60"/>
 </svg>
