@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBCS — Elite Brasiliense de Counter Strike</title>
+<meta name="description" content="Mixes de CS2 na Glacon, em Brasília. Conheça os formatos de 20 e 30 jogadores da EBCS.">
+<link rel="stylesheet" href="style.css">
+<header><a href="./" class="brand"><i></i>EBCS</a><a href="#formatos">Formatos <span>↘</span></a></header>
+<main>
+<section class="hero">
+<div class="copy">
+<div class="label">CS2 &nbsp; / &nbsp; Brasília, DF</div>
+<h1>Elite Brasiliense<br><em>de Counter Strike</em></h1>
+<p>Mixes presenciais de 5 contra 5 na Glacon, toda segunda e quinta.</p>
+</div>
+<img src="brasilia.svg" alt="" width="520" height="410">
+</section>
+<section id="formatos">
+<div class="row"><h2>Formatos do mix</h2>
+<div class="switch" role="group" aria-label="Formato do mix">
+<button aria-pressed="true">Quadrangular</button><button aria-pressed="false">Sextangular</button>
+</div></div>
+<div aria-live="polite">
+<div class="numbers">
+<div><strong>20</strong> jogadores</div>
+<div><strong>4</strong> times</div>
+<div><strong>3</strong> rodadas de grupos</div>
+<div><strong>R$ 400</strong> em premiação</div>
+</div>
+<p id="rules">Todos se enfrentam uma vez. Na semifinal, o 1º enfrenta o 4º e o 2º enfrenta o 3º.</p>
+<p>As semifinais são em melhor de três mapas. A final é decidida em mapa único.</p>
+</div>
+</section>
+</main>
+<script>
+const buttons = document.querySelectorAll('button');
+const numbers = document.querySelectorAll('strong');
+buttons.forEach((button, index) => button.addEventListener('click', () => {
+  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+  const values = index ? [30, 6, 5, 'R$ 600'] : [20, 4, 3, 'R$ 400'];
+  numbers.forEach((item, i) => item.textContent = values[i]);
+  document.querySelector('#rules').textContent = 'Todos se enfrentam uma vez. ' +
+    (index ? 'Os dois últimos são eliminados. ' : '') +
+    'Na semifinal, o 1º enfrenta o 4º e o 2º enfrenta o 3º.';
+}));
+</script>
+</html>
