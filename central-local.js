@@ -1,4 +1,4 @@
-// A página pública não inclui o acervo. O arquivo é lido somente na aba do jogador.
+// O arquivo incorporado e a importação da aba têm prioridade sobre o ranking público.
 (() => {
   'use strict';
   const source = document.getElementById('private-history');
@@ -41,9 +41,12 @@
       if (raw) base = parse(raw);
     } catch { /* A demonstração pública também funciona sem armazenamento. */ }
   }
-  const stateKey = base ? key + '.' + base.fingerprint : 'ebcs.central.1';
+  const published = !base && !!globalThis.ebcsPublic;
+  if (published) base = parse(JSON.stringify(globalThis.ebcsPublic));
+  const stateKey = published ? 'ebcs.publico.' + base.fingerprint :
+    base ? key + '.' + base.fingerprint : 'ebcs.central.1';
   function remove() {
-    if (source || !base) return;
+    if (published || source || !base) return;
     sessionStorage.removeItem(stateKey);
     sessionStorage.removeItem(key);
     location.reload();
@@ -55,5 +58,5 @@
     sessionStorage.setItem(key,raw);
     location.reload();
   }
-  globalThis.mixLocal = {base, embedded:!!source, load, remove, stateKey};
+  globalThis.mixLocal = {base, published, embedded:!!source, load, remove, stateKey};
 })();

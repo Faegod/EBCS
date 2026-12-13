@@ -8,18 +8,20 @@ A página inicial inclui a trajetória de um mix, uma demonstração da distribu
 
 ## Apresentar a Central do mix
 
-1. Na visão **Jogador**, procure Nox e escolha **Esse sou eu**. A inscrição de R$ 57 inclui R$ 40 da Glacon, R$ 15 para a premiação e R$ 2 para a organização. Confirmar presença não registra pagamento.
+1. Na visão **Jogador**, procure o nick de um participante e escolha **Esse sou eu**. A inscrição de R$ 57 inclui R$ 40 da Glacon, R$ 15 para a premiação e R$ 2 para a organização. Confirmar presença não registra pagamento.
 2. Mude para **Organizador** e escolha quadrangular ou sextangular. Cada edição mantém sua própria lista e seu histórico. Use **Reiniciar** para limpar apenas a edição exibida.
 3. Abra o perfil de um inscrito para chamar o primeiro reserva ou mudar uma confirmação. Simule o lembrete e as respostas do WhatsApp. A lista só fecha depois de todos confirmarem.
 4. Gere as caixas, confira os nomes e faça os ajustes necessários. Aprove e sorteie os times, depois as arenas e os mapas. O **Modo TV** também permite avançar durante a apresentação.
 5. Para demonstrar o histórico, troque dois jogadores da mesma caixa, confira o efeito previsto e informe um motivo. Em **Histórico**, compare versões e confira o cálculo de um sorteio pela semente salva.
-6. Use **Compartilhar** para baixar a escalação em PNG ou copiar o link de uma versão. Os dados públicos da escalação ficam no fragmento do link. Ele não inclui os motivos registrados nem acompanha alterações posteriores.
+6. Use **Gerar imagem** para baixar a escalação simulada em PNG.
 
-O protótipo usa perfis fictícios, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Para exibir atualizações em outra tela, abra o mesmo endereço em duas abas do mesmo perfil e ative **Modo TV** em uma delas. Uma versão compartilhada permanece estática.
+A Central usa o histórico da Glacon, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Use o **Modo TV** na própria aba da simulação.
 
-## Histórico local de jogadores
+## Histórico de jogadores
 
-Em **Jogadores → Abrir histórico local**, selecione a exportação privada `estatisticas.json` (formato `ebcs-1`). A Central lê o arquivo no navegador. A aba guarda a importação e suas simulações em `sessionStorage`, separadas da demonstração pública. Use **Fechar histórico local** ao terminar. Não inclua as fontes, o banco, o JSON, o HTML privado ou as imagens de equipes no repositório.
+A aba **Jogadores** carrega automaticamente os nicks e as estatísticas da Glacon de `central-dados.js`. As fotos originais e o banco SQLite ficam fora do site. As presenças e os sorteios são simulados por aba.
+
+Para substituir a base apenas nesta aba, em **Jogadores → Abrir histórico local**, selecione a exportação privada `estatisticas.json` (formato `ebcs-1`). A Central lê o arquivo no navegador. A aba guarda a importação e suas simulações em `sessionStorage`, separadas da demonstração pública. Use **Fechar histórico local** ao terminar. Não inclua as fontes, o banco, o JSON, o HTML privado ou as imagens de equipes no repositório.
 
 A busca inclui as variações de nick. O perfil mostra um aviso para associações prováveis, o histórico das caixas e a referência da foto e da linha de cada placar. A quantidade de tabelas não representa partidas. Uma tabela pode consolidar várias partidas e aparecer em mais de uma foto.
 
@@ -27,7 +29,7 @@ O ranking distingue a média dos ratings visíveis da estimativa experimental da
 
 Os placares não informam funções ou forma recente. Nesse modo, o cálculo compara o impacto total (80%) e o impacto da dupla mais forte (20%). A consulta de versões fica na aba, sem links de compartilhamento. Um PNG baixado inclui os nicks.
 
-## Motor da demonstração pública
+## Motor da demonstração de reserva sem histórico
 
 - `central-engine.js` distribui os participantes por rating. A organização pode rever as caixas da noite. Cada time recebe uma pessoa por caixa e o capitão vem da alta.
 - O impacto individual é o inteiro mais próximo de `1000 × (rating ÷ 1000)^1,5`. O motor evita repetir AWPers. A comparação usa impacto total (55%), funções (20%), dupla mais forte (15%) e forma recente (10%). As funções alternativas contribuem para a cobertura.

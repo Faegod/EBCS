@@ -18,8 +18,9 @@ function fixture() {
   return {schema:'ebcs-1',fingerprint:'0123456789abcdef',players};
 }
 
-function openTab(store=new Map(), embedded=null){
+function openTab(store=new Map(), embedded=null, ebcsPublic=null){
   const tab = vm.createContext({
+    ebcsPublic,
     document:{getElementById:()=>embedded && {textContent:JSON.stringify(embedded)}},
     sessionStorage:{
       getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)
@@ -32,6 +33,21 @@ function openTab(store=new Map(), embedded=null){
   return tab;
 }
 const file = data=>({size:1000,text:async()=>JSON.stringify(data)});
+
+test('Pages abre o ranking publicado e preserva a prioridade dos arquivos locais',async()=>{
+  const store=new Map();
+  const data=fixture();
+  const first=openTab(store,null,data).mixLocal;
+  assert.equal(first.published,true);
+  assert.equal(first.base.players.length,34);
+  await first.load(file(data));
+  const imported=openTab(store,null,data).mixLocal;
+  assert.equal(imported.published,false);
+  assert.notEqual(first.stateKey,imported.stateKey);
+  imported.remove();
+  assert.equal(openTab(store,null,data).mixLocal.published,true);
+  assert.equal(openTab(store,data,data).mixLocal.published,false);
+});
 
 test('Importação e simulações ficam na aba e o fechamento limpa só o histórico local',async()=>{
   const store=new Map([['outro','ok']]);

@@ -2,7 +2,7 @@
   'use strict';
   const M = CentralModel;
   const {players,ranks,impact,category} = MixEngine;
-  const {base:archive, embedded, stateKey:storageKey} = mixLocal;
+  const {base:archive, embedded, published, stateKey:storageKey} = mixLocal;
   const storage = () => archive ? sessionStorage : localStorage;
   const $ = (q,root=document) => root.querySelector(q);
   const main = $('main'), dialog = $('dialog'), rail = $('#rail');
@@ -111,9 +111,10 @@
         <button class="mini" data-do="tv" aria-label="Modo TV">${icon('tv')}</button>
       </div>
       </header>${archive?`<div class="local-history">
-        <span>Histórico local · Presenças e sorteios simulados</span>
+        <span>${published?'Estatísticas da Glacon':'Histórico local'} · Presenças e sorteios simulados</span>
         ${page!=='jogadores'?'<a href="#jogadores" class="text-btn">Ver estatísticas</a>':''}
-        ${embedded?'':btn('remove-history','Fechar histórico local','text-btn')}
+        ${published?(page==='jogadores'?btn('open-history','Abrir histórico local','text-btn'):''):
+          embedded?'':btn('remove-history','Fechar histórico local','text-btn')}
       </div>`:''}
       ${memoryOnly?'<p role="alert">Armazenamento indisponível. As mudanças ficam só nesta aba até recarregar.</p>':''}`;
   }
@@ -339,7 +340,7 @@
   const details = rows=>`<dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   const playerChoices = ids=>ids.map(id=>`<option value="${id}">${players[id].name}</option>`).join('');
   function identify() {
-    modal('Escolher meu nick',`<p>Escolha um perfil de demonstração. A seleção vale apenas neste navegador.</p>
+    modal('Escolher meu nick',`<p>${published?'Escolha seu nick para acompanhar a simulação nesta aba.':'Escolha um perfil de demonstração. A seleção vale apenas neste navegador.'}</p>
       <label class="search">${icon('search')}<input aria-label="Buscar meu nick" placeholder="Buscar meu nick" type="search" id="find-me"></label>
       <div class="options">${s.ids.concat(s.reserves).map(id=>`<button class="entry" data-do="pick" data-id="${id}">
         ${avatar(id)}<strong>${players[id].name}</strong>${status(id)}</button>`).join('')}<div hidden>${nobody}</div></div>`);
@@ -399,7 +400,8 @@
     modal(archive?'Imagem da simulação':'Compartilhar resultado',`<p>Versão ${pad(snap.version)} · Demonstração</p>
       <div id="poster">Preparando imagem…</div>
       <div class="buttons" id="export"></div>
-      ${archive?'<p>A imagem inclui os nicks do histórico local. Guarde-a para a apresentação privada.</p>':
+      ${published?'<p>A escalação é uma simulação com nicks da Glacon.</p>':
+        archive?'<p>A imagem inclui os nicks do histórico local. Guarde-a para a apresentação privada.</p>':
         location.protocol==='file:'?'<p>O link está disponível na versão do GitHub Pages.</p>':`<label>Link desta versão<input id="link" readonly value="${esc(url)}"></label>
         ${btn('copy','Copiar link','btn wide')}<p>O link abre uma cópia estática dos times, arenas e mapas.</p>`}`);
     const el=$('#poster'), buttons=$('#export');
@@ -491,8 +493,9 @@
       }
       if(!view)page='historico';
     }
-    if(hash.startsWith('mix1=')&&!view)toast(archive?'Link externo indisponível no histórico local.':'Link do mix inválido. Confira o endereço completo.');
     render();
+    if(hash.startsWith('mix1=')&&!view)toast(published?'Este link pertence a outra versão da demonstração.':
+      archive?'Link externo indisponível no histórico local.':'Link do mix inválido. Confira o endereço completo.');
     window.scrollTo(0,0);
   }
   function edit(action,id) {
