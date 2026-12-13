@@ -115,9 +115,6 @@ footer { background:#090a0a }
 .end .action { margin-left:auto }
 .logo { width:148px; mix-blend-mode:screen }
 .baseline { font-size:14px; color:var(--muted); padding-block:28px }
-.player-page { min-height:100svh; display:flex; flex-direction:column; gap:28px; align-items:center; justify-content:center; text-align:center; padding-block:44px }
-.player-page p { color:var(--muted); max-width:40ch }
-.player-page img { width:min(42vw,204px) }
 @media (max-width:1000px) {
   :root { --bar:80px }
   .crest { width:56px }

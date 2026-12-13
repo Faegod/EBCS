@@ -36,7 +36,7 @@
   const fields = details.querySelectorAll('[data-value]');
   fields.forEach(field => quadrangular[field.dataset.value] = field.textContent);
   const sextangular = {
-    players: '30', teams: '6', rounds: '5', prize: 'R$ 600',
+    players: '30', teams: '6', rounds: '5', prize: 'R$ 450',
     qualify: 'Os dois últimos são eliminados. Os quatro primeiros passam à semifinal.'
   };
 

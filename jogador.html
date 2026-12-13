@@ -2,18 +2,26 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c0d0e">
-  <title>Área do jogador — EBCS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="robots" content="noindex">
+  <title>Central do mix — EBCS</title>
   <link rel="icon" href="assets/ebcs-160.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="central.css">
+  <script src="central-engine.js" defer></script>
+  <script src="central-maps.js" defer></script>
+  <script src="central-state.js" defer></script>
+  <script src="central-poster.js" defer></script>
+  <script src="central.js" defer></script>
 </head>
 <body>
-  <main class="player-page wrap">
-    <img class="logo" src="assets/ebcs-480.webp" alt="EBCS" width="480" height="536">
-    <h1>Área do jogador</h1>
-    <p>Estamos preparando este espaço para quem joga os mixes da EBCS.</p>
-    <a class="action primary" href="index.html"><span aria-hidden="true">←</span> Voltar ao início</a>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <aside id="rail"></aside>
+  <main id="conteudo" tabindex="-1">
+    <noscript>Ative o JavaScript para acompanhar a demonstração. <a href="index.html">Voltar ao site</a></noscript>
   </main>
+  <dialog aria-labelledby="modal-title"></dialog>
+  <div id="notice" role="status"></div>
 </body>
 </html>
