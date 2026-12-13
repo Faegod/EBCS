@@ -9,6 +9,7 @@
   function start(size) {
     const ids = players.slice(0, size).map(player => player.id);
     return {
+      ...(globalThis.mixLocal?.base ? {session:random()} : {}),
       size, ids, reserves:[30, 31, 32], pending:ids.slice(-2), boxes:[], teams:[], arenas:[], maps:[],
       log:[{ time:'17:30', label:'Lista recebida', note:`${size-2} confirmações e 2 pendências · WhatsApp simulado` }]
     };
@@ -74,7 +75,7 @@
     s.teams = draw(s.boxes,seed);
     // Os lugares e os mapas pertencem aos números dos times e às rodadas.
     record(s,`Sorteio de times #${count}`,reason || 'Caixas aprovadas pela organização',
-      {draw:{seed, boxes:structuredClone(s.boxes), rule:'EBCS 1'}},1155);
+      {draw:{seed, boxes:structuredClone(s.boxes), rule:globalThis.mixLocal?.base?'EBCS local 1':'EBCS 1'}},1155);
   }
 
   function extras(key, count, seed) {

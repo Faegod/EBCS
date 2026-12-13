@@ -1,9 +1,10 @@
-// Motor local da demonstração. Nenhum perfil ou desempenho vem de um jogador real.
+// A base pública de demonstração só é substituída ao abrir um histórico local.
 (() => {
   'use strict';
 
   const ranks = ['Alta', 'Média alta', 'Média', 'Média baixa', 'Baixa'];
-  const players = [
+  const archive = globalThis.mixLocal?.base;
+  const players = archive?.players ?? [
     // Apelido, rating, função principal, alternativa e forma recente (0 a 100).
     ['Nox',   1820, 'Entry',   'Suporte', 74],
     ['Zimo',  2790, 'AWPer',   'Entry',   87],
@@ -40,9 +41,10 @@
     ['Runa',   950, 'Lurker',  'IGL',     68]
   ].map(([name, rating, role, secondary, form], id) => ({id, name, rating, role, secondary, form}));
 
-  const impacts = players.map(p => Math.round(1000 * (p.rating / 1000) ** 1.5));
+  const impacts = players.map(p => p.rating === null ? null : Math.round(1000 * (p.rating / 1000) ** 1.5));
   const impact = id => impacts[id];
-  const category = id => [2500, 2000, 1500, 1000, 0].findIndex(min => players[id].rating >= min);
+  const category = id => players[id].rating === null ? -1 :
+    [2500, 2000, 1500, 1000, 0].findIndex(min => players[id].rating >= min);
   const total = team => team.reduce((sum, id) => sum + impact(id), 0);
 
   function stats(teams) {
@@ -52,7 +54,7 @@
   }
 
   function validate(ids) {
-    if (![20, 30].includes(ids.length) || ids.some(id => !Number.isInteger(id) || !players[id]) ||
+    if (![20, 30].includes(ids.length) || ids.some(id => !Number.isInteger(id) || !players[id]?.rating) ||
         new Set(ids).size !== ids.length) {
       throw new Error('O mix precisa de 20 ou 30 jogadores diferentes.');
     }
@@ -96,7 +98,7 @@
       const p = players[id];
       const value = impact(id);
       sum += value;
-      form += p.form;
+      form += p.form ?? 0;
       if (value > best) {
         second = best;
         best = value;
@@ -125,6 +127,8 @@
       roles += m.roleCost;
       extra += m.extra;
     }
+    // Os placares não trazem funções ou datas suficientes para inferir forma recente.
+    if (archive) return .8 * (1 - min / max) + .2 * (1 - minPair / maxPair);
     return extra + .55 * (1 - min / max) + .20 * roles / metrics.length +
       .15 * (1 - minPair / maxPair) + .10 * (1 - minForm / maxForm);
   }

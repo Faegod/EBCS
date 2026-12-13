@@ -17,14 +17,24 @@ A página inicial inclui a trajetória de um mix, uma demonstração da distribu
 
 O protótipo usa perfis fictícios, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Para exibir atualizações em outra tela, abra o mesmo endereço em duas abas do mesmo perfil e ative **Modo TV** em uma delas. Uma versão compartilhada permanece estática.
 
-## Motor de demonstração
+## Histórico local de jogadores
+
+Em **Jogadores → Abrir histórico local**, selecione a exportação privada `estatisticas.json` (formato `ebcs-1`). A Central lê o arquivo no navegador. A aba guarda a importação e suas simulações em `sessionStorage`, separadas da demonstração pública. Use **Fechar histórico local** ao terminar. Não inclua as fontes, o banco, o JSON, o HTML privado ou as imagens de equipes no repositório.
+
+A busca inclui as variações de nick. O perfil mostra um aviso para associações prováveis, o histórico das caixas e a referência da foto e da linha de cada placar. A quantidade de tabelas não representa partidas. Uma tabela pode consolidar várias partidas e aparecer em mais de uma foto.
+
+O ranking distingue a média dos ratings visíveis da estimativa experimental da EBCS. Com `n` valores disponíveis, a estimativa é `1750 + 2500 × (média − 1) × n / (n + 2)`, arredondada ao inteiro mais próximo, com piso de 500. Sem rating, o perfil permanece acessível e fica fora do sorteio. A lista de demonstração usa os primeiros 20 ou 30 perfis da exportação, com os perfis 31 a 33 como reservas. A composição, as confirmações e os horários são simulados.
+
+Os placares não informam funções ou forma recente. Nesse modo, o cálculo compara o impacto total (80%) e o impacto da dupla mais forte (20%). A consulta de versões fica na aba, sem links de compartilhamento. Um PNG baixado inclui os nicks.
+
+## Motor da demonstração pública
 
 - `central-engine.js` distribui os participantes por rating. A organização pode rever as caixas da noite. Cada time recebe uma pessoa por caixa e o capitão vem da alta.
 - O impacto individual é o inteiro mais próximo de `1000 × (rating ÷ 1000)^1,5`. O motor evita repetir AWPers. A comparação usa impacto total (55%), funções (20%), dupla mais forte (15%) e forma recente (10%). As funções alternativas contribuem para a cobertura.
 - Para cada semente, o motor melhora 48 distribuições por trocas dentro das caixas, elimina duplicatas e sorteia entre as opções próximas do melhor custo encontrado. Dá preferência a pelo menos 97% de equilíbrio dentro desse grupo. O indicador exibido é a razão entre menor e maior impacto total. Os pesos são experimentais e não estimam a chance de vitória.
 - `central-state.js` mantém as etapas, as cópias do sorteio e os links. `central-maps.js` organiza os confrontos e contém sete ilustrações em SVG. `central-poster.js` monta o PNG no navegador. `central.js` e `central.css` controlam a interface.
 
-Execute `node --test tests/engine.cjs tests/state.cjs` na raiz para validar o motor, os dois formatos, as trocas, a reprodução do histórico e os links. Não é necessário instalar pacotes.
+Execute `node --test tests/engine.cjs tests/state.cjs tests/local.cjs` na raiz para validar o motor, os dois formatos, as trocas, a reprodução do histórico, a importação local e os links. Não é necessário instalar pacotes.
 
 ## Da lista à final
 

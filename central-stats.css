@@ -1,0 +1,126 @@
+.local-history {
+  display:flex;
+  gap:0 16px;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:0 0 16px;
+  color:var(--muted);
+  font-size:13px;
+}
+.local-history > span {margin-right:auto}
+#history-file {padding:8px;height:auto;min-width:0}
+#history-file::file-selector-button {
+  font:inherit;
+  cursor:pointer;
+  background:var(--gold);
+  color:var(--paper);
+  border:0;
+  border-radius:4px;
+  padding:8px;
+  margin-right:10px;
+}
+#history-error {color:var(--gold)}
+.entry strong,.player-line strong,.person strong,.history h3 {overflow-wrap:anywhere}
+/* A mesma ordem de colunas para todos os jogadores, inclusive sem placar. */
+.ranking .entry.stats-row {
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) repeat(4, minmax(64px,10%));
+  gap:16px;
+  text-align:right;
+  color:var(--muted);
+  font-size:12px;
+}
+.stats-row .stats-position {text-align:left}
+.stats-row .stats-name {text-align:left;overflow-wrap:anywhere}
+.stats-row strong,.ranking .stats-row b {
+  display:block;
+  color:var(--ink);
+  font-size:15px;
+  min-width:0;
+}
+.ranking .stats-points b {color:var(--gold)}
+.stats-row:hover,.stats-row:focus-visible {background:#ffffff09}
+
+dialog:has(.stats-profile) {width:min(600px,94vw)}
+dialog:has(.stats-profile) .person,.stats-profile {
+  overflow-wrap:anywhere;
+}
+dialog:has(.stats-profile) .person > div,.stats-profile summary > span:first-child {
+  min-width:0;
+}
+.stats-profile bdi,.stats-formula {color:var(--ink)}
+.stats-profile h3 {margin-top:24px}
+.stats-profile .stats-caution {color:var(--gold)}
+.stats-profile .stats-note,.stats-profile .stats-source,.stats-profile .stats-score {
+  font-size:13px;
+  color:var(--muted);
+}
+.stats-profile .stats-note {margin-top:8px}
+.stats-profile .stats-note + details {margin-top:16px}
+.stats-profile .stats-metrics {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  margin-top:12px;
+}
+.stats-metrics > div {
+  display:block;
+  padding:8px 0;
+}
+.stats-metrics dt {font-size:12px}
+.stats-metrics dd {text-align:left;font-weight:600}
+.stats-metrics > div:nth-child(-n+4) dd {
+  font:600 26px/1.25 Barlow,sans-serif;
+}
+.stats-metrics > div:first-child dd {color:var(--gold)}
+.stats-profile details {border-top:1px solid var(--edge)}
+.stats-profile details[open] {padding-bottom:16px}
+.stats-profile summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:48px;
+  padding:12px 4px 12px 0;
+  font-weight:550;
+  cursor:pointer;
+  list-style:none;
+}
+.stats-profile summary::-webkit-details-marker {display:none}
+.stats-profile summary::after {
+  content:"";
+  flex:none;
+  width:8px;
+  height:8px;
+  border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;
+  transform:rotate(45deg);
+  color:var(--muted);
+}
+.stats-profile summary:hover,.stats-profile summary:focus-visible {background:#ffffff06}
+.stats-profile details[open] > summary::after {transform:rotate(225deg)}
+.stats-profile .stats-source {display:block;margin-top:4px;font-weight:400}
+.stats-profile .stats-score {margin-left:auto;flex:none;text-align:right;font-weight:400}
+.stats-score b {display:block;color:var(--ink);font-size:15px}
+.stats-profile details dl,.stats-profile details p {margin-top:0}
+.stats-profile details p + p {margin-top:8px}
+.stats-boxes ul {list-style:none;padding:0;margin:0}
+.stats-boxes li {
+  display:grid;
+  grid-template-columns:72px 1fr auto;
+  align-items:center;
+  gap:4px;
+  font-size:13px;
+  padding:8px 0;
+}
+.stats-team {grid-column:2/-1;color:var(--ink)}
+@media (max-width:640px) {
+  .ranking .entry.stats-row {grid-template-columns:32px minmax(0,1fr) 52px 56px;gap:8px}
+  .stats-row .stats-extra {display:none}
+  .stats-profile .stats-metrics > div:nth-child(-n+4) dd {font-size:22px}
+}
+@media (max-width:380px) {
+  .ranking .entry.stats-row {grid-template-columns:28px minmax(0,1fr) 44px 48px;padding-inline:0}
+  .ranking .stats-row b {font-size:14px}
+  .stats-profile .stats-metrics > div:nth-child(-n+4) dd {font-size:20px}
+  .stats-profile .stats-source {font-size:12px}
+}

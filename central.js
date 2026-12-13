@@ -2,7 +2,8 @@
   'use strict';
   const M = CentralModel;
   const {players,ranks,impact,category} = MixEngine;
-  const storageKey = 'ebcs.central.1';
+  const {base:archive, embedded, stateKey:storageKey} = mixLocal;
+  const storage = () => archive ? sessionStorage : localStorage;
   const $ = (q,root=document) => root.querySelector(q);
   const main = $('main'), dialog = $('dialog'), rail = $('#rail');
   const paths = {
@@ -41,7 +42,7 @@
   const pad = n=>String(n).padStart(2,'0');
   const pages = {central:'Central do mix',sorteio:'Sorteio',jogadores:'Jogadores',historico:'Histórico',draft:'Draft'};
   const steps = ['Confirmações','Caixas','Sorteio dos times','Arenas','Mapas'];
-  const actions = ['Simular confirmações','Gerar caixas','Aprovar e sortear times','Sortear arenas','Sortear mapas','Compartilhar resultado'];
+  const actions = ['Simular confirmações','Gerar caixas','Aprovar e sortear times','Sortear arenas','Sortear mapas',archive?'Gerar imagem':'Compartilhar resultado'];
   const descriptions = [
     'Simule as respostas dos jogadores pendentes no WhatsApp.',
     'Feche a lista às 18h e distribua os confirmados por rating.',
@@ -53,7 +54,7 @@
   let memoryOnly = false;
   function read() {
     try {
-      const db = JSON.parse(localStorage.getItem(storageKey));
+      const db = JSON.parse(storage().getItem(storageKey));
       if (db?.events?.[db.size]?.ids) return db;
     } catch { memoryOnly=true; }
     return {size:20,events:{20:M.start(20),30:M.start(30)}, me:null};
@@ -83,7 +84,7 @@
     toastTimer=setTimeout(()=>el.textContent='',2200);
   }
   function save() {
-    try { localStorage.setItem(storageKey,JSON.stringify(db)); memoryOnly=false; }
+    try { storage().setItem(storageKey,JSON.stringify(db)); memoryOnly=false; }
     catch { memoryOnly=true; }
   }
   function controls() {
@@ -109,7 +110,12 @@
       <div class="tools">${view?'<a href="#central" class="btn">Voltar à central</a>':controls()}
         <button class="mini" data-do="tv" aria-label="Modo TV">${icon('tv')}</button>
       </div>
-      </header>${memoryOnly?'<p role="alert">Armazenamento indisponível. As mudanças ficam só nesta aba até recarregar.</p>':''}`;
+      </header>${archive?`<div class="local-history">
+        <span>Histórico local · Presenças e sorteios simulados</span>
+        ${page!=='jogadores'?'<a href="#jogadores" class="text-btn">Ver estatísticas</a>':''}
+        ${embedded?'':btn('remove-history','Fechar histórico local','text-btn')}
+      </div>`:''}
+      ${memoryOnly?'<p role="alert">Armazenamento indisponível. As mudanças ficam só nesta aba até recarregar.</p>':''}`;
   }
   function banner() {
     const text = ['Confirmações abertas','Lista confirmada','Caixas em revisão','Times definidos','Arenas definidas','Mix pronto'][stage()];
@@ -155,7 +161,8 @@
       <a class="text-btn" href="#historico">Ver histórico ${icon('go')}</a></section>`;
   }
   const norm = str=>str.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const matches = id=>norm(players[id].name).includes(norm(query.trim()));
+  const searchNames = players.map(p=>[p.name,...(p.aliases??[])].map(norm));
+  const matches = (id,term=query)=>searchNames[id].some(n=>n.includes(norm(term.trim())));
   const nobody = '<p class="empty">Nenhum jogador encontrado.</p>';
   function listRows() {
     const ids=tab==='reservas'?s.reserves:s.ids;
@@ -187,13 +194,17 @@
   const ranking = [...players].sort((a,b)=>b.rating-a.rating);
   function rankRows() {
     return ranking.map((p,i)=>matches(p.id) && (filter==='all'||category(p.id)===Number(filter))?
+      archive?PlayerStats.row(p,i+1):
       `<button class="entry" data-do="player" data-id="${p.id}"><span class="pos">${pad(i+1)}</span>${avatar(p.id)}<strong>${p.name}</strong><span class="role">${p.role}</span>${badge(category(p.id))}<b>${num(p.rating)}</b>${icon('next')}</button>`:'').join('')||nobody;
   }
   function directory() {
-    return `<section class="panel ranking"><div class="between"><h2>Ranking EBCS</h2>${btn('rules',icon('info')+'Como funciona','text-btn')}</div>
+    const heading=archive?PlayerStats.heading(players):`<div class="between"><h2>Ranking EBCS</h2>${btn('rules',icon('info')+'Como funciona','text-btn')}</div>
       <p>Perfis e ratings fictícios para a demonstração. Selecione um jogador para ver suas estatísticas.</p>
-      <div class="row">${search()}<select id="tier" aria-label="Caixa habitual"><option value="all">Todas as caixas</option>
-      ${ranks.map((name,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${name}</option>`).join('')}</select></div>
+      ${btn('open-history','Abrir histórico local','text-btn')}`;
+    return `<section class="panel ranking">${heading}
+      <div class="row">${search(archive?'Buscar nick ou variação':undefined)}<select id="tier" aria-label="${archive?'Caixa estimada':'Caixa habitual'}"><option value="all">Todas as caixas</option>
+      ${ranks.map((name,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${name}</option>`).join('')}
+      ${archive?'<option value="-1">Sem pontuação</option>':''}</select></div>
       <div id="results">${rankRows()}</div></section>`;
   }
   function historyPage() {
@@ -266,7 +277,7 @@
        <div><h2>${M.title(snap.teams.length*5)} · Versão ${pad(snap.version)}</h2>
        <p>${snap.date} · Glacon</p></div>
        ${btn('rules',`<b>${pct(snap.balance)}</b> Equilíbrio ${icon('info')}`,'measure')}
-       <div class="buttons">${btn('reveal',icon('play')+'Rever','btn')}${!view&&admin&&stage()===5?'':btn('share',icon('share')+'Compartilhar','btn')}</div></div>
+       <div class="buttons">${btn('reveal',icon('play')+'Rever','btn')}${!view&&admin&&stage()===5?'':btn('share',icon('share')+(archive?'Gerar imagem':'Compartilhar'),'btn')}</div></div>
        ${repeated?`<p class="warning">Há mais de um AWPer em ${repeated} equipe(s). Confira a distribuição das funções.</p>`:''}
        ${teams(snap,animate)}
        <div class="legend">${line('crown','Capitão')}<span>Um jogador por caixa</span>${btn('stats','Comparar times '+icon('go'),'text-btn')}</div>
@@ -337,17 +348,21 @@
     const p=players[id], pos=s.ids.indexOf(id), i=rankOf(id), t=teamOf(id);
     const inMix=pos>=0||s.reserves.includes(id);
     modal('Perfil do jogador',`<div class="person">${avatar(id)}<div><strong>${p.name}</strong>${inMix?status(id):'Fora desta lista'}</div></div>
-      ${details([['Ranking EBCS',`${ranking.indexOf(p)+1}º · ${num(p.rating)} pts`],['Caixa habitual',badge(category(id))],
+      ${p.rating===null?'<p>Sem rating disponível para estimar a pontuação.</p>':details([
+        [archive?'EBCS estimado':'Ranking EBCS',`${ranking.indexOf(p)+1}º · ${num(p.rating)} pts`],
+        [archive?'Caixa estimada':'Caixa habitual',badge(category(id))],
         ...(i>=0?[['Caixa deste mix',badge(i)]]:[]),
         ...(t>=0?[['Time e bancada',`Time ${pad(t+1)} · ${s.arenas[t]||'A definir'}`]]:[]),
-        ['Principal / alternativa',p.role+' / '+p.secondary],['Impacto estimado',num(impact(id))],['Forma recente',p.form+' / 100']])}
-      <p>Perfil e estatísticas fictícios.</p>
+        ['Impacto estimado',num(impact(id))],
+        ...(archive?[]:[['Principal / alternativa',p.role+' / '+p.secondary],['Forma recente',p.form+' / 100']])])}
+      ${archive?PlayerStats.profile(p):'<p>Perfil e estatísticas fictícios.</p>'}
       ${inMix?btn('pick',id===db.me?'Remover identificação':'Esse sou eu','btn wide',id):''}
       ${admin&&pos>=0&&!s.boxes.length?`<div class="buttons">
         ${btn('confirm',s.pending.includes(id)?'Confirmar presença':'Marcar pendente','btn gold',id)}
         ${s.reserves.length?btn('replace','Chamar reserva','btn',id):''}</div>`:''}`);
   }
   function rules() {
+    if(archive) return modal('Ranking e sorteio',PlayerStats.rules());
     modal('Como funciona o sorteio',`<p>O rating EBCS é uma escala experimental. A caixa do mix depende dos inscritos e pode ser diferente da habitual.</p>
       ${details(['2.500 ou mais','2.000 a 2.499','1.500 a 1.999','1.000 a 1.499','500 a 999'].map((v,i)=>[badge(i),v]))}
       <h3>Distribuição</h3><p>Os jogadores são classificados por rating em cinco grupos iguais. A organização pode ajustar as caixas. Cada time recebe uma pessoa de cada caixa. O jogador da alta é o capitão.</p>
@@ -361,7 +376,7 @@
       ${snap.teams.map((team,i)=>`<div class="compare">
         <div class="between"><strong>Time ${pad(i+1)}</strong>${num(snap.totals[i])} de impacto</div>
         <meter value="${snap.totals[i]}" min="0" max="${Math.max(...snap.totals)}"></meter>
-        <p>${team.map(id=>players[id].name+' · '+players[id].role).join(' / ')}</p></div>`).join('')}
+        <p>${team.map(id=>players[id].name+' · '+(archive?num(players[id].rating)+' pts':players[id].role)).join(' / ')}</p></div>`).join('')}
        ${btn('rules','Como é calculado?','text-btn')}`);
   }
   function verify(i) {
@@ -380,11 +395,12 @@
   }
   async function share() {
     const snap = view||current();
-    const url=location.href.split('#')[0]+M.encode(snap);
-    modal('Compartilhar resultado',`<p>Versão ${pad(snap.version)} · Demonstração</p>
+    const url=archive?'':location.href.split('#')[0]+M.encode(snap);
+    modal(archive?'Imagem da simulação':'Compartilhar resultado',`<p>Versão ${pad(snap.version)} · Demonstração</p>
       <div id="poster">Preparando imagem…</div>
       <div class="buttons" id="export"></div>
-      ${location.protocol==='file:'?'<p>O link está disponível na versão do GitHub Pages.</p>':`<label>Link desta versão<input id="link" readonly value="${esc(url)}"></label>
+      ${archive?'<p>A imagem inclui os nicks do histórico local. Guarde-a para a apresentação privada.</p>':
+        location.protocol==='file:'?'<p>O link está disponível na versão do GitHub Pages.</p>':`<label>Link desta versão<input id="link" readonly value="${esc(url)}"></label>
         ${btn('copy','Copiar link','btn wide')}<p>O link abre uma cópia estática dos times, arenas e mapas.</p>`}`);
     const el=$('#poster'), buttons=$('#export');
     try {
@@ -395,7 +411,7 @@
       el.innerHTML=`<img src="${posterUrl}" alt="Prévia dos times para compartilhamento">`;
       buttons.innerHTML=`<a class="btn gold" href="${posterUrl}" download="${filename}">Baixar PNG</a>`;
       const data={files:[new File([blob],filename,{type:'image/png'})]};
-      if(navigator.canShare?.(data)) {
+      if(!archive&&navigator.canShare?.(data)) {
         const native=document.createElement('button');
         native.className='btn';
         native.textContent='Enviar imagem';
@@ -466,8 +482,16 @@
     tab='lista';
     filter='all';
     query='';
-    view=M.decode(location.hash);
-    if(hash.startsWith('mix1=')&&!view)toast('Link do mix inválido. Confira o endereço completo.');
+    view=archive?null:M.decode(location.hash);
+    if(archive&&hash==='revisao'){
+      const ref=history.state;
+      const event=db.events[ref?.size];
+      if(ref?.archive===archive.fingerprint && event?.session===ref?.session){
+        view=event?.log[ref.index]?.snapshot??null;
+      }
+      if(!view)page='historico';
+    }
+    if(hash.startsWith('mix1=')&&!view)toast(archive?'Link externo indisponível no histórico local.':'Link do mix inválido. Confira o endereço completo.');
     render();
     window.scrollTo(0,0);
   }
@@ -503,6 +527,14 @@
     const {do:action,id:key}=button.dataset;
     const id=Number(key);
     switch(action) {
+      case 'open-history':
+        modal('Abrir histórico local',`<p>Escolha o arquivo estatisticas.json exportado pela EBCS. Os dados ficam nesta aba e não são enviados ao site.</p>
+          <label>Arquivo de estatísticas<input id="history-file" type="file" accept=".json,application/json"></label>
+          <p role="alert" id="history-error"></p>`);break;
+      case 'remove-history':
+        modal('Fechar histórico local?',`<p>O histórico importado e as simulações desta aba serão removidos. O arquivo original continua no seu dispositivo.</p>
+          <div class="buttons">${btn('close','Cancelar','btn')}${btn('forget','Fechar histórico','btn gold')}</div>`);break;
+      case 'forget':mixLocal.remove();break;
       case 'mode':
         admin=!!id;
         if(!['central','sorteio'].includes(page))navigate('central');
@@ -528,7 +560,10 @@
       case 'verify':verify(id);break;
       case 'replay':
         view=s.log[id].snapshot;
-        history.pushState(null,'',M.encode(view));
+        if(archive){
+          const ref={archive:archive.fingerprint,size:s.size,session:s.session,index:id};
+          history.pushState(ref,'','#revisao');
+        }else history.pushState(null,'',M.encode(view));
         render('teams');window.scrollTo(0,0);break;
       case 'reveal':render('teams');showResult('teams');break;
       case 'stats':compare();break;
@@ -552,13 +587,21 @@
       const list=$('.options');
       let visible=0;
       for(const el of list.querySelectorAll('button')) {
-        el.hidden=!norm(players[el.dataset.id].name).includes(norm(target.value.trim()));
+        el.hidden=!matches(el.dataset.id,target.value);
         if(!el.hidden)visible++;
       }
       list.lastElementChild.hidden=visible>0;
     }
   });
   document.addEventListener('change',({target})=>{
+    if(target.id==='history-file'&&target.files[0]){
+      const error=$('#history-error');
+      mixLocal.load(target.files[0]).catch(e=>{
+        target.value='';
+        error.textContent=e instanceof DOMException?'O navegador não conseguiu abrir ou armazenar o histórico.':
+          'Escolha um arquivo JSON da EBCS válido de até 4 MB.';
+      });
+    }
     if(target.id==='tier'){
       filter=target.value;
       $('#results').innerHTML=rankRows();
