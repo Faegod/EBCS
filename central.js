@@ -380,11 +380,11 @@
        ${btn('rules','Como é calculado?','text-btn')}`);
   }
   function verify(i) {
-    const {snapshot:snap,draw,seed,label,key}=s.log[i];
+    const {snapshot:snap,draw,seed,label,key,poolVersion=1}=s.log[i];
     let ok;
     if (draw) ok = JSON.stringify(MixEngine.draw(draw.boxes,draw.seed))===JSON.stringify(snap.teams);
     else {
-      ok = JSON.stringify(M.extras(key,snap.teams.length,seed))===JSON.stringify(snap[key]);
+      ok = JSON.stringify(M.extras(key,snap.teams.length,seed,poolVersion))===JSON.stringify(snap[key]);
     }
     modal('Conferência local',`<p>${label} · Versão ${pad(snap.version)}</p>
       <h3>${ok?'O resultado confere':'Resultado divergente'}</h3>

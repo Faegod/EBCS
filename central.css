@@ -31,12 +31,12 @@ button,a{transition:background-color .18s,color .18s,border-color .18s}
 main:focus{outline:0}
 ::selection{color:#14110d;background:var(--gold)}
 strong,b{font-weight:600}
-svg:not(.map-art){width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 h1,h2,h3{font:600 26px/1.12 Barlow,Impact,sans-serif}
 h1{font-size:34px}
 h3{font-size:22px}
 p,li,.hint{color:var(--muted);line-height:1.6}
-img,.map-art{display:block;max-width:100%;height:auto}
+img{display:block;max-width:100%;height:auto}
 .skip{position:fixed;left:8px;top:-100px;z-index:10;background:var(--paper);padding:8px}
 .skip:focus{top:8px}
 .row,.between,.buttons,.inline,.text-btn,.btn,.state,.details,.price,.price>*,.tools,header,.sub,.score,.legend,.person,.switch,.brand,.live,.published,.measure,.room>div,.broadcast-info{
@@ -211,6 +211,7 @@ header{min-height:96px;gap:16px}
 .hint{font-size:13px}
 .rounds{grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr))}
 .rounds .panel{overflow:hidden;padding:0}
+.map-art{width:100%;aspect-ratio:12/5;object-fit:cover}
 .rounds article>div{padding:16px}
 .rounds span{color:var(--gold);font-size:12px}
 .rounds h3{margin-top:4px;font-size:26px;margin-bottom:12px}

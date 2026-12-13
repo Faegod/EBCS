@@ -2,6 +2,9 @@
 (() => {
   const { players, boxes, shuffle, draw, stats } = MixEngine;
   const seats = ['1A', '1B', '2A', '2B', '3A', '3B'];
+  const poolVersion = 2;
+  // A ordem original é necessária para conferir sorteios salvos antes da troca de mapas.
+  const firstPool = ['Inferno', 'Dust II', 'Mirage', 'Nuke', 'Ancient', 'Overpass', 'Anubis'];
   const date = size => size === 20 ? 'Segunda-feira, 12 de outubro' : 'Quinta-feira, 15 de outubro';
   const title = size => size === 20 ? 'Quadrangular' : 'Sextangular';
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -78,9 +81,9 @@
       {draw:{seed, boxes:structuredClone(s.boxes), rule:globalThis.mixLocal?.base?'EBCS local 1':'EBCS 1'}},1155);
   }
 
-  function extras(key, count, seed) {
+  function extras(key, count, seed, version = poolVersion) {
     return key==='arenas' ? shuffle(seats,seed).slice(0,count)
-      : shuffle(mixMaps.pool,seed).slice(0,count-1);
+      : shuffle(version===1 ? firstPool : mixMaps.pool,seed).slice(0,count-1);
   }
 
   function sortExtras(s, key, reason='') {
@@ -90,7 +93,8 @@
     const seed = random();
     const arena = key==='arenas';
     s[key] = extras(key,s.teams.length,seed);
-    record(s,arena?'Sorteio das arenas':'Sorteio dos mapas',reason,{seed,key});
+    record(s,arena?'Sorteio das arenas':'Sorteio dos mapas',reason,
+      arena ? {seed,key} : {seed,key,poolVersion});
   }
 
   // O fragmento transporta apenas a escalação e os sorteios públicos, sem notas administrativas.
@@ -108,7 +112,7 @@
       const count = ids.length/5;
       if (!Number.isSafeInteger(version) || version<1 || ![4,6].includes(count)
           || !unique(ids,players.map(p=>p.id),count*5) || !unique(arenas,seats,count)
-          || !unique(maps,mixMaps.pool,count-1)) return null;
+          || !(unique(maps,mixMaps.pool,count-1) || unique(maps,firstPool,count-1))) return null;
       const teams = Array.from({length:count},(_,i)=>ids.slice(i*5,i*5+5));
       return {version,teams,arenas,maps,date:date(ids.length),...stats(teams)};
     } catch { return null; }

@@ -1,6 +1,8 @@
 // Execute na raiz com node --test tests/state.cjs
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
 globalThis.window = globalThis;
 require('../central-engine.js');
 require('../central-maps.js');
@@ -105,6 +107,7 @@ for (const size of [20, 30]) {
       unchanged(s, () => sortExtras(s, key, ' '));
       sortExtras(s, key, 'Correção');
       for (const entry of s.log.slice(-2)) {
+        if (key === 'maps') assert.equal(entry.poolVersion, 2);
         assert.deepEqual(entry.snapshot[key], MixEngine.shuffle(pool, entry.seed).slice(0, length));
         assert.equal(new Set(entry.snapshot[key]).size, length);
       }
@@ -139,6 +142,35 @@ for (const size of [20, 30]) {
   });
 }
 
+test('Cada mapa da lista ativa tem uma foto local própria', () => {
+  assert.deepEqual(mixMaps.pool, ['Ancient', 'Anubis', 'Cache', 'Dust II', 'Inferno', 'Mirage', 'Nuke']);
+  const paths = new Set();
+  for (const name of mixMaps.pool) {
+    const image = mixMaps.art(name);
+    assert.match(image, /alt=""/);
+    const [, src] = image.match(/src="(assets\/maps\/[a-z0-9]+\.webp)"/);
+    paths.add(src);
+    const file = readFileSync(join(__dirname, '..', src));
+    assert.equal(file.toString('ascii', 8, 12), 'WEBP');
+  }
+  assert.equal(paths.size, mixMaps.pool.length);
+  assert.equal(mixMaps.art('Overpass'), '');
+});
+
+test('A semente 1 reproduz cada versão do histórico de mapas na ordem original', () => {
+  const oldMaps = ['Dust II', 'Overpass', 'Anubis', 'Nuke', 'Mirage'];
+  const activeMaps = ['Anubis', 'Mirage', 'Nuke', 'Dust II', 'Cache'];
+  assert.deepEqual(CentralModel.extras('maps', 6, 1, 1), oldMaps);
+  assert.deepEqual(CentralModel.extras('maps', 6, 1, 2), activeMaps);
+  assert.deepEqual(CentralModel.extras('maps', 6, 1), activeMaps);
+});
+
+test('Links antigos com Overpass ainda abrem sem alterar o sorteio', () => {
+  const maps = ['Overpass', 'Inferno', 'Dust II'];
+  const link = '#mix1=' + btoa(JSON.stringify([1, start(20).ids, [], maps]));
+  assert.deepEqual(decode(link).maps, maps);
+});
+
 test('Links malformados, ids, arenas e mapas inválidos são recusados', () => {
   const ids = start(20).ids;
   for (const payload of [
@@ -147,6 +179,7 @@ test('Links malformados, ids, arenas e mapas inválidos são recusados', () => {
     [1, [...ids.slice(1), 99], [], []], [1, ids, seats, []],
     [1, ids, ['1A', '1A', '2A', '2B'], []], [1, ids, ['1A', '1B', '2A', '4A'], []],
     [1, ids, [], ['Mirage']], [1, ids, [], ['Mirage', 'Inferno', 'Mirage']],
+    [1, ids, [], ['Overpass', 'Cache', 'Inferno']],
     [1, ids, [], ['Mirage', 'Inferno', 'Fora da lista']]
   ]) {
     assert.equal(decode('#mix1=' + btoa(JSON.stringify(payload))), null);
