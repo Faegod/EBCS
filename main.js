@@ -97,30 +97,22 @@ if ('IntersectionObserver' in window && 'animate' in Element.prototype) {
       entry.target.animate([{opacity:0,translate:'0 24px'},{opacity:1,translate:'0 0'}],timing);
     }
   }, {threshold:.12});
-  document.querySelectorAll('.reveal,.timeline li,.mix-heading').forEach(element => reveal.observe(element));
+  document.querySelectorAll('.reveal,.mix-heading').forEach(element => reveal.observe(element));
 }
 
-const timeline = document.querySelector('.timeline');
-const steps = [...timeline.children];
 const scene = document.querySelector('.scene img');
 let pending = false;
-function updateProgress() {
-  const rect = timeline.getBoundingClientRect();
-  const progress = (innerHeight * .62 - rect.top) / rect.height;
-  if (progress > -.5 && progress < 1.5) {
-    timeline.style.setProperty('--progress', reduced.matches ? 1 : Math.min(1,Math.max(0,progress)));
-    steps.forEach(step => step.classList.toggle('passed', reduced.matches || step.getBoundingClientRect().top < innerHeight * .62));
-  }
+function updateHeroPosition() {
   if (scrollY <= innerHeight) {
     scene.style.translate = reduced.matches || innerWidth <= 740 ? 'none' : '0 '+Math.max(0,scrollY * .12)+'px';
   }
   pending = false;
 }
 function scheduleUpdate() {
-  if (!pending) requestAnimationFrame(updateProgress);
+  if (!pending) requestAnimationFrame(updateHeroPosition);
   pending = true;
 }
 window.addEventListener('scroll',scheduleUpdate,{passive:true});
 window.addEventListener('resize',scheduleUpdate);
 reduced.addEventListener('change',scheduleUpdate);
-updateProgress();
+updateHeroPosition();

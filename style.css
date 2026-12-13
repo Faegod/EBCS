@@ -101,20 +101,7 @@ h2 { font:600 clamp(44px,5vw,80px)/.98 var(--display) }
 .lan-toggle:hover { color:var(--gold); border-color:currentColor }
 .lan-toggle .pause { stroke-width:3 }
 .lan-toggle:not(.playing) .pause, .lan-toggle.playing .play { display:none }
-/* O caminho de um mix */
-.journey { align-items:start; border-top:1px solid var(--line) }
-.journey .story { position:sticky; top:20vh }
 .text-link { display:inline-flex; gap:12px; align-items:center; margin-top:24px; padding:12px 0; color:var(--gold) }
-.timeline { position:relative; list-style:none; padding:0; counter-reset:step }
-.timeline::before,.timeline::after { content:""; position:absolute; left:8px; inset-block:16px 0; width:1px; background:var(--line) }
-.timeline::after { background:var(--gold); transform-origin:top; transform:scaleY(var(--progress,1)) }
-.timeline li { position:relative; padding:0 0 44px 88px; counter-increment:step }
-.timeline li:last-child { padding-bottom:0 }
-.timeline li::before { content:counter(step,decimal-leading-zero); position:absolute; left:32px; top:3px; color:var(--gold); font:600 22px var(--display) }
-.timeline li::after { content:""; position:absolute; z-index:1; top:12px; left:3px; width:9px; height:9px; background:var(--bg); border:1px solid var(--gold); transform:rotate(45deg) }
-.timeline .passed::after { background:var(--gold) }
-.timeline h3 { font:600 30px/1.1 var(--display) }
-.timeline p { margin-top:8px; color:var(--muted); max-width:46ch }
 #encontros { border-top:1px solid var(--line) }
 .prices { margin-top:32px }
 .prices div,.baseline { display:flex; justify-content:space-between; padding-block:16px; border-top:1px solid var(--line) }
@@ -174,9 +161,6 @@ footer { background:#090a0a }
   .hero-base .icon { width:16px }
   .hero-base div:nth-child(3) { display:none }
   .split { grid-template-columns:1fr; gap:36px }
-  .journey .story { position:static }
-  .timeline li { padding-left:68px; padding-bottom:32px }
-  .timeline li::before { left:24px }
   .story p { margin-top:16px }
   .lan-art { width:min(100%,440px); margin:auto }
   .end { display:grid; justify-items:start; gap:28px }

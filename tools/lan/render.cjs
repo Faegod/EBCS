@@ -4,19 +4,21 @@ const path = require('node:path');
 const http = require('node:http');
 const { once } = require('node:events');
 
+const args = process.argv.slice(2);
+const film = ['chegada','taca','avatares'].includes(args[0]) ? args.shift() : 'mix';
 const imports = {
   three: './node_modules/three/build/three.module.js'
 };
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/') {
+  if (req.url === '/?film='+film) {
     res.setHeader('Content-Type', 'text/html');
     return res.end(`<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
       <script type="importmap">${JSON.stringify({imports})}</script>
-      <script type="module" src="./scene.mjs"></script>`);
+      <script type="module" src="./${film === 'mix' ? 'scene' : 'journey'}.mjs"></script>`);
   }
   const name = req.url.slice(1);
-  if (!/^(scene\.mjs|node_modules\/(three|mediabunny)\/[\w./-]+\.m?js)$/.test(name) || name.includes('..')) {
+  if (!/^((scene|studio|journey)\.mjs|node_modules\/(three|mediabunny)\/[\w./-]+\.m?js)$/.test(name) || name.includes('..')) {
     return res.writeHead(404).end();
   }
   const file = path.join(__dirname, name);
@@ -33,9 +35,9 @@ async function render() {
     const page = await browser.newPage({viewport:{width:1080,height:1080}});
     page.on('pageerror', console.error);
     page.on('console', message => console.log(message.text()));
-    await page.goto('http://127.0.0.1:' + server.address().port);
+    await page.goto('http://127.0.0.1:' + server.address().port+'/?film='+film);
     await page.waitForFunction(() => window.renderAt != null);
-    const times = process.argv.slice(2).map(Number);
+    const times = args.map(Number);
     if (times.length) {
       for (const time of times) {
         if (!Number.isFinite(time) || time < 0 || time > 12) throw Error('Use segundos entre 0 e 12.');
@@ -44,13 +46,17 @@ async function render() {
       }
       return;
     }
-    const poster = await page.evaluate(() => {
-      window.renderAt(0);
+    const poster = await page.evaluate(seconds => {
+      window.renderAt(seconds);
       return document.querySelector('canvas').toDataURL('image/webp',.9);
-    });
+    }, film === 'taca' ? 4.25 : film === 'chegada' ? 3.15 : 0);
+    if (film === 'avatares') {
+      fs.writeFileSync(path.join(__dirname, film+'.webp'), Buffer.from(poster.split(',')[1],'base64'));
+      return;
+    }
     const mp4 = await page.evaluate(() => window.recordFilm());
-    fs.writeFileSync(path.join(__dirname,'mix-poster.webp'), Buffer.from(poster.split(',')[1],'base64'));
-    fs.writeFileSync(path.join(__dirname,'mix.mp4'), Buffer.from(mp4,'base64'));
+    fs.writeFileSync(path.join(__dirname,film+'-poster.webp'), Buffer.from(poster.split(',')[1],'base64'));
+    fs.writeFileSync(path.join(__dirname,film+'.mp4'), Buffer.from(mp4,'base64'));
   } finally {
     await browser.close();
     server.close();

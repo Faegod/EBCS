@@ -1,0 +1,115 @@
+/* Se o roteiro ou o canvas não estiver disponível, as oito regras continuam na lista. */
+.journey { border-top:1px solid var(--line) }
+.journey-list { margin-top:20px; padding:0; list-style:none }
+.journey-list li { border-top:1px solid var(--line) }
+.journey-list h3 { font:600 clamp(20px,1.6vw,24px)/1.2 var(--display) }
+.journey:not(.enhanced) li { padding:16px 0 }
+.journey:not(.enhanced) p { margin-top:4px; color:var(--muted) }
+
+.journey.enhanced {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,min(56%,680px));
+  column-gap:8%;
+  align-content:center;
+  padding-block:clamp(44px,6vw,96px);
+}
+.journey .text-link { justify-self:start; margin-top:12px }
+.journey-caption { display:grid; color:var(--muted); margin-top:20px; line-height:1.6 }
+.journey-caption p { grid-area:1/1; text-wrap:pretty; visibility:hidden }
+.journey-caption .current { visibility:visible }
+.journey-picker { display:none }
+.journey-list button {
+  display:flex;
+  align-items:center;
+  padding:8px 0;
+  gap:16px;
+  width:100%;
+  min-height:clamp(44px,3.5vw,52px);
+  text-align:left;
+  color:var(--muted);
+  transition:color .2s;
+}
+.journey-list button::before {
+  content:attr(data-number);
+  font:500 14px Inter,Arial,sans-serif;
+}
+.journey-list button:hover { color:var(--ink) }
+.journey-list [aria-current=step] { color:var(--gold) }
+.journey-list [aria-current=step]::after {
+  content:"";
+  margin-inline:auto 4px;
+  width:20px;
+  height:12px;
+  transform:skew(-22deg);
+  background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 8px);
+}
+
+.journey-player { position:relative; grid-area:1/2/3; align-self:center; width:100% }
+.journey-stage { display:block; width:100%; height:auto; aspect-ratio:5/4 }
+.journey-player video { position:absolute; left:0; top:0; width:1px; height:1px; opacity:0; pointer-events:none }
+.journey-progress { display:flex; gap:4px; margin-top:16px }
+.journey-progress span { flex:1; background:var(--line); height:3px }
+.journey-progress span::before {
+  content:"";
+  display:block;
+  height:100%;
+  background:var(--gold);
+  transform:scaleX(var(--played,0));
+  transform-origin:left;
+}
+.journey-controls { display:flex; align-items:center; gap:4px; margin-top:8px }
+.journey-count { flex:1; color:var(--muted); font-size:14px; text-align:center }
+.journey-controls button {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:4px;
+  transition:background-color .2s,color .2s;
+}
+.journey-controls button[aria-disabled=true] { color:#727373; cursor:default }
+.journey-controls button:not([aria-disabled=true]):hover { background:#ffffff14; color:var(--gold) }
+.journey-controls .journey-play { color:var(--gold); background:#d6bf8314 }
+.journey-controls .pause { stroke-width:3 }
+.journey-controls .play { fill:currentColor }
+.journey-play:not(.playing) .pause,.journey-play.playing .play { display:none }
+.journey-prev .icon { transform:rotate(180deg) }
+
+@media(max-width:1060px) {
+  .journey.enhanced { column-gap:5% }
+  .journey-caption { font-size:15px }
+}
+@media(max-width:840px) {
+  .journey.enhanced {
+    grid-template-columns:100%;
+    max-width:600px;
+    padding-block:clamp(32px,6vw,52px);
+  }
+  .journey.enhanced .journey-list { display:none }
+  .journey .eyebrow { margin-bottom:12px }
+  .journey-picker:not([hidden]) { position:relative; display:block; margin-top:16px }
+  .journey-picker svg { position:absolute; right:4px; top:50%; transform:translateY(-50%); color:var(--gold); pointer-events:none }
+  .journey-select {
+    width:100%;
+    appearance:none;
+    background:var(--bg);
+    font:600 22px var(--display);
+    color:var(--gold);
+    border:0;
+    border-block:1px solid var(--line);
+    border-radius:0;
+    padding:8px 32px 8px 0;
+    min-height:48px;
+    cursor:pointer;
+  }
+  .journey-caption { margin-top:12px; line-height:1.5 }
+  .journey-player { grid-area:auto; margin-top:12px }
+  .journey-controls { gap:0 }
+  .journey-count { font-size:13px }
+}
+@media(max-width:360px) {
+  .journey.enhanced { padding-block:24px }
+  .journey-caption { font-size:14px }
+  .journey-progress { margin-top:8px }
+  .journey-controls { margin-top:4px }
+}
