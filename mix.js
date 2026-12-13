@@ -3,34 +3,15 @@
   const board = document.querySelector('.mix-grid');
   const replay = document.querySelector('.mix-replay');
   const easing = 'cubic-bezier(.2,.7,.2,1)';
-  const chevron = 'M4 20L20 12L36 20V26L20 18L4 26Z';
-  const star = 'M20 0L22 6L29 6L24 10L26 16L20 12L14 16L16 10L11 6L18 6Z';
-  const insignia = [
-    star + ' M3 24L20 15L37 24V30L20 21L3 30Z M6 33L20 26L34 33V38L20 31L6 38Z',
-    chevron + ' M7 30L20 23L33 30V35L20 28L7 35Z M10 12L20 7L30 12V7L20 2L10 7Z',
-    chevron + ' M7 30L20 23L33 30V35L20 28L7 35Z',
-    chevron,
-    'M10 20L20 14L30 20L20 26Z'
-  ];
-
-  // Uma insígnia por jogador, em quatro colunas fixas de demonstração.
-  insignia.forEach((shape, row) => {
-    const rank = board.children[row + 1];
-    rank.insertAdjacentHTML('beforeend',
-      ('<svg aria-hidden="true" viewBox="0 0 40 40"><path d="' + shape + '"/></svg>').repeat(4)
-    );
-  });
-
   function distribute() {
     if (reduced.matches) return;
-    board.querySelectorAll('svg').forEach((badge, index) => {
-      const column = index % 4;
-      const row = Math.floor(index / 4);
-      const width = badge.parentElement.clientWidth;
-      badge.getAnimations().forEach(animation => animation.cancel());
-      badge.animate([
-        { opacity: 0, transform: 'translateX(' + (-width * (.095 + column * .19)) + 'px) scale(.6)' },
-        { opacity: 1, transform: 'translateX(0) scale(1)' }
+    board.querySelectorAll('tbody td').forEach(cell => {
+      const column = cell.cellIndex - 1;
+      const row = cell.parentElement.sectionRowIndex;
+      cell.getAnimations().forEach(animation => animation.cancel());
+      cell.animate([
+        { opacity: 0, transform: 'translateX(-' + (column + .5) * 100 + '%) scale(.8)' },
+        { opacity: 1, transform: 'none' }
       ], { duration: 550, delay: 120 * row + 85 * column, easing, fill: 'backwards' });
     });
   }

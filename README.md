@@ -6,6 +6,20 @@ Apresentação pública dos mixes de CS2 da Glacon em Brasília. Abra `index.htm
 
 A página inicial inclui a trajetória de um mix, uma demonstração da distribuição das caixas e a comparação entre quadrangular e sextangular. A área do jogador é uma página de apresentação, sem autenticação ou coleta de dados.
 
+## Caixas e CS Rating
+
+Na [explicação das caixas](https://faegod.github.io/EBCS/#caixas), o CS Rating do Premier serve de referência para os cinco níveis da EBCS. Cada limite inferior pertence à faixa que começa nele.
+
+| Caixa | Pontos |
+| --- | ---: |
+| Alta | 30.000 ou mais |
+| Média alta | 25.000 a 29.999 |
+| Média | 20.000 a 24.999 |
+| Média baixa | 15.000 a 19.999 |
+| Baixa | 5.000 a 14.999 |
+
+O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada coluna soma 108.000 pontos, com média de 21.600 por jogador. Os valores são ilustrativos. Os organizadores definem as caixas dos participantes.
+
 ## Arquivos
 
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
