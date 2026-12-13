@@ -7,8 +7,7 @@
   <title>EBCS — Elite Brasiliense de Counter-Strike</title>
   <meta name="description" content="Mixes presenciais de Counter-Strike 2 toda segunda e quinta na Glacon, em Brasília. Conheça a comunidade, os times de cinco e os campeonatos da EBCS.">
   <link rel="icon" href="assets/ebcs-160.webp">
-  <link rel="preload" as="font" href="assets/anton.woff2" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/brasilia.webp">
+  <link rel="preload" as="image" href="assets/ct-brasilia.webp">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="mix.css">
   <script src="main.js" defer></script>
@@ -27,7 +26,6 @@
     <a href="#inicio" class="crest" aria-label="EBCS, início"><img src="assets/ebcs-160.webp" alt="EBCS" width="160" height="179"></a>
     <nav id="links" aria-label="Navegação principal">
       <a href="#sobre">A EBCS</a>
-      <a href="#jogo">O jogo</a>
       <a href="#mix">Como funciona</a>
       <a href="#formatos">Formatos</a>
       <a href="#encontros">Onde jogar</a>
@@ -38,7 +36,7 @@
 </header>
 <main>
   <section class="hero" aria-labelledby="headline">
-    <div class="scene"><img src="assets/brasilia.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+    <div class="scene"><img src="assets/ct-brasilia.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
     <div class="wrap intro">
       <div class="kicker"><i aria-hidden="true"></i>Elite Brasiliense de Counter-Strike</div>
       <h1 id="headline">O Counter-Strike<br>de <span>Brasília</span></h1>
@@ -59,41 +57,16 @@
       <p>Na Elite Brasiliense de Counter-Strike, você chega à lan house sem precisar montar um time. A cada encontro, a gente mistura os jogadores e sorteia as equipes. É daí que vem o nome <strong>mix</strong>.</p>
       <p>Na Glacon, quem joga por diversão divide a bancada com profissionais. Hoje vocês podem disputar uma final. No próximo mix, podem sentar lado a lado pelo mesmo time.</p>
     </div>
-    <div class="lan-art reveal"><img loading="lazy" src="assets/lan.webp" alt="" width="960" height="960"></div>
-  </section>
-  <section id="jogo" class="section game">
-    <div class="wrap split">
-      <div class="story reveal">
-        <div class="eyebrow">Counter-Strike 2</div>
-        <h2>Dez jogadores,<br>dois lados</h2>
-        <p>Uma partida acontece em um cenário chamado mapa. A disputa é dividida em rodadas curtas, os <em>rounds</em>. Cada round vencido vale um ponto no placar.</p>
-        <p>Selecione uma etapa para acompanhar a partida.</p>
-        <div class="stages" role="group" aria-label="Etapas da partida">
-          <button aria-pressed="true">Equipes</button>
-          <button aria-pressed="false">Rodada</button>
-          <button aria-pressed="false">Vitória</button>
-        </div>
-        <p id="explain" aria-live="polite">Cinco jogadores de cada lado. Uma equipe ataca e a outra defende. Depois de 12 rounds, elas trocam de lado.</p>
-      </div>
-      <div class="board reveal" data-stage="0" aria-hidden="true">
-        <svg class="radar" viewBox="0 0 500 440" fill="none">
-          <defs>
-            <pattern id="grid" patternUnits="userSpaceOnUse" width="22" height="22"><path d="M0 22V0H22" stroke="#ffffff" opacity=".12"/></pattern>
-          </defs>
-          <circle cx="250" cy="220" r="211" fill="url(#grid)" stroke="#d6bf83" stroke-opacity=".32"/>
-          <g stroke="#ffffff40" stroke-dasharray="3 6">
-            <circle cx="250" cy="220" r="168"/><circle cx="250" cy="220" r="108"/>
-            <path d="M0 220h500M250 0v440"/>
-          </g>
-          <g class="plan" stroke="#9b927b" stroke-width="2" fill="#292925" stroke-linejoin="round">
-            <path d="M158 64h90v44h74V83h42v53h34v50h-66v62h82v60h-36v34H252v41h-80v-43h-61v-58H77v-80h54v-68h27Z"/>
-            <path d="M201 64v48h-43m90-4v60h-56v37h84v-52h56v33m-201 16h32v62H77m115-59v60h54v36h-47v39m47-75h48v-47h38m-80 124v-40h70v-54m0 54h56" fill="none"/>
-          </g>
-          <g class="players"></g>
+    <div class="lan-art reveal">
+      <video class="lan-video" id="mix-video" width="1080" height="1080"
+             poster="assets/mix-poster.webp" src="assets/mix.mp4" preload="none"
+             muted loop playsinline aria-hidden="true"></video>
+      <button type="button" class="lan-toggle" aria-controls="mix-video" aria-label="Reproduzir animação da comunidade" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="play" d="m7 4 12 8-12 8Z"/>
+          <path class="pause" d="M8 5v14M16 5v14"/>
         </svg>
-        <span class="result">13</span>
-        <div class="legend"><span>Ataque</span><span>Defesa</span></div>
-      </div>
+      </button>
     </div>
   </section>
   <section id="mix" class="section wrap split journey">

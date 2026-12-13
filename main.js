@@ -21,36 +21,70 @@ document.addEventListener('focusin',event => {
   if (!links.contains(event.target) && !menu.contains(event.target)) toggleMenu(false);
 });
 
-// As três cenas usam os mesmos dez marcadores.
-const board = document.querySelector('.board');
-const players = board.querySelector('.players');
-const stages = document.querySelectorAll('.stages button');
-const text = document.querySelector('#explain');
-const messages = [
-  text.textContent,
-  'O ataque tenta cumprir o objetivo em uma de duas áreas do mapa. A defesa tenta impedir até o tempo acabar. Avisar os colegas do que acontece faz diferença.',
-  'No tempo normal, vence quem chega a 13 rounds. Na fase de grupos, 12 a 12 é empate. Nas semifinais e na final, o empate leva à prorrogação.'
-];
-const spread = [[134,259],[205,294],[220,210],[161,170],[185,313],[339,154],[295,187],[253,227],[306,280],[359,253]];
-const markers = spread.map(() => {
-  const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
-  dot.setAttribute('r',10);
-  players.append(dot);
-  return dot;
-});
-function positionMarkers(stage) {
-  markers.forEach((dot,i) => {
-    const [x,y] = stage === 1 ? spread[i] : [i < 5 ? 140 : 360, 150 + (i % 5)*35];
-    dot.style.transform = 'translate('+x+'px,'+y+'px)';
+function setupCommunityVideo() {
+  const video = document.querySelector('.lan-video');
+  const toggle = document.querySelector('.lan-toggle');
+  if (!('IntersectionObserver' in window)) return;
+
+  let inView = false;
+  let manualChoice = null;
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    syncPlayback();
   });
+
+  function updateControl() {
+    toggle.classList.toggle('playing', !video.paused);
+    toggle.setAttribute('aria-label', video.paused
+      ? 'Reproduzir animação da comunidade'
+      : 'Pausar animação da comunidade');
+  }
+
+  function syncPlayback() {
+    const wantsMotion = manualChoice ?? !reduced.matches;
+    if (!inView || document.hidden || !wantsMotion) {
+      video.pause();
+    } else if (video.paused) {
+      video.play().catch(error => {
+        // Uma pausa ao sair da tela pode cancelar a promessa de play.
+        if (error.name === 'AbortError') return;
+        manualChoice = false;
+        updateControl();
+      });
+    }
+  }
+
+  function onPreferenceChange() {
+    if (reduced.matches && manualChoice) manualChoice = null;
+    syncPlayback();
+  }
+
+  function showPoster() {
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', syncPlayback);
+    reduced.removeEventListener('change', onPreferenceChange);
+    toggle.hidden = true;
+    const poster = new Image(video.width, video.height);
+    poster.className = 'lan-video';
+    poster.alt = '';
+    poster.src = video.poster;
+    video.replaceWith(poster);
+  }
+
+  if (video.error) return showPoster();
+  video.addEventListener('error', showPoster, {once:true});
+  video.addEventListener('play', updateControl);
+  video.addEventListener('pause', updateControl);
+  toggle.addEventListener('click', () => {
+    manualChoice = video.paused;
+    syncPlayback();
+  });
+  document.addEventListener('visibilitychange', syncPlayback);
+  reduced.addEventListener('change', onPreferenceChange);
+  toggle.hidden = false;
+  observer.observe(video);
 }
-positionMarkers(0);
-stages.forEach((button,index) => button.addEventListener('click',() => {
-  stages.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-  text.textContent = messages[index];
-  board.dataset.stage = index;
-  positionMarkers(index);
-}));
+setupCommunityVideo();
 
 // Revelar ao entrar sem esconder conteúdo quando o script não carregar.
 if ('IntersectionObserver' in window && 'animate' in Element.prototype) {
@@ -61,10 +95,6 @@ if ('IntersectionObserver' in window && 'animate' in Element.prototype) {
       if (reduced.matches) continue;
       const timing = {duration:750,easing:'cubic-bezier(.2,.7,.2,1)'};
       entry.target.animate([{opacity:0,translate:'0 24px'},{opacity:1,translate:'0 0'}],timing);
-      if (entry.target === board) {
-        markers.forEach((dot,i) => dot.animate([{translate:(i<5?110:-110)+'px 0'},{translate:'0 0'}],
-          {...timing,delay:i%5*65,fill:'backwards'}));
-      }
     }
   }, {threshold:.12});
   document.querySelectorAll('.reveal,.timeline li,.mix-heading').forEach(element => reveal.observe(element));

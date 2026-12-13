@@ -81,32 +81,28 @@ h2 { font:600 clamp(44px,5vw,80px)/.98 var(--display) }
 @keyframes arrive { from { opacity:0; transform:translateY(24px) } }
 @keyframes focus-in { from { transform:scale(1.05); opacity:.6 } }
 
-/* Comunidade e simulação do placar */
+/* Comunidade */
 .story p { max-width:52ch; font-size:clamp(16px,1.2vw,19px); color:var(--muted); margin-top:24px; line-height:1.7 }
 .story strong { color:var(--ink); font-weight:600 }
-.lan-art { mix-blend-mode:screen }
-.lan-art img { width:100% }
-.game { background:#141517 }
-.stages { display:flex; margin-top:24px; border-bottom:1px solid var(--line) }
-.stages button { padding:12px 0; border-bottom:2px solid transparent; flex:1; font-size:15px; color:var(--muted); font-weight:500 }
-.stages button[aria-pressed=true] { color:var(--gold); border-color:var(--gold) }
-.stages button:hover { color:white }
-#explain { min-height:7em; margin-top:16px }
-.board { position:relative; text-align:center }
-.radar { width:100%; display:block }
-.plan,.players,.result { transition:opacity .4s, transform .7s var(--ease); transform-origin:center }
-.players circle { fill:var(--gold); stroke:#171716; stroke-width:3; transition:transform .8s var(--ease) }
-.players circle:nth-child(n+6) { fill:var(--ink) }
-.result { position:absolute; inset:0 0 48px; display:grid; place-content:center; font:400 clamp(80px,12vw,200px)/1 Anton,sans-serif; color:var(--gold); opacity:0; transform:scale(.8) }
-.board[data-stage="2"] :is(.players,.plan) { opacity:.12 }
-.board[data-stage="2"] .result { transform:none; opacity:1 }
-.legend,.legend span { display:flex; align-items:center; justify-content:center; gap:8px }
-.legend { gap:32px; height:48px; font-size:14px }
-.legend span::before { content:""; width:10px; height:10px; background:var(--gold); border-radius:50% }
-.legend span+span::before { background:var(--ink) }
-
+.lan-art { position:relative }
+.lan-video {
+  display:block; width:100%; height:auto; aspect-ratio:1;
+  mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent),linear-gradient(transparent,#000 8% 88%,transparent);
+  mask-composite:intersect;
+}
+.lan-toggle {
+  position:absolute; right:8px; bottom:8px;
+  width:44px; height:44px;
+  border:1px solid var(--line); border-radius:4px;
+  background:#0c0d0ed9; color:var(--ink);
+  transition:color .2s, border-color .2s;
+}
+.lan-toggle:not([hidden]) { display:grid; place-items:center }
+.lan-toggle:hover { color:var(--gold); border-color:currentColor }
+.lan-toggle .pause { stroke-width:3 }
+.lan-toggle:not(.playing) .pause, .lan-toggle.playing .play { display:none }
 /* O caminho de um mix */
-.journey { align-items:start }
+.journey { align-items:start; border-top:1px solid var(--line) }
 .journey .story { position:sticky; top:20vh }
 .text-link { display:inline-flex; gap:12px; align-items:center; margin-top:24px; padding:12px 0; color:var(--gold) }
 .timeline { position:relative; list-style:none; padding:0; counter-reset:step }
@@ -182,12 +178,11 @@ footer { background:#090a0a }
   .timeline li { padding-left:68px; padding-bottom:32px }
   .timeline li::before { left:24px }
   .story p { margin-top:16px }
-  .lan-art img,.board { width:min(100%,440px); margin:auto }
+  .lan-art { width:min(100%,440px); margin:auto }
   .end { display:grid; justify-items:start; gap:28px }
   .end .action { margin-left:0 }
   .end .logo { width:108px }
   .baseline { font-size:12px }
-  #explain { min-height:8.5em }
 }
 @media(prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto }
