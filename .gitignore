@@ -1,0 +1,10 @@
+# Fontes e exportações do histórico privado. O Pages publica a raiz deste repositório.
+/EBCS-Historico/
+/fontes/
+*.sqlite
+*.sqlite-*
+estatisticas.json
+vinculos.csv
+Central EBCS.html
+EBCS-mix-v*.png
+.qa/
