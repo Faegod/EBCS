@@ -4,7 +4,7 @@
   const muted = '#b8b8b6';
   const gold = '#d6bf83';
   const rule = '#404144';
-  const names = ['Beto', 'Teo', 'Bia', 'Davi', 'Zeca', 'Ravi', 'Luma', 'Nox', 'Ivo', 'Tom'];
+  const names = ['Jnt', 'Rnx', 'Fae', 'Dhosh', 'Xuim', 'skull', 'CFM', 'Nox', 'Lenox', 'Tyty'];
   const ranks = ['Alta', 'Média alta', 'Média', 'Média baixa', 'Baixa'];
   const colors = ['#ffdc57', '#ff847c', '#ff77ed', '#d59bff', '#91a8ff'];
   const ratings = ['30.000','27.000','24.000','17.000','10.000'];
@@ -58,7 +58,8 @@
   function confirmation(c,t) {
     const typing = ease(t,.65,.85);
     const confirmed = ease(t,3.4,.5);
-    const count = ['Fallen','Apex','Coldzera','taco',names[7].slice(0,Math.floor(ease(t,1.68,1.36)*3)),''];
+    const typedName = names[7].slice(0, Math.floor(ease(t,1.68,1.36) * names[7].length));
+    const count = [names[5], names[6], names[2], names[9], typedName, ''];
     text(c,'Lista do mix',72,99,82);
     rect(c,72,183,615,3,rule);
     for (const [n,name] of count.entries()) {
