@@ -69,6 +69,7 @@
   const rankOf = id=>s.boxes.findIndex(row=>row.includes(id));
   const logo = '<img src="assets/ebcs-160.webp" alt="EBCS" width="48" height="54">';
   const avatar = id=>{
+    if (directoryContext) return `<span class="avatar registered">${PlayerArt.avatar(directoryContext.players[id])}</span>`;
     const slot = (id+7)%10;
     return `<span aria-hidden="true" class="avatar" style="background-position:${(slot%5)*25}% ${slot<5?0:100}%"></span>`;
   };

@@ -1,7 +1,8 @@
 # EBCS
 
 Use português brasileiro. O site público é estático e roda em /EBCS/ no GitHub Pages.
-Preserve caminhos relativos. Não publique dados de jogadores ou resultados fictícios.
+Preserve caminhos relativos. Pode publicar nicks, avatares e links públicos da Steam
+vinculados aos cadastros, além das estatísticas reais da EBCS. Não publique resultados fictícios.
 
 ## Fluxo com agentes
 

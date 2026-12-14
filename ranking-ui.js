@@ -9,7 +9,7 @@
   const formats = [0,1,2].map(n => new Intl.NumberFormat('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n}));
   const num = (value, digits=0, suffix='') => Number.isFinite(value) ? formats[digits].format(value)+suffix : '—';
   const option = (v,label,selected) => `<option value="${v}"${v===selected?' selected':''}>${label}</option>`;
-  const profile = (p,monthlyPreview=false) => `href="#perfil/${monthlyPreview?p.id+'?destaque=month':p.steamId || p.id}" data-profile="${p.id}"`;
+  const profile = (p,monthlyPreview=false) => `href="#perfil/${p.steamId || p.id}${monthlyPreview?'?destaque=month':''}" data-profile="${p.id}"`;
   const periodLabel = key => key.length===4 ? key :
     new Date(key+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   const metrics = {

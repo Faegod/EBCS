@@ -61,8 +61,8 @@
 
   function avatar(p,mode) {
     const hot = mode==='year'||mode==='month';
-    const source = p.steamId ? p.avatar : p.previewPhoto;
-    const url = (hot && source==='assets/ebcs-160.webp') || /^https:\/\/(?:avatars\.(?:steamstatic\.com|(?:akamai|fastly)\.steamstatic\.com)|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(source) ? source : '';
+    const source = /^\d{17}$/.test(p.steamId) ? p.avatar : '';
+    const url = /^https:\/\/(?:avatars\.(?:steamstatic\.com|(?:akamai|fastly)\.steamstatic\.com)|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(source) ? source : '';
     return `<span class="player-portrait${hot?' blazing '+mode:''}" aria-hidden="true">
       ${hot?fire():''}<img alt="" referrerpolicy="no-referrer" ${url?'data-steam-photo':''} src="${url||placeholder}" loading="lazy">${hot?crest():''}</span>`;
   }

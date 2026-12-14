@@ -28,7 +28,7 @@
         ['Coletivo',num(row.collective,2)],['Regularidade',num(row.regularity,2)]])}`;
   }
 
-  function previewIdentity(p,tier) {
+  function previewIdentity(p,tier,steam) {
     const mode = location.hash.endsWith('?destaque=month') ? 'month' : 'year';
     return `<div class="pf-id pf-preview">
       ${PlayerArt.avatar(p,mode)}
@@ -36,6 +36,7 @@
         <h2 tabindex="-1">${nick(p)}</h2>
         <p class="pf-first">1º por rating histórico · Prévia ${mode==='month'?'mensal':'anual'}</p>
         ${tier ? `<p>Caixa estimada · ${esc(tier)}</p>` : ''}
+        ${steam ? `<p>${steam}</p>` : ''}
       </div>
       <div class="pf-showcase">
         <p>Vitrine de demonstração</p>
@@ -55,10 +56,10 @@
   }
 
   function identity({book,ranks,category},p,all,medals) {
-    if (book.previewId===p.id) return previewIdentity(p,ranks[category(p.id)]);
+    const steam = /^\d{17}$/.test(p.steamId) ? `<a href="https://steamcommunity.com/profiles/${p.steamId}/" target="_blank" rel="noopener noreferrer">Perfil Steam</a>` : '';
+    if (book.previewId===p.id) return previewIdentity(p,ranks[category(p.id)],steam);
     const year = rank(book,p,book.year), month = rank(book,p,book.month);
     const mode = year?.position === 1 ? 'year' : month?.position === 1 ? 'month' : '';
-    const steam = /^\d{17}$/.test(p.steamId) ? `<a href="https://steamcommunity.com/profiles/${p.steamId}/" target="_blank" rel="noopener noreferrer">Perfil Steam</a>` : '';
     const meta = [ranks[category(p.id)] && `Caixa estimada · ${esc(ranks[category(p.id)])}`, steam].filter(Boolean);
     const mixes = new Set(all.map(m => m.eventId)).size;
     const badges = medals.slice(0,3).map(m => PlayerArt.medal(m)).join('');

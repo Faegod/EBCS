@@ -12,7 +12,6 @@
   margin-bottom:calc(var(--avatar,40px)*.24);
 }
 .player-portrait.blazing.month { --ember:#da4417; --heat:#ff8827 }
-.player-portrait.blazing img[src="assets/ebcs-160.webp"] { background:#121518; object-fit:contain; padding:4% 8% 12% }
 .player-portrait.blazing img {
   border:3px solid var(--heat); box-shadow:0 -4px 16px color-mix(in srgb,var(--heat) 32%,transparent);
 }

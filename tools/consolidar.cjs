@@ -18,10 +18,11 @@ function compile(input,base,previous={},today=new Intl.DateTimeFormat('sv-SE',{t
   const {players}=base;
   const known=id=>Number.isSafeInteger(id) && players[id]?.id===id;
   const confirmed=id=>known(id) && players[id].provisional===false;
-  const links=(input.links||[]).map(({playerId,confirmed:ok,steamId,nick,avatar})=>{
+  const savedLinks=previous.fingerprint===base.fingerprint ? previous.links || [] : [];
+  const links=(input.links ?? savedLinks.map(link=>({...link,confirmed:true}))).map(({playerId,confirmed:ok,steamId,nick,avatar})=>{
     assert(confirmed(playerId) && ok===true && typeof steamId==='string' && /^7656\d{13}$/.test(steamId),'Vínculo inválido');
     assert(!nick || label(nick));
-    assert(!avatar || /^https:\/\/(avatars\.(akamai\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(avatar));
+    assert(!avatar || /^https:\/\/(avatars\.((akamai|fastly)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(avatar));
     return {playerId,steamId,nick,avatar};
   });
   assert(unique(links.map(l=>l.playerId)) && unique(links.map(l=>l.steamId)),'Vínculo repetido');

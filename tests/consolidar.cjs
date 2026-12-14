@@ -15,6 +15,20 @@ function input(){
   }))};
 }
 const run=(data,old={},day='2026-01-02')=>compile(data,base,old,day);
+test('O vínculo público acompanha a base, sem criar partidas ou medalhas',()=>{
+  const link={playerId:0,steamId:'76560000000000000',confirmed:true,
+    avatar:'https://avatars.fastly.steamstatic.com/test_full.jpg'};
+  const data={fingerprint:base.fingerprint,events:[]};
+  const first=run({...data,links:[link]});
+  assert.equal(first.links[0].avatar,link.avatar);
+  assert.deepEqual(first.matches,[]);
+  assert.deepEqual(first.medals,[]);
+  assert.deepEqual(run(data,first).links,first.links);
+  assert.deepEqual(run(data,{...first,fingerprint:'outra'}).links,[]);
+  assert.deepEqual(run({...data,links:[]},first).links,[]);
+  assert.throws(()=>run({...data,links:[link,{...link,playerId:1}]}),/repetido/);
+  assert.throws(()=>run({...data,links:[{...link,avatar:'https://example.com/avatar'}]}));
+});
 test('Campeões recebem uma medalha por encontro e nenhum ponto extra',()=>{
   const data=input();
   const first=run(data);

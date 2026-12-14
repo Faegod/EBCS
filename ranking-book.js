@@ -8,7 +8,7 @@
     const players = archive.players.map(p => {
       const link = data.links?.find(l => l.playerId === p.id);
       const aliases = link?.nick ? [...p.aliases,p.name] : p.aliases;
-      return {...p, aliases, name:link?.nick || p.name, steamId:link?.steamId, avatar:link?.avatar, previewPhoto:null};
+      return {...p, aliases, name:link?.nick || p.name, steamId:link?.steamId, avatar:link?.avatar};
     });
     const matches = (data.matches || []).filter(m => m.date <= today);
     const periods = [...new Set([year,month,...matches.flatMap(m => [m.date.slice(0,4),m.date.slice(0,7)])])].sort().reverse();
@@ -25,11 +25,10 @@
     }
     const book = {year,month,periods,rank,matches,medals:data.medals || [],config:data.config};
     // Prévia da interface por rating histórico, sem criar posições no motor oficial.
-    if (published && !EBCSSeason.fingerprint) {
+    if (published && !data.matches?.length && !book.medals.length && (!EBCSSeason.fingerprint || data===EBCSSeason)) {
       book.previewIds=players.filter(p=>!p.provisional && p.summary.amostras_rating>=4 && Number.isFinite(p.summary.rating))
         .sort((a,b)=>b.summary.rating-a.summary.rating).slice(0,5).map(p=>p.id);
       book.previewId=book.previewIds[0];
-      if (book.previewId!=null) players[book.previewId].previewPhoto='assets/ebcs-160.webp';
     }
     return {players,book,category,ranks,refresh};
   }

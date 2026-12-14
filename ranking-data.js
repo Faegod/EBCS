@@ -1,1 +1,1 @@
-globalThis.EBCSSeason = {};
+globalThis.EBCSSeason = {"fingerprint":"1a6778747eda407c","links":[{"playerId":47,"steamId":"76561199016638851","avatar":"https://avatars.fastly.steamstatic.com/75f15a184d0dd09dcee69bb11fbceaf389a37bbf_full.jpg"}],"config":{"monthlyGoal":4,"annualStep":3,"confidence":4,"monthlyEvents":2,"monthlyMatches":6,"annualEvents":6,"annualMatches":18,"offered":{}},"matches":[],"closed":{},"medals":[],"audit":[]};
