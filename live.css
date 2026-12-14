@@ -1,4 +1,5 @@
 .live-panel{container-type:inline-size}
+.live-access{margin-bottom:16px}
 .live-panel p,.live-panel small{font-size:13px}
 .live-banner{
   position:relative;isolation:isolate;overflow:hidden;

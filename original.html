@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Central do mix · Original — EBCS</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="central.css?v=modos">
+  <link rel="stylesheet" href="original.css">
+  <script src="live-config.js?v=modos" defer></script>
+  <script src="original.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <main id="conteudo" tabindex="-1">
+    <header>
+      <a class="brand" href="index.html" aria-label="EBCS, início">
+        <img src="assets/ebcs-160.webp" alt="" width="44" height="49"><strong>EBCS</strong>
+      </a>
+      <div class="mode-links" role="group" aria-label="Modo da Central">
+        <a href="original.html" aria-current="page">Original</a>
+        <a href="jogador.html">Demonstração</a>
+      </div>
+    </header>
+    <noscript>Ative o JavaScript para conectar a Central à API.</noscript>
+    <section class="intro">
+      <div>
+        <h1>Central do mix</h1>
+        <p id="connection" role="status">Consultando a API…</p>
+      </div>
+      <div class="buttons" id="actions" hidden>
+        <a class="btn gold" href="controle.html?modo=original">Live Control</a>
+        <a class="btn" href="placar.html?modo=original">Placar público</a>
+      </div>
+    </section>
+    <details id="settings">
+      <summary>Conexão com a API</summary>
+      <form id="connect" autocomplete="off">
+        <label for="api">Origem da API</label>
+        <input required type="url" id="api" spellcheck="false" maxlength="300" aria-describedby="help">
+        <button class="btn gold">Usar nesta aba</button>
+        <button type="button" class="text-btn" id="reset">Restaurar padrão</button>
+        <p id="help">Informe apenas uma origem de confiança, sem caminho ou credenciais. Use HTTPS ou, no seu computador, HTTP com localhost ou 127.0.0.1 e a porta da API. Para uma API local, permita o acesso à rede local se o navegador solicitar.</p>
+        <p id="error" role="alert"></p>
+      </form>
+    </details>
+    <section class="overview">
+      <div>
+        <div class="views" role="group" aria-label="Dados da integração">
+          <button aria-pressed="true" data-view="matches">Partidas</button>
+          <button aria-pressed="false" data-view="players">Jogadores</button>
+          <button aria-pressed="false" data-view="history">Histórico</button>
+        </div>
+        <div id="results"></div>
+      </div>
+      <img src="brasilia.svg" alt="" width="320" height="252">
+    </section>
+  </main>
+</body>
+</html>

@@ -8,3 +8,8 @@ vinculos.csv
 Central EBCS.html
 EBCS-mix-v*.png
 .qa/
+*.log
+*.rar
+ebcs_live.cfg
+.env
+.env.*

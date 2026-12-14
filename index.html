@@ -8,7 +8,7 @@
   <meta name="description" content="Mixes presenciais de Counter-Strike 2 toda segunda e quinta na Glacon, em Brasília. Conheça a comunidade, os times de cinco e os campeonatos da EBCS.">
   <link rel="icon" href="assets/ebcs-160.webp">
   <link rel="preload" as="image" href="assets/ct-brasilia.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=modos">
   <link rel="stylesheet" href="mix.css">
   <link rel="stylesheet" href="journey.css">
   <script src="main.js" defer></script>
@@ -34,7 +34,10 @@
       <a href="#formatos">Formatos</a>
       <a href="#encontros">Onde jogar</a>
     </nav>
-    <a class="action player-link" href="jogador.html">Já sou jogador <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <div class="player-modes" role="group" aria-label="Modo da Central do mix">
+      <a href="original.html">Original</a>
+      <a class="action player-link" href="jogador.html">Demonstração <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
     <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
   </div>
 </header>

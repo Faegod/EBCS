@@ -49,6 +49,26 @@
     return rows.sort((a, b) => b.points - a.points || b.diff - a.diff || a.team - b.team);
   }
 
+  function dailyFrags(count, rounds) {
+    // O mesmo número de jogador identifica uma vaga fixa dentro de cada time.
+    const rows = Array.from({length:count * 5}, (_, i) => ({
+      team:Math.floor(i / 5) + 1, slot:i % 5 + 1, kills:0
+    }));
+    for (const {games} of rounds) {
+      for (const {a,b,stats} of games) {
+        stats.forEach((players, side) => {
+          const offset = ((side ? b : a) - 1) * 5;
+          players.forEach((player, i) => rows[offset + i].kills += player.kills);
+        });
+      }
+    }
+    rows.sort((a,b) => b.kills - a.kills);
+    rows.forEach((row,i) => {
+      row.rank = i && row.kills === rows[i-1].kills ? rows[i-1].rank : i + 1;
+    });
+    return rows;
+  }
+
   function create(count, maps = [], openingRound = 1) {
     const schedule = mixMaps.rounds(count).map((pairs, i) => ({
       round:i + 1,
@@ -73,9 +93,11 @@
     }
 
     function snapshot() {
+      const rounds = [...results, current];
       return structuredClone({
         ...current, total, done:champion !== null, results, semis, champion,
-        standings:table ?? standings(count, [...results, current]),
+        standings:table ?? standings(count, rounds),
+        frags:dailyFrags(count, rounds),
         upcoming:schedule.slice(current.round)
       });
     }

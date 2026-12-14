@@ -108,7 +108,11 @@
     if (oldNav) [...rail.querySelectorAll('a')].find(a=>a.getAttribute('href')===oldNav)?.focus({preventScroll:true});
     return `<header>
       <a class="mini" aria-label="Voltar ao site" href="index.html">${logo}</a>
-      <h1>${title}</h1><span class="demo">Demonstração</span>
+      <h1>${title}</h1>
+      <div class="mode-links" role="group" aria-label="Modo da Central">
+        <a href="original.html">Original</a>
+        <a href="jogador.html" aria-current="page">Demonstração</a>
+      </div>
       <div class="tools">${view?'<a href="#central" class="btn">Voltar à central</a>':controls()}
         <button class="mini" data-do="tv" aria-label="Modo TV">${icon('tv')}</button>
       </div>
@@ -252,7 +256,11 @@
       ${mixMaps.art(name)}
       <div><span>Rodada ${pad(i+1)}</span><h3>${name}</h3>
       ${games[i].map(([a,b])=>`<p>Time ${pad(a+1)} <b>×</b> Time ${pad(b+1)}</p>`).join('')}</div></article>`).join('')}</div>
-      <p class="hint">Todos jogam o mesmo mapa por rodada. Nas semifinais MD3 e na final MD1, os capitães vetam os mapas.</p>`;
+      <p class="hint">Todos jogam o mesmo mapa por rodada. Nas semifinais MD3 e na final MD1, os capitães vetam os mapas.</p>
+      <div class="buttons">
+        <a href="placar.html" class="text-btn">Ver transmissões CS2</a>
+        ${admin && !view ? `<a class="btn" href="controle.html?size=${snap.teams.length}&amp;maps=${encodeURIComponent(snap.maps.join(','))}&amp;edition=${Number(s.session)||0}">Vincular confrontos no Live Control</a>` : ''}
+      </div>`;
   }
   function teams(snap,animate) {
     return `<div class="teams size-${snap.teams.length}">
@@ -293,7 +301,10 @@
        ${rooms(snap,animate==='arenas')}${rounds(snap,animate==='maps')}`;
   }
   const simulations = new Map();
-  const livePage = () => '<div id="live-panel"></div>';
+  const livePage = () => `${tv ? '' : `<div class="buttons live-access">
+    <a href="placar.html" class="btn">Placares, frags ao vivo e replays ${icon('go')}</a>
+    <a href="controle.html" class="text-btn">Live Control</a>
+  </div>`}<div id="live-panel"></div>`;
   let liveSize = db.size;
   let activeLive;
   function switchLiveSize(size) {

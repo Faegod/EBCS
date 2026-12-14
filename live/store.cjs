@@ -1,0 +1,379 @@
+'use strict'
+const {DatabaseSync} = require('node:sqlite')
+const {randomUUID, randomBytes} = require('node:crypto')
+const {check,hash,serverFields,matchFields,mapFields,timeline,clean} = require('./input.cjs')
+const engine = require('./engine.cjs')
+require('../central-dados.js')
+require('../ranking-data.js')
+
+const directory = globalThis.ebcsPublic.players.map(({id,name}) => ({
+  playerId:id,nick:name,steamId:globalThis.EBCSSeason.links.find(row=>row.playerId===id)?.steamId
+}))
+const bySteam = new Map(directory.filter(p=>p.steamId).map(p=>[p.steamId,p.playerId]))
+const json = JSON.stringify
+const parse = JSON.parse
+const calendar = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'})
+const day = time => calendar.format(time)
+function identify(m,p) {
+  p.playerId = (m.original ? null : bySteam.get(p.steamId)) ?? m.links[p.id] ?? null
+  if (p.nick) p.nick = clean(p.nick)
+  return p
+}
+
+// Somente projeções já liberadas pelo atraso. Cada mapa contribui uma vez.
+function dailyFrags(rows) {
+  const groups = new Map()
+  const matches = []
+  function group(owner,m,date) {
+    const key=json([owner,m.championship,m.mode==='replay'?m.id:'live',date])
+    if (!groups.has(key)) groups.set(key,{entries:[],boards:[]})
+    return groups.get(key)
+  }
+  for (const {owner,data} of rows) {
+    const {pastFrags=[],...m}=parse(data)
+    matches.push(m)
+    m.fragsDay ??= day(m.updatedAt)
+    group(owner,m,m.fragsDay).boards.push(m)
+    for (const {date,players} of [{date:m.fragsDay,players:m.players},...pastFrags]) {
+      group(owner,m,date).entries.push(...players)
+    }
+  }
+  for (const {entries,boards} of groups.values()) {
+    const sorted=rankFrags(entries)
+    for (const m of boards) m.frags=sorted
+  }
+  return matches
+}
+
+function rankFrags(entries) {
+  // Propagar apenas vínculos inequívocos dentro da mesma edição e dia.
+  const linked=new Map()
+  for (const {steamId,playerId} of entries) {
+    if (!steamId || playerId==null) continue
+    const conflict=linked.has(steamId) && linked.get(steamId)!==playerId
+    linked.set(steamId,conflict ? null : playerId)
+  }
+  const totals=new Map()
+  for (const p of entries) {
+    if (!Number.isInteger(p.kills)) continue
+    const playerId=p.playerId ?? linked.get(p.steamId) ?? null
+    const key=playerId!=null ? 'ebcs:'+playerId : p.steamId || p.id
+    // As versões vêm da mais recente para a mais antiga. IDs LAN são UUIDs por mapa.
+    if (!totals.has(key)) totals.set(key,{nick:p.nick || 'Sem nick',kills:0,playerId})
+    totals.get(key).kills+=p.kills
+  }
+  const sorted=[...totals.values()].sort((a,b)=>b.kills-a.kills || a.nick.localeCompare(b.nick,'pt-BR'))
+  sorted.forEach((p,i)=>{
+    const prev=sorted[i-1]
+    p.rank=prev?.kills===p.kills ? prev.rank : i+1
+  })
+  return sorted
+}
+function results(m) {
+  const maps = [...m.maps]
+  if (m.state.status === 'finished') maps.push(engine.project(m.state))
+  const series = [0,0]
+  for (const {score:[a,b]} of maps) {
+    if (a !== b) series[Number(b>a)]++
+  }
+  return {series,maps}
+}
+function view(m) {
+  const {id,config,updatedAt,replay} = m
+  const data = engine.project(m.state)
+  for (const p of data.players) identify(m,p)
+  const {maps,series} = results(m)
+  return {id,...config,updatedAt,replay,...data,series,maps:maps.map(({map,score})=>({map,score}))}
+}
+function stale(at,now,timeout) {
+  return !!at && now-at > timeout
+}
+function replayState(total) {
+  return {total,position:0,speed:1,playing:false,elapsed:0}
+}
+class Store {
+  constructor(path, timeout=90000, original=false) {
+    this.original=original
+    this.timeout = timeout
+    this.db = new DatabaseSync(path)
+    this.db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000; PRAGMA synchronous=FULL')
+    check(this.get('PRAGMA user_version').user_version <= 1,'Banco mais recente que o serviço')
+    this.db.exec(`
+      BEGIN;
+      CREATE TABLE IF NOT EXISTS servers(id TEXT PRIMARY KEY, owner TEXT, digest TEXT UNIQUE, data TEXT);
+      CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY, owner TEXT, data TEXT);
+      CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, server TEXT, game TEXT, at INTEGER,
+        fingerprint TEXT, message TEXT, error TEXT, UNIQUE(server,game,fingerprint));
+      CREATE INDEX IF NOT EXISTS receipt ON events(server,id DESC);
+      CREATE INDEX IF NOT EXISTS batches ON events(server,fingerprint);
+      CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, game TEXT, publish INTEGER, data TEXT);
+      CREATE INDEX IF NOT EXISTS release ON versions(game,publish DESC,id DESC);
+      CREATE TABLE IF NOT EXISTS replay(game TEXT, seq INTEGER, ms INTEGER, line TEXT, PRIMARY KEY(game,seq));
+      PRAGMA user_version=1;
+      COMMIT;
+    `)
+    this.running = new Set()
+    for (const row of this.db.prepare("SELECT data FROM matches WHERE json_extract(data,'$.replay.playing')=1").all()) {
+      const m = parse(row.data)
+      m.replay.playing=false
+      this.publish(m,Date.now())
+    }
+  }
+  get(sql,...params) { return this.db.prepare(sql).get(...params) }
+  run(sql,...params) { return this.db.prepare(sql).run(...params) }
+  tx(fn) {
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      const result=fn()
+      this.db.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  owned(table,owner,id) {
+    check(typeof id==='string','Identificador ausente')
+    const row=this.get('SELECT data FROM '+table+' WHERE owner=? AND id=?',owner,id)
+    check(row,'Registro não encontrado',404)
+    return parse(row.data)
+  }
+  authenticate(digest) {
+    const row=this.get('SELECT data FROM servers WHERE digest=?',digest)
+    const server=row && parse(row.data)
+    check(server?.active,'Credencial inválida ou inativa',401)
+    return server
+  }
+  save(item) {
+    const table=item.config ? 'matches' : 'servers'
+    this.run('INSERT INTO '+table+' (id,owner,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',
+      item.id,item.owner,json(item))
+  }
+  publish(m,now) {
+    if (['live','halftime','overtime','finished'].includes(m.state.status) ||
+        Object.values(m.state.players).some(p=>p.kills!=null)) m.mapDay ??= day(now)
+    m.updatedAt=now
+    this.save(m)
+    if (m.config.mode==='sandbox') return
+    const version=view(m)
+    version.fragsDay=m.mapDay ?? day(now)
+    version.pastFrags=m.maps.map(map=>({
+      date:map.date ?? version.fragsDay,
+      players:map.players.map(({id,steamId,nick,kills})=>identify(m,{id,steamId,nick,kills}))
+    })).reverse()
+    this.run('INSERT INTO versions(game,publish,data) VALUES (?,?,?)',m.id,now+m.config.delay*1000,json(version))
+    // Conservar a versão visível e as versões ainda sob atraso.
+    this.run('DELETE FROM versions WHERE game=? AND id < (SELECT id FROM versions WHERE game=? AND publish<=? ORDER BY publish DESC,id DESC LIMIT 1)',m.id,m.id,now)
+  }
+  public(now=Date.now()) {
+    const rows=this.db.prepare(`SELECT m.owner,v.data FROM matches m JOIN versions v ON v.id=(
+      SELECT id FROM versions WHERE game=m.id AND publish<=? ORDER BY publish DESC,id DESC LIMIT 1)
+      ORDER BY v.id DESC`).all(now)
+    const matches=dailyFrags(rows)
+    for (const m of matches) {
+      m.stale=m.mode==='live' && !['finished','interrupted'].includes(m.status) &&
+        stale(m.updatedAt+m.delay*1000,now,this.timeout)
+    }
+    return {matches}
+  }
+  admin(owner,now=Date.now()) {
+    const servers=this.db.prepare('SELECT data,digest IS NOT NULL AS hasToken FROM servers WHERE owner=?').all(owner).map(row=>{
+      const s=parse(row.data)
+      delete s.owner
+      const logs=this.db.prepare('SELECT at,substr(message,-4000) AS text,error FROM events WHERE server=? AND id>? ORDER BY id DESC LIMIT 30').all(s.id,s.historyFrom || 0)
+      delete s.historyFrom
+      return {...s,hasToken:!!row.hasToken,logs,stale:stale(s.lastAt,now,this.timeout)}
+    })
+    const matches=this.db.prepare('SELECT data FROM matches WHERE owner=? ORDER BY rowid DESC').all(owner).map(row=>{
+      const m=parse(row.data)
+      return {...view(m),serverId:m.serverId,stale:servers.find(s=>s.id===m.serverId)?.stale}
+    })
+    return {servers,matches,players:this.original ? [] : directory}
+  }
+  receive(digest,raw,offset,expected) {
+    return this.tx(()=>{
+      const s=this.authenticate(digest)
+      check(s.matchId===expected,'Vínculo alterado durante o envio',409)
+      const m=s.matchId && this.owned('matches',s.owner,s.matchId)
+      check(m?.config.mode!=='replay','Este servidor está em replay',409)
+      const fingerprint=hash(offset+'\n'+raw)
+      const game=m?.id || ''
+      const native=/^[^|]+\|\d+\|\d+$/.test(offset)
+      if(this.get('SELECT id FROM events WHERE server=? AND fingerprint=? AND (? OR game=?)',s.id,fingerprint,Number(native),game))
+        return {duplicate:true}
+      this.process(s,m,clean(raw),fingerprint,Date.now())
+      return {ok:true}
+    })
+  }
+  process(s,m,text,fingerprint,now) {
+    s.lastAt=now
+    s.error=null
+    if (m && !['finished','interrupted'].includes(m.state.status)) {
+      const errors=engine.feed(m.state,text)
+      s.error=errors.join(' · ') || null
+      if(!m.replay) this.publish(m,now)
+    }
+    if(m?.replay) this.publish(m,now)
+    this.run('INSERT INTO events(server,game,at,fingerprint,message,error) VALUES(?,?,?,?,?,?)',
+      s.id,m?.id || '',now,fingerprint,text,s.error)
+    this.save(s)
+  }
+  action(owner,b,now=Date.now()) {
+    check(b && typeof b==='object')
+    return this.tx(()=>{
+      const {action,id}=b
+      const server=key=>this.owned('servers',owner,key)
+      const match=key=>this.owned('matches',owner,key)
+      if (action==='server') {
+        const s=id ? server(id) : {owner,id:randomUUID(),lastAt:null,error:null,matchId:null}
+        Object.assign(s,serverFields(b))
+        this.save(s)
+        return {ok:true,id:s.id}
+      }
+      if (['rotate','revoke','delete','detach'].includes(action)) {
+        const s=server(id)
+        if(action==='detach') {
+          this.detach(s,now)
+          s.matchId=null
+          s.error=null
+          this.save(s)
+          return {ok:true}
+        }
+        if(action==='delete') {
+          this.detach(s,now)
+          this.run('DELETE FROM servers WHERE id=?',id)
+          return {ok:true}
+        }
+        const token=action==='rotate' ? randomBytes(32).toString('base64url') : null
+        this.run('UPDATE servers SET digest=? WHERE id=?',token && hash(token),id)
+        return {ok:true,token}
+      }
+      if (action==='bind') {
+        const s=server(b.serverId)
+        const m=id ? match(id) : {id:randomUUID(),owner,original:this.original,config:matchFields(b),maps:[],links:{},initial:mapFields(b)}
+        if (id) {
+          check(!m.serverId || m.serverId===s.id,'Partida já vinculada a outro servidor',409)
+          if(m.serverId===s.id) return {ok:true,id}
+        } else {
+          m.state=engine.create(m.initial)
+          if(m.config.mode==='replay') m.replay=replayState(0)
+          const duplicate=this.get(`SELECT id FROM matches WHERE owner=? AND json_extract(data,'$.config.championship')=?
+            AND json_extract(data,'$.config.reference')=? AND json_extract(data,'$.config.mode')='live'`,owner,m.config.championship,m.config.reference)
+          check(m.config.mode!=='live' || !duplicate,'Confronto já cadastrado. Selecione a partida existente.',409)
+        }
+        this.detach(s,now)
+        if((s.mode && s.mode!==m.config.mode) || (!s.mode && m.config.mode==='replay')) {
+          this.run('UPDATE servers SET digest=NULL WHERE id=?',s.id)
+          s.lastAt=null
+          s.historyFrom=this.get('SELECT max(id) AS id FROM events WHERE server=?',s.id).id
+        }
+        s.mode=m.config.mode
+        s.matchId=m.id
+        s.error=null
+        m.serverId=s.id
+        this.save(s)
+        this.publish(m,now)
+        return {ok:true,id:m.id}
+      }
+      const m=match(id)
+      if (action==='link') {
+        check(!this.original,'O modo Original não utiliza cadastros da demonstração')
+        const p=view(m).players.find(p=>p.id===b.identity)
+        check(p && !bySteam.has(p.steamId),'Identidade não editável')
+        check(b.playerId===null || directory.some(row=>row.playerId===b.playerId),'Cadastro desconhecido')
+        check(b.playerId===null || !view(m).players.some(q=>q.id!==p.id && q.playerId===b.playerId),'Cadastro já vinculado')
+        m.links[p.id]=b.playerId
+      } else if(action==='next') {
+        const {series,maps}=results(m)
+        check(m.state.status==='finished' && maps.length<m.config.format && Math.max(...series)<m.config.format/2,'Série encerrada ou mapa ainda aberto')
+        maps.at(-1).date=m.mapDay ?? day(m.updatedAt)
+        m.maps=maps
+        delete m.mapDay
+        m.initial=mapFields(b)
+        m.state=engine.create(m.initial)
+        if (m.replay) m.replay=replayState(0)
+      } else if(action==='resume') {
+        check(m.serverId && m.state.status==='interrupted','Vincule uma partida interrompida')
+        m.state.status=m.previous || (m.state.overtime?'overtime':'live')
+      } else if(action==='finish' || action==='interrupt') {
+        check(m.state.status!=='finished','Mapa encerrado')
+        if(action==='finish') engine.finish(m.state)
+        else this.interrupt(m)
+        if(m.replay) m.replay.playing=false
+      } else if(action==='import' || action==='replay') {
+        check(m.replay && m.serverId,'Vincule um servidor de replay')
+        this.control(m,b,now)
+      } else check(false,'Ação inválida')
+      this.publish(m,now)
+      return {ok:true,id}
+    })
+  }
+  interrupt(m) {
+    if(!['interrupted','finished'].includes(m.state.status)) {
+      m.previous=m.state.status
+      m.state.status='interrupted'
+    }
+  }
+  detach(s,now) {
+    if(!s.matchId) return
+    const m=this.owned('matches',s.owner,s.matchId)
+    m.serverId=null
+    if(m.replay) m.replay.playing=false
+    this.interrupt(m)
+    this.publish(m,now)
+  }
+  control(m,b,now) {
+    const r=m.replay
+    if(b.action==='import') {
+      check(typeof b.text==='string' && Buffer.byteLength(b.text)<=16*1024*1024,'Limite de 16 MiB')
+      const rows=timeline(b.text)
+      this.run('DELETE FROM replay WHERE game=?',m.id)
+      const insert=this.db.prepare('INSERT INTO replay VALUES(?,?,?,?)')
+      rows.forEach(([ms,line],i)=>insert.run(m.id,i,ms,line))
+      m.replay=replayState(rows.length)
+      delete m.mapDay
+      m.state=engine.create(m.initial)
+      m.links={}
+      return
+    }
+    check(r.total,'Importe um arquivo primeiro')
+    if(r.playing) r.elapsed+=Math.max(0,now-r.anchor)*r.speed
+    r.anchor=now
+    switch(b.command) {
+      case 'start': r.playing=r.position<r.total; break
+      case 'pause': r.playing=false; break
+      case 'speed': check([1,2,5,10].includes(b.speed)); r.speed=b.speed; break
+      case 'restart':
+        delete m.mapDay
+        m.state=engine.create(m.initial)
+        m.links={}
+        m.replay={...replayState(r.total),speed:r.speed}
+        break
+      case 'step': r.playing=false; this.advance(m,now,true); break
+      default: check(false)
+    }
+    if(m.replay.playing) this.running.add(m.id)
+  }
+  advance(m,now,step) {
+    const r=m.replay
+    const elapsed=r.elapsed+(step?0:Math.max(0,now-r.anchor)*r.speed)
+    const rows=this.db.prepare('SELECT line,ms FROM replay WHERE game=? AND seq>=? ORDER BY seq LIMIT 512').all(m.id,r.position)
+    const ready=rows.filter(row=>row.ms<=(step?rows[0]?.ms:elapsed))
+    if(!ready.length) return
+    r.position+=ready.length
+    r.elapsed=step ? ready[0].ms : elapsed
+    r.anchor=now
+    if(r.position===r.total) r.playing=false
+    const s=this.owned('servers',m.owner,m.serverId)
+    this.process(s,m,ready.map(row=>row.line).join('\n')+'\n',null,now)
+    if(!r.playing) this.running.delete(m.id)
+  }
+  tick(now=Date.now()) {
+    for(const id of this.running) {
+      const m=parse(this.get('SELECT data FROM matches WHERE id=?',id).data)
+      if(!m.replay.playing || !m.serverId) this.running.delete(id)
+      else this.tx(()=>this.advance(m,now,false))
+    }
+  }
+}
+module.exports={Store}

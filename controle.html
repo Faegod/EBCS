@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Live Control — EBCS</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="central.css?v=live">
+  <link rel="stylesheet" href="transmissao.css">
+  <script src="central-maps.js?v=maps2" defer></script>
+  <script src="live-config.js" defer></script>
+  <script src="controle.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <main id="conteudo" tabindex="-1">
+    <header>
+      <a class="wordmark" href="index.html"><img src="assets/ebcs-160.webp" alt="" width="36" height="40">EBCS</a>
+      <h1>Live Control</h1>
+      <div class="buttons">
+        <a class="text-btn" href="jogador.html#live">Central do mix</a>
+        <a class="btn" href="placar.html" target="_blank" rel="noopener">Placar público</a><button class="btn" id="exit" hidden>Sair</button>
+      </div>
+    </header>
+    <noscript>Ative o JavaScript para acessar as transmissões.</noscript>
+    <section id="missing-api" class="quiet" hidden>
+      <h2>Conecte a API para entrar</h2>
+      <p>O GitHub Pages exibe a interface. Para receber logs, inicie o serviço Live e informe o endereço na Central original.</p>
+      <a href="original.html" class="btn gold">Configurar API no Original</a>
+    </section>
+    <form id="login" class="quiet" autocomplete="off">
+      <div>
+        <h2>Acesso da organização</h2>
+        <p id="destination"></p>
+        <p>Use a chave administrativa da EBCS. Ao atualizar a página, entre novamente.</p>
+        <label>Chave administrativa<input type="password" required id="secret" maxlength="512" autocomplete="off"></label>
+        <button class="btn gold">Entrar</button>
+      </div>
+      <img src="brasilia.svg" alt="" width="280">
+    </form>
+    <p id="message" role="status"></p>
+    <p id="connection" role="alert"></p>
+    <div class="workspace" hidden>
+      <aside aria-label="Seleção de servidor">
+        <h2>Servidores</h2>
+        <button class="btn wide" id="new">Cadastrar servidor</button>
+        <div id="servers" class="stack"></div>
+        <img class="congress" src="brasilia.svg" alt="" width="224">
+      </aside>
+      <div class="stack" id="desk">
+        <div id="summary" hidden>
+          <h2 id="heading" tabindex="-1"></h2>
+          <p id="health"></p>
+          <p id="issue" class="warning"></p>
+          <div class="buttons" id="match-actions">
+            <a class="text-btn" id="public" target="_blank" rel="noopener">Abrir placar</a>
+            <button class="btn" id="finish">Encerrar mapa</button>
+            <button class="btn" id="interrupt">Interromper partida</button>
+            <button class="btn" id="detach">Desvincular servidor</button>
+            <button class="btn" id="resume">Retomar partida</button>
+          </div>
+        </div>
+        <details id="registration" open>
+          <summary>Cadastro do servidor</summary>
+          <form id="server">
+            <label>Nome<input name="name" required maxlength="100"></label>
+            <label>LAN house ou organização<input name="organization" required maxlength="100"></label>
+            <label>Endereço IP do servidor CS2<input name="ip" required maxlength="100"></label>
+            <label>Porta do servidor CS2<input name="port" type="number" min="1" max="65535" required></label>
+            <label class="full">Descrição opcional<input name="description" maxlength="500"></label>
+            <label class="full">Origem da API vista pelo servidor CS2<input name="baseUrl" type="url" required maxlength="300"></label>
+            <p class="full">Informe protocolo, domínio ou IP e porta, sem o caminho. Use HTTPS em redes públicas.</p>
+            <label class="full"><input type="checkbox" name="active" checked> Integração ativa</label>
+            <div class="buttons full">
+              <button class="btn gold">Salvar servidor</button>
+              <button class="btn danger" type="button" id="delete" hidden>Excluir servidor</button>
+            </div>
+          </form>
+        </details>
+        <div id="bound" class="stack" hidden>
+          <details id="setup">
+            <summary>Credencial e configuração do CS2</summary>
+            <p id="token-status"></p>
+            <div class="buttons">
+              <button id="rotate" class="btn">Gerar credencial</button>
+              <button id="revoke" class="btn danger">Revogar</button>
+            </div>
+            <section id="generated" hidden>
+              <p class="warning">Guarde o endereço em local seguro para remover este receptor depois. Os comandos contêm a credencial e só ficam disponíveis nesta tela.</p>
+              <textarea id="commands" readonly rows="4" aria-label="Comandos do servidor"></textarea>
+              <div class="buttons">
+                <button id="copy" class="btn gold">Copiar comandos</button>
+                <button id="download" class="btn">Baixar ebcs_live.cfg</button>
+                <button id="hide" class="btn">Ocultar e descartar</button>
+              </div>
+              <p>Para remover apenas este receptor, execute no console</p>
+              <code id="remove"></code>
+            </section>
+            <ol>
+              <li>Cole os três comandos no console do servidor dedicado ou salve o arquivo em <code>game/csgo/cfg/</code> e execute <code>exec ebcs_live.cfg</code>.</li>
+              <li>Para manter após reiniciar, adicione <code>exec ebcs_live.cfg</code> à configuração existente.</li>
+              <li>Confira a URL com <code>logaddress_list_http</code>. Gere um evento e veja o histórico abaixo. Se nada chegar, confira a integração, a credencial e o acesso à API a partir do servidor.</li>
+              <li>Para remover, use <code>logaddress_del_http "URL"</code> com a URL exata salva. A revogação no painel não altera o servidor.</li>
+            </ol>
+          </details>
+          <details id="binding">
+            <summary>Vincular partida</summary>
+            <form id="bind">
+              <label class="full">Partida cadastrada<select name="existing"></select></label>
+              <div id="new-match" class="full">
+                <label>Transmissão<select name="mode">
+                  <option value="live">Live real · pública</option>
+                  <option value="replay">Replay · demonstração pública</option>
+                  <option value="sandbox">Sandbox · privado</option>
+                </select></label>
+                <label>Atraso público em segundos<input name="delay" type="number" min="0" max="86400" required value="0"></label>
+                <label class="full">Confronto da Central<select name="fixture"></select></label>
+                <label>Campeonato<input name="championship" list="championships" required maxlength="100"></label>
+                <label>Referência da partida<input name="reference" required maxlength="150"></label>
+                <label>Equipe A<input name="a" required maxlength="100" list="teams"></label>
+                <label>Equipe B<input name="b" required maxlength="100" list="teams"></label>
+                <label>Logo A opcional<input name="logoA" maxlength="400" placeholder="assets/ ou URL HTTPS"></label>
+                <label>Logo B opcional<input name="logoB" maxlength="400" placeholder="assets/ ou URL HTTPS"></label>
+                <label>Mapa<input name="map" list="maps" required maxlength="64"></label>
+                <label>Formato<select name="format"><option>MD1</option><option>MD3</option><option>MD5</option></select></label>
+                <label>Começa de CT<select name="ct"><option value="0">Equipe A</option><option value="1">Equipe B</option></select></label>
+              </div>
+              <p class="full">Ao trocar o modo, gere outra credencial e atualize o receptor. Replay usa um arquivo .log e dispensa o receptor.</p>
+              <button class="btn gold">Vincular partida</button>
+            </form>
+          </details>
+          <form id="next" hidden>
+            <label>Próximo mapa<input name="map" list="maps" required maxlength="64"></label>
+            <label>Começa de CT<select name="ct"></select></label>
+            <button class="btn gold">Abrir mapa</button>
+          </form>
+          <section id="replay" hidden>
+            <h3>Replay</h3>
+            <form id="import">
+              <label class="full">Arquivo .log de até 16 MiB<input type="file" required accept=".log"></label>
+              <button class="btn">Importar arquivo</button>
+            </form>
+            <p id="progress"></p>
+            <div class="buttons">
+              <button data-command="start" class="btn gold">Iniciar</button>
+              <button data-command="pause" class="btn">Pausar</button>
+              <button data-command="restart" class="btn">Reiniciar</button>
+              <button data-command="step" class="btn">Avançar</button>
+              <label>Velocidade <select id="speed"><option>1x</option><option>2x</option><option>5x</option><option>10x</option></select></label>
+            </div>
+          </section>
+          <details id="participants">
+            <summary>Participantes e vínculos manuais</summary>
+            <div id="roster"></div>
+            <form id="link">
+              <label>Identidade do servidor<select name="identity" required></select></label>
+              <label>Jogador da EBCS<select name="playerId"></select></label>
+              <button class="btn">Salvar associação</button>
+            </form>
+          </details>
+          <section>
+            <h3>Histórico de recebimento</h3>
+            <p id="latest"></p>
+            <pre id="logs" tabindex="0" aria-label="Eventos recentes"></pre>
+          </section>
+        </div>
+      </div>
+    </div>
+    <datalist id="maps"></datalist>
+    <datalist id="championships"></datalist>
+    <datalist id="teams"></datalist>
+  </main>
+</body>
+</html>

@@ -33,6 +33,24 @@ function checkStats({score, stats, finished}) {
 }
 
 for (const count of [4, 6]) {
+  test(`Frags dos ${count} times incluem fase de pontos, semifinais e final`,()=>{
+    const sim=LiveEngine.create(count)
+    const initial=sim.snapshot()
+    let state=initial
+    while (!state.done) state=sim.finishRound()
+    assert.equal(state.frags.length,count*5)
+    const games=[...state.results,state].flatMap(r=>r.games)
+    state.frags.forEach(({team,slot,kills,rank},i)=>{
+      const total=games.reduce((sum,g)=>{
+        const side=[g.a,g.b].indexOf(team)
+        return sum+(side<0?0:g.stats[side][slot-1].kills)
+      },0)
+      assert.equal(total,kills)
+      assert.equal(rank,1+state.frags.filter(p=>p.kills>kills).length)
+      if(i) assert.ok(state.frags[i-1].kills>=kills)
+    })
+    assert.deepEqual(sim.reset().frags,initial.frags)
+  })
   test(`LIVE com ${count} times contabiliza só os jogos encerrados e preserva as estatísticas`, () => {
     const sim = LiveEngine.create(count, []);
     let state = sim.snapshot();

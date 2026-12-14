@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Transmissões CS2 — EBCS</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="central.css?v=frags">
+  <link rel="stylesheet" href="transmissao.css">
+  <script src="central-maps.js?v=maps2" defer></script>
+  <script src="live-config.js" defer></script>
+  <script src="live-frags.js" defer></script>
+  <script src="placar.js?v=frags" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <main id="conteudo" tabindex="-1">
+    <header>
+      <a class="wordmark" href="index.html"><img src="assets/ebcs-160.webp" alt="" width="36" height="40">EBCS</a>
+      <h1>Transmissões CS2</h1>
+      <div class="buttons">
+        <a class="text-btn" href="jogador.html#live">Central do mix</a>
+        <a class="btn" href="controle.html">Live Control</a>
+      </div>
+    </header>
+    <noscript>Ative o JavaScript para acessar as transmissões.</noscript>
+    <p id="connection" role="status">Buscando transmissões…</p>
+    <div class="workspace">
+      <aside aria-label="Seleção de partida">
+        <h2>Partidas</h2>
+        <label>Campeonato<select id="championship"><option value="">Todos</option></select></label>
+        <div id="fixtures" class="stack"></div>
+        <img class="congress" src="brasilia.svg" alt="" width="224">
+      </aside>
+      <section id="board" aria-label="Placar">
+        <div class="skeleton" aria-hidden="true"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

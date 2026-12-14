@@ -138,6 +138,7 @@
           <h2>Placar da rodada</h2>
           <p>Selecione uma partida para ver as estatísticas.</p>
           <div class="live-games"></div>
+          <details class="day-frags"></details>
           <div class="live-stats" id="live-stats"></div>
           <p>KDR é a média de abates por morte. O traço indica que o jogador ainda não morreu.</p>
         </section>
@@ -249,6 +250,9 @@
         results.insertAdjacentHTML('afterbegin', result(data,data.semis));
       }
       updateMatches();
+      LiveFrags.render(find('.day-frags'), data.frags.map(row => ({
+        ...row, nick:'Jogador ' + pad(row.slot) + ' · ' + team(row.team)
+      })), 'Simulação local · Todas as partidas, inclusive as que estão em andamento');
       find('.live-standings').innerHTML = classification(data.standings, !points);
       tree.innerHTML = bracket(data);
     }

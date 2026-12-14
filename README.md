@@ -4,7 +4,10 @@
 
 Apresentação pública dos mixes de CS2 da Glacon em Brasília. Abra `index.html` no navegador para testar localmente. O GitHub Pages publica a raiz da branch `main`. Os caminhos são relativos para funcionar em `/EBCS/`.
 
-A página inicial inclui a trajetória de um mix, uma demonstração da distribuição das caixas e a comparação entre quadrangular e sextangular. O botão **Já sou jogador** abre a [Central do mix](https://faegod.github.io/EBCS/jogador.html).
+A página inicial inclui a trajetória de um mix, uma demonstração da distribuição das caixas e a comparação entre quadrangular e sextangular. Há dois modos de acesso à Central.
+
+- [Original](https://faegod.github.io/EBCS/original.html) começa vazio. Mostra as partidas reais, os jogadores recebidos e o histórico da integração. Para conectar o Pages à API local, consulte o [guia de teste](live/README.md#testar-o-original-no-github-pages).
+- [Demonstração](https://faegod.github.io/EBCS/jogador.html) preserva a vitrine, os jogadores da Glacon, o sorteio, a simulação da LIVE e os links existentes.
 
 ## Apresentar a Central do mix
 
@@ -29,7 +32,11 @@ Para apresentar o mata-mata, use **Simular fase de pontos** ou deixe a reproduç
 
 Use **Encerrar mapa** para acelerar a apresentação. A demonstração define os mapas automaticamente e usa o mesmo mapa nas duas semifinais simultâneas. Em caso de 12 a 12 no mata-mata, a simulação usa prorrogações de até seis rounds. Vence quem ganhar quatro rounds no bloco. Em caso de 3 a 3, começa outro bloco.
 
-Os jogadores são anônimos e os resultados ficam apenas na memória da página, sem alterar o ranking ou o histórico. Recarregar a página reinicia a apresentação. A integração com o servidor de partidas é futura.
+Os jogadores da simulação são anônimos e os resultados ficam apenas na memória da página, sem alterar o ranking ou o histórico. Recarregar a página reinicia a apresentação.
+
+### Transmissões reais de CS2
+
+A aba LIVE também abre o [placar](placar.html) e o [Live Control](controle.html). Esses dois recursos usam o serviço HTTP separado, com autenticação da organização, logs nativos, SQLite, atraso de publicação, sandbox e replay. O GitHub Pages hospeda só a interface. Veja o [guia de instalação, implantação e teste na LAN](live/README.md) antes de conectar uma arena. A divulgação dos resultados no ranking continua dependendo da consolidação revisada.
 
 A Central usa o histórico da Glacon, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Use o **Modo TV** na própria aba da simulação.
 
