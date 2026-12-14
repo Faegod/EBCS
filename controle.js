@@ -212,6 +212,7 @@
     $('secret').value = '';
     if (key) await refresh();
   };
+  $('login').hidden = !origin;
   $('exit').onclick = () => location.reload();
   $('new').onclick = () => choose();
   window.addEventListener('pagehide', () => {clearCommands(); key = '';});
