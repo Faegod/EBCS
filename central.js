@@ -9,6 +9,7 @@
   const paths = {
     central:'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
     sorteio:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3',
+    live:'M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5 4a10.6 10.6 0 0 0 0 16M19 4a10.6 10.6 0 0 1 0 16',
     jogadores:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2m10-14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0m4-3q6 3 0 6m1 4q5 1 5 7',
     historico:'M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l3 2',
     draft:'M6 3h12v6a6 6 0 0 1-12 0zM6 6H2q0 7 5 7m11-7h4q0 7-5 7m-5 2v6m-4 0h8',
@@ -40,7 +41,7 @@
   const pct = n=>n.toFixed(1).replace('.',',')+'%';
   const grade = n=>n>=97?'Excelente':n>=94?'Muito bom':n>=90?'Bom':n>=85?'Regular':'Revisão recomendada';
   const pad = n=>String(n).padStart(2,'0');
-  const pages = {central:'Central do mix',sorteio:'Sorteio',jogadores:'Jogadores',historico:'Histórico',draft:'Draft'};
+  const pages = {central:'Central do mix',sorteio:'Sorteio',live:'LIVE',jogadores:'Jogadores',historico:'Histórico',draft:'Draft'};
   const steps = ['Confirmações','Caixas','Sorteio dos times','Arenas','Mapas'];
   const actions = ['Simular confirmações','Gerar caixas','Aprovar e sortear times','Sortear arenas','Sortear mapas',archive?'Gerar imagem':'Compartilhar resultado'];
   const descriptions = [
@@ -110,7 +111,7 @@
       <div class="tools">${view?'<a href="#central" class="btn">Voltar à central</a>':controls()}
         <button class="mini" data-do="tv" aria-label="Modo TV">${icon('tv')}</button>
       </div>
-      </header>${archive?`<div class="local-history">
+      </header>${archive && page!=='live'?`<div class="local-history">
         <span>${published?'Estatísticas da Glacon':'Histórico local'} · Presenças e sorteios simulados</span>
         ${page!=='jogadores'?'<a href="#jogadores" class="text-btn">Ver estatísticas</a>':''}
         ${published?(page==='jogadores'?btn('open-history','Abrir histórico local','text-btn'):''):
@@ -193,19 +194,25 @@
       <div class="columns ${admin?'managing':''}">${roster()}<div class="side">${participant()}${progress()}</div></div>`;
   }
   const ranking = [...players].sort((a,b)=>b.rating-a.rating);
+  const directoryContext = archive && RankingBook.open(archive,published,category,ranks,()=>render());
+  let selectedPlayer = null;
+  function playersPage() {
+    if (!archive) return directory();
+    if (selectedPlayer) return PerfilUI.render(directoryContext, selectedPlayer);
+    return RankingUI.render(directoryContext);
+  }
   function rankRows() {
     return ranking.map((p,i)=>matches(p.id) && (filter==='all'||category(p.id)===Number(filter))?
-      archive?PlayerStats.row(p,i+1):
       `<button class="entry" data-do="player" data-id="${p.id}"><span class="pos">${pad(i+1)}</span>${avatar(p.id)}<strong>${p.name}</strong><span class="role">${p.role}</span>${badge(category(p.id))}<b>${num(p.rating)}</b>${icon('next')}</button>`:'').join('')||nobody;
   }
   function directory() {
-    const heading=archive?PlayerStats.heading(players):`<div class="between"><h2>Ranking EBCS</h2>${btn('rules',icon('info')+'Como funciona','text-btn')}</div>
+    const heading=`<div class="between"><h2>Ranking EBCS</h2>${btn('rules',icon('info')+'Como funciona','text-btn')}</div>
       <p>Perfis e ratings fictícios para a demonstração. Selecione um jogador para ver suas estatísticas.</p>
       ${btn('open-history','Abrir histórico local','text-btn')}`;
     return `<section class="panel ranking">${heading}
-      <div class="row">${search(archive?'Buscar nick ou variação':undefined)}<select id="tier" aria-label="${archive?'Caixa estimada':'Caixa habitual'}"><option value="all">Todas as caixas</option>
+      <div class="row">${search()}<select id="tier" aria-label="Caixa habitual"><option value="all">Todas as caixas</option>
       ${ranks.map((name,i)=>`<option value="${i}" ${filter===String(i)?'selected':''}>${name}</option>`).join('')}
-      ${archive?'<option value="-1">Sem pontuação</option>':''}</select></div>
+      </select></div>
       <div id="results">${rankRows()}</div></section>`;
   }
   function historyPage() {
@@ -284,7 +291,39 @@
        <div class="legend">${line('crown','Capitão')}<span>Um jogador por caixa</span>${btn('stats','Comparar times '+icon('go'),'text-btn')}</div>
        ${rooms(snap,animate==='arenas')}${rounds(snap,animate==='maps')}`;
   }
+  const simulations = new Map();
+  const livePage = () => '<div id="live-panel"></div>';
+  let liveSize = db.size;
+  let activeLive;
+  function switchLiveSize(size) {
+    liveSize = size;
+    syncLive();
+    $(`[data-live-size="${size}"]`).focus({preventScroll:true});
+  }
+  function syncLive() {
+    const root = $('#live-panel');
+    if (!root) {
+      activeLive?.unmount();
+      activeLive = null;
+      return;
+    }
+    const {session,teams,maps} = db.events[liveSize];
+    const key = JSON.stringify([session,teams,maps]);
+    if (simulations.get(liveSize)?.key !== key) {
+      // O sextangular abre com uma rodada completa para mostrar a linha de corte.
+      const sim = LiveEngine.create(liveSize/5,maps,liveSize===30 ? 2 : 1);
+      simulations.set(liveSize,{key,sim});
+    }
+    const {sim} = simulations.get(liveSize);
+    // TV e troca de perfil mantêm o placar selecionado e o relógio em andamento.
+    if (activeLive?.sim === sim) return root.replaceWith(activeLive.root);
+    activeLive?.unmount();
+    activeLive = {root,sim,unmount:LiveUI.mount(root,sim,switchLiveSize)};
+  }
   function tvPage(animate) {
+    if(page==='live') return `<div class="between live-tv-heading">
+      <div class="row">${logo}<h1>LIVE</h1><span class="demo">Demonstração</span></div>
+      ${btn('tv',icon('close')+'Sair da TV','btn')}</div>${livePage()}`;
     const snap = view||current();
     return `<div class="broadcast">
       <div class="between"><div class="row">${logo}<h1>${snap?M.title(snap.teams.length*5):M.title(s.size)}</h1>
@@ -304,9 +343,14 @@
     const id=document.activeElement.dataset.id;
     rail.hidden=tv;
     document.body.classList.toggle('tv',tv);
-    const regular={central:home,sorteio:()=>drawPage(animate),historico:historyPage,jogadores:directory,draft};
+    const regular={central:home,sorteio:()=>drawPage(animate),live:livePage,historico:historyPage,jogadores:playersPage,draft};
     main.innerHTML = tv?tvPage(animate):header()+(admin&&page==='sorteio'&&!view?director():'')+
       (view?drawPage(animate):regular[page]());
+    syncLive();
+    if (archive && !tv && !view && page==='jogadores') {
+      if (selectedPlayer) PerfilUI.mount(directoryContext, selectedPlayer);
+      else RankingUI.mount(directoryContext);
+    }
     if (key) [...main.querySelectorAll('[data-do]')].find(b=>b.dataset.do===key&&b.dataset.id===id)?.focus({preventScroll:true});
   }
   function navigate(target,animate='') {
@@ -350,20 +394,20 @@
     const inMix=pos>=0||s.reserves.includes(id);
     modal('Perfil do jogador',`<div class="person">${avatar(id)}<div><strong>${p.name}</strong>${inMix?status(id):'Fora desta lista'}</div></div>
       ${p.rating===null?'<p>Sem rating disponível para estimar a pontuação.</p>':details([
-        [archive?'EBCS estimado':'Ranking EBCS',`${ranking.indexOf(p)+1}º · ${num(p.rating)} pts`],
+        [archive?'Balanceamento estimado':'Ranking EBCS',`${ranking.indexOf(p)+1}º · ${num(p.rating)} pts`],
         [archive?'Caixa estimada':'Caixa habitual',badge(category(id))],
         ...(i>=0?[['Caixa deste mix',badge(i)]]:[]),
         ...(t>=0?[['Time e bancada',`Time ${pad(t+1)} · ${s.arenas[t]||'A definir'}`]]:[]),
         ['Impacto estimado',num(impact(id))],
         ...(archive?[]:[['Principal / alternativa',p.role+' / '+p.secondary],['Forma recente',p.form+' / 100']])])}
-      ${archive?PlayerStats.profile(p):'<p>Perfil e estatísticas fictícios.</p>'}
+      ${archive?'<a class="text-btn" href="#perfil/'+(directoryContext.players[id].steamId||id)+'">Ver perfil completo</a>'+PlayerStats.profile(p):'<p>Perfil e estatísticas fictícios.</p>'}
       ${inMix?btn('pick',id===db.me?'Remover identificação':'Esse sou eu','btn wide',id):''}
       ${admin&&pos>=0&&!s.boxes.length?`<div class="buttons">
         ${btn('confirm',s.pending.includes(id)?'Confirmar presença':'Marcar pendente','btn gold',id)}
         ${s.reserves.length?btn('replace','Chamar reserva','btn',id):''}</div>`:''}`);
   }
   function rules() {
-    if(archive) return modal('Ranking e sorteio',PlayerStats.rules());
+    if(archive) return modal('Balanceamento e sorteio',PlayerStats.rules());
     modal('Como funciona o sorteio',`<p>O rating EBCS é uma escala experimental. A caixa do mix depende dos inscritos e pode ser diferente da habitual.</p>
       ${details(['2.500 ou mais','2.000 a 2.499','1.500 a 1.999','1.000 a 1.499','500 a 999'].map((v,i)=>[badge(i),v]))}
       <h3>Distribuição</h3><p>Os jogadores são classificados por rating em cinco grupos iguais. A organização pode ajustar as caixas. Cada time recebe uma pessoa de cada caixa. O jogador da alta é o capitão.</p>
@@ -480,7 +524,9 @@
     if(tv)toggleTV();
     const hash=location.hash.slice(1);
     if(hash==='conteudo')return;
-    page=Object.hasOwn(pages,hash)?hash:'central';
+    const profileRoute=archive && /^perfil\/(\d+)(?:\?destaque=month)?$/.exec(hash);
+    selectedPlayer=profileRoute ? directoryContext.players.find(p=>String(p.id)===profileRoute[1] || p.steamId===profileRoute[1]) : null;
+    page=profileRoute?'jogadores':Object.hasOwn(pages,hash)?hash:'central';
     tab='lista';
     filter='all';
     query='';
@@ -496,7 +542,15 @@
     render();
     if(hash.startsWith('mix1=')&&!view)toast(published?'Este link pertence a outra versão da demonstração.':
       archive?'Link externo indisponível no histórico local.':'Link do mix inválido. Confira o endereço completo.');
-    window.scrollTo(0,0);
+    if (profileRoute && !selectedPlayer) toast('Perfil indisponível nesta base.');
+    const saved=history.state?.directory;
+    if (hash==='jogadores' && saved) {
+      window.scrollTo(0,saved.y);
+      main.querySelectorAll('[data-profile]')[saved.index]?.focus({preventScroll:true});
+    } else {
+      window.scrollTo(0,0);
+      if (selectedPlayer) main.focus({preventScroll:true});
+    }
   }
   function edit(action,id) {
     if (!admin||view) return;
@@ -512,6 +566,7 @@
       <p>Nenhuma mensagem será enviada. A simulação registra o lembrete no histórico.</p>${btn('simulate','Simular envio do lembrete','btn gold')}`);
     if(action==='simulate')M.record(s,'Lembrete simulado',s.pending.map(i=>players[i].name).join(', '));
     if(action==='restart') {
+      simulations.delete(s.size);
       s=db.events[s.size]=M.start(s.size);
       tab='lista';
       query='';
@@ -525,6 +580,22 @@
     toast(action==='simulate'?'Lembrete registrado. Nenhuma mensagem enviada.':'Demonstração atualizada.');
   }
   document.addEventListener('click',event=>{
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      const link=event.target.closest('[data-profile]');
+      if (link && location.hash==='#jogadores') {
+        const index=[...main.querySelectorAll('[data-profile]')].indexOf(link);
+        history.replaceState({directory:{index,y:window.scrollY}},'');
+        history.pushState({fromDirectory:true},'',link.href);
+        event.preventDefault();
+        route();
+        return;
+      }
+      if (event.target.closest('[data-back]') && history.state?.fromDirectory) {
+        event.preventDefault();
+        history.back();
+        return;
+      }
+    }
     const button=event.target.closest('[data-do]');
     if(!button)return;
     const {do:action,id:key}=button.dataset;
@@ -540,7 +611,7 @@
       case 'forget':mixLocal.remove();break;
       case 'mode':
         admin=!!id;
-        if(!['central','sorteio'].includes(page))navigate('central');
+        if(!['central','sorteio','live'].includes(page))navigate('central');
         else render();
         break;
       case 'tab':tab=key;query='';render();break;
@@ -611,6 +682,7 @@
     }
     if(target.id==='edition'){
       db.size=Number(target.value);s=db.events[db.size];
+      liveSize=db.size;
       save();navigate('central');$('#edition').focus({preventScroll:true});
     }
     if(target.id==='from')swapChoices();
@@ -648,7 +720,9 @@
   window.addEventListener('hashchange',route);
   window.addEventListener('storage',e=>{
     if(e.key!==storageKey)return;
+    const previousSize=db.size;
     db=read();s=db.events[db.size];tab='lista';
+    if (db.size!==previousSize) liveSize=db.size;
     if(view)return;
     if(dialog.open)dialog.close();
     render(s.teams.length?'teams':'');

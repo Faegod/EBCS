@@ -21,26 +21,6 @@
 }
 #history-error {color:var(--gold)}
 .entry strong,.player-line strong,.person strong,.history h3 {overflow-wrap:anywhere}
-/* A mesma ordem de colunas para todos os jogadores, inclusive sem placar. */
-.ranking .entry.stats-row {
-  display:grid;
-  grid-template-columns:36px minmax(0,1fr) repeat(4, minmax(64px,10%));
-  gap:16px;
-  text-align:right;
-  color:var(--muted);
-  font-size:12px;
-}
-.stats-row .stats-position {text-align:left}
-.stats-row .stats-name {text-align:left;overflow-wrap:anywhere}
-.stats-row strong,.ranking .stats-row b {
-  display:block;
-  color:var(--ink);
-  font-size:15px;
-  min-width:0;
-}
-.ranking .stats-points b {color:var(--gold)}
-.stats-row:hover,.stats-row:focus-visible {background:#ffffff09}
-
 dialog:has(.stats-profile) {width:min(600px,94vw)}
 dialog:has(.stats-profile) .person,.stats-profile {
   overflow-wrap:anywhere;
@@ -114,13 +94,9 @@ dialog:has(.stats-profile) .person > div,.stats-profile summary > span:first-chi
 }
 .stats-team {grid-column:2/-1;color:var(--ink)}
 @media (max-width:640px) {
-  .ranking .entry.stats-row {grid-template-columns:32px minmax(0,1fr) 52px 56px;gap:8px}
-  .stats-row .stats-extra {display:none}
   .stats-profile .stats-metrics > div:nth-child(-n+4) dd {font-size:22px}
 }
 @media (max-width:380px) {
-  .ranking .entry.stats-row {grid-template-columns:28px minmax(0,1fr) 44px 48px;padding-inline:0}
-  .ranking .stats-row b {font-size:14px}
   .stats-profile .stats-metrics > div:nth-child(-n+4) dd {font-size:20px}
   .stats-profile .stats-source {font-size:12px}
 }

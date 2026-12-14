@@ -15,6 +15,22 @@ A página inicial inclui a trajetória de um mix, uma demonstração da distribu
 5. Para demonstrar o histórico, troque dois jogadores da mesma caixa, confira o efeito previsto e informe um motivo. Em **Histórico**, compare versões e confira o cálculo de um sorteio pela semente salva.
 6. Use **Gerar imagem** para baixar a escalação simulada em PNG.
 
+### Apresentar a LIVE
+
+Abra [LIVE](jogador.html#live) logo abaixo de **Sorteio**. Escolha **Quadrangular** ou **Sextangular** na própria LIVE. Cada formato usa seus mapas sorteados, quando disponíveis. A troca pausa a simulação e mantém o progresso de cada formato sem alterar a edição na Central.
+
+O quadrangular abre no fim da primeira rodada. O sextangular abre na segunda, com a primeira já computada. A faixa vermelha marca o 5º e o 6º lugares. Quem terminar nessas posições após a quinta rodada sai da disputa. Em ambos os formatos, o saldo de rounds (SR) aparece em verde quando positivo e vermelho quando negativo. O zero fica neutro.
+
+Escolha uma partida e clique em **Próximo round** para ver um placar fechar e os pontos entrarem na tabela. **Iniciar simulação** avança a cada três segundos. **Encerrar rodada** leva ao próximo mapa. O **Histórico de partidas** destaca o vencedor de cada mapa em verde e o campeão em dourado. O placar decisivo de cada semifinal indica quem avançou e por quantos mapas. Abra um placar para rever as estatísticas.
+
+Na fase de pontos, a partida termina com 13 rounds vencidos ou empate em 12 a 12. Só partidas encerradas entram na classificação. Vitória vale 3 pontos, empate vale 1 e derrota vale 0. O saldo de rounds desempata.
+
+Para apresentar o mata-mata, use **Simular fase de pontos** ou deixe a reprodução seguir até a última rodada. A classificação fica congelada e o chaveamento recebe os quatro primeiros. O 1º enfrenta o 4º e o 2º enfrenta o 3º. Cada semifinal termina quando um time vence dois mapas. Assim que uma série termina, o vencedor ocupa sua vaga na final. Um único mapa decide o título.
+
+Use **Encerrar mapa** para acelerar a apresentação. A demonstração define os mapas automaticamente e usa o mesmo mapa nas duas semifinais simultâneas. Em caso de 12 a 12 no mata-mata, a simulação usa prorrogações de até seis rounds. Vence quem ganhar quatro rounds no bloco. Em caso de 3 a 3, começa outro bloco.
+
+Os jogadores são anônimos e os resultados ficam apenas na memória da página, sem alterar o ranking ou o histórico. Recarregar a página reinicia a apresentação. A integração com o servidor de partidas é futura.
+
 A Central usa o histórico da Glacon, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Use o **Modo TV** na própria aba da simulação.
 
 ## Histórico de jogadores
@@ -25,9 +41,31 @@ Para substituir a base apenas nesta aba, em **Jogadores → Abrir histórico loc
 
 A busca inclui as variações de nick. O perfil mostra um aviso para associações prováveis, o histórico das caixas e a referência da foto e da linha de cada placar. A quantidade de tabelas não representa partidas. Uma tabela pode consolidar várias partidas e aparecer em mais de uma foto.
 
-O ranking distingue a média dos ratings visíveis da estimativa experimental da EBCS. Com `n` valores disponíveis, a estimativa é `1750 + 2500 × (média − 1) × n / (n + 2)`, arredondada ao inteiro mais próximo, com piso de 500. Sem rating, o perfil permanece acessível e fica fora do sorteio. A lista de demonstração usa os primeiros 20 ou 30 perfis da exportação, com os perfis 31 a 33 como reservas. A composição, as confirmações e os horários são simulados.
+A estimativa experimental usada no sorteio é independente do ranking oficial. Com `n` valores disponíveis, a estimativa é `1750 + 2500 × (média − 1) × n / (n + 2)`, arredondada ao inteiro mais próximo, com piso de 500. Sem rating, o perfil permanece acessível e fica fora do sorteio. A lista de demonstração usa os primeiros 20 ou 30 perfis da exportação, com os perfis 31 a 33 como reservas. A composição, as confirmações e os horários são simulados.
 
 Os placares não informam funções ou forma recente. Nesse modo, o cálculo compara o impacto total (80%) e o impacto da dupla mais forte (20%). A consulta de versões fica na aba, sem links de compartilhamento. Um PNG baixado inclui os nicks.
+
+## Ranking e conquistas
+
+Abra `jogador.html#jogadores`. A busca inclui aliases e cada perfil possui um endereço `#perfil/ID`. O ID é o SteamID64 quando o vínculo está confirmado. Sem vínculo, vale o índice da base atual. Os placares da Glacon sem data continuam no arquivo do perfil. Importações privadas e simulações não entram no ranking.
+
+O ranking vale até 700 pontos individuais, 200 coletivos e 100 de presença. A aba explica a fórmula e exibe a amostra. Os mínimos anuais são 2 encontros e 6 partidas em janeiro, 4 e 12 em fevereiro, 6 e 18 a partir de março. A data de referência segue Brasília. O título de um mix gera uma medalha por integrante, sem bônus.
+
+### Consolidação fora do navegador
+
+Mantenha o JSON completo na pasta ignorada `fontes/`. Execute `node tools/consolidar.cjs fontes/temporada.json` na raiz depois de confirmar eventos e na virada de cada período. Revise o diff de `ranking-data.js` antes da publicação. O Pages lê esse arquivo estático. A data do navegador muda o período atual, mas o fechamento e a emissão de medalhas de ranking dependem da execução do gerador.
+
+O JSON de entrada contém os seguintes campos.
+
+- `fingerprint` deve coincidir com `central-dados.js`. Se a exportação mudar, confira e remapeie todos os índices antes de gerar novamente. O site ignora uma temporada de outra versão da base.
+- `events` é a lista completa de encontros, incluindo anos anteriores. Cada item traz `id` textual único, `date` no formato AAAA-MM-DD, `official: true`, `format` opcional e `matches` em ordem de realização. Cada partida tem `id` textual globalmente único, `confirmed: true`, `map` opcional e `rows`.
+- Cada linha de `rows` exige `playerId` numérico da base, `won` booleano e `rating` numérico. Campos opcionais incluem `team`, `opponent`, `score` textual, `rounds`, `kills`, `deaths`, `assists`, `damage`, `hs`, `hs_pct`, `adr`, `kast`, `first_kills`, `opening_deaths`, `clutches` e `k2` até `k5`. Percentuais vão de 0 a 100. Omita métricas desconhecidas.
+- O campo opcional `champion` do encontro traz `team`, `roster` com os IDs confirmados da equipe campeã e `score` opcional da final.
+- `links` é uma lista opcional de vínculos revisados com `playerId`, `confirmed: true`, `steamId` como texto de 17 dígitos, `nick` e `avatar` opcional da CDN da Steam. A sincronização automática ainda não está conectada. Preserve os nicks anteriores em `aliases` na base.
+- `config` pode substituir os parâmetros de `RankingEngine.defaults`. Em `config.offered`, informe o número de encontros disponíveis por ano ou mês, com chaves AAAA ou AAAA-MM, para limitar a meta de presença.
+- Uma revisão de resultados fechados ou de títulos já emitidos exige `correction` com motivo público. O gerador registra a data, os períodos ou eventos afetados e a assinatura da versão anterior em `audit`. Mantenha as versões de `ranking-data.js` no Git para recuperar o histórico.
+
+Execute `node --test tests/*.cjs` para conferir o cálculo, a consolidação e o sorteio.
 
 ## Motor da demonstração de reserva sem histórico
 

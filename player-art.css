@@ -1,0 +1,35 @@
+.player-portrait {
+  width:var(--avatar,40px); height:var(--avatar,40px);
+  display:inline-block; flex:none; position:relative; vertical-align:middle;
+}
+.player-portrait img {
+  display:block; position:relative; width:100%; height:100%; object-fit:cover;
+  border-radius:16%; border:1px solid #ffffff24;
+}
+.player-portrait.blazing {
+  --ember:#d47b18; --heat:#ffc43c;
+  margin-top:calc(var(--avatar,40px)*.6);
+}
+.player-portrait.blazing.month { --ember:#da4417; --heat:#ff8827 }
+.player-portrait.blazing img {
+  border:3px solid var(--heat); box-shadow:0 -4px 16px color-mix(in srgb,var(--heat) 32%,transparent);
+}
+.player-fire { position:absolute; width:132%; left:-16%; bottom:49%; overflow:visible }
+.flame-tip { transform-box:fill-box; transform-origin:50% 100% }
+.player-fire,.player-medal,.player-prize { height:auto; stroke:none }
+.player-medal { width:40px; max-width:100%; vertical-align:middle }
+@media (prefers-reduced-motion:no-preference) {
+  .flame-tip { animation:ebcs-fire ease-in-out infinite alternate }
+  .cinder { animation:ebcs-spark 2.4s ease-out infinite }
+}
+@keyframes ebcs-fire {
+  0% { transform:skewX(6deg) scaleY(.82); opacity:.84 }
+  40% { transform:skewX(-3deg) scaleY(1) }
+  70% { transform:skewX(2deg) scaleY(.89) }
+  100% { transform:skewX(-6deg) scaleY(1.07) }
+}
+@keyframes ebcs-spark {
+  0% { transform:translate(0,28px); opacity:0 }
+  32% { opacity:1 }
+  100% { transform:translate(8px,-12px); opacity:0 }
+}

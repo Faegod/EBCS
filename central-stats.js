@@ -10,32 +10,6 @@
   const num = (n, digits = 0, suffix = '') => Number.isFinite(n) ? formats[digits].format(n) + suffix : '—';
   const count = (n, unit) => `${num(n)} ${unit}${n === 1 ? '' : 's'}`;
 
-  function heading(players) {
-    const withStats = players.filter(p => p.reports.length);
-    const tables = new Set(withStats.flatMap(p => p.reports.map(r => r.relatorio)));
-    return `<div class="between">
-        <h2>Ranking EBCS</h2>
-        <button type="button" class="text-btn" data-do="rules">Como funciona</button>
-      </div>
-      <p>${num(withStats.length)} de ${num(players.length)} ${players.length === 1 ? 'jogador' : 'jogadores'} com estatísticas em ${count(tables.size, 'tabela')}.
-        Alguns recortes estão incompletos. A ordem segue a pontuação estimada da EBCS.</p>`;
-  }
-
-  function row(p, position) {
-    const s = p.summary;
-    const rated = Number.isFinite(p.rating);
-    return `<button type="button" class="entry stats-row" data-do="player" data-id="${escape(p.id)}">
-      <span class="stats-position">${rated ? num(position, 0, 'º') : '—'}</span>
-      <span class="stats-name"><strong><bdi>${escape(p.name)}</bdi></strong>
-        <span>${s.tabelas ? count(s.tabelas, 'tabela') : 'Sem estatísticas'}</span>
-      </span>
-      <span class="stats-extra">K/D <b>${num(s.kd, 2)}</b></span>
-      <span class="stats-extra">ADR <b>${num(s.adr, 1)}</b></span>
-      <span>Rating <b>${num(s.rating, 2)}</b></span>
-      <span class="stats-points">EBCS <b>${num(p.rating)}</b></span>
-    </button>`;
-  }
-
   function metrics(r, total) {
     const kd = total ? r.kd : r.kd_fonte ?? (r.deaths > 0 && Number.isFinite(r.kills) ? r.kills / r.deaths : null);
     const lead = [
@@ -107,20 +81,20 @@
 
   function rules() {
     const thresholds = [2500, 2000, 1500, 1000, 500];
-    return `<h3>Do placar ao ranking EBCS</h3>
+    return `<h3>Do placar à estimativa de balanceamento</h3>
       <p>O rating observado é a média simples dos valores visíveis nas tabelas do jogador. Cada tabela conta uma vez, mesmo que apareça em mais de uma foto. Sem rating visível, o jogador fica sem pontuação.</p>
-      <p>A estimativa EBCS parte de 1.750 pontos. Quanto menos valores disponíveis, mais perto dessa base fica a estimativa. Na fórmula, n é a quantidade de ratings visíveis.</p>
+      <p>A estimativa para o sorteio parte de 1.750 pontos. Quanto menos valores disponíveis, mais perto dessa base fica a estimativa. Na fórmula, n é a quantidade de ratings visíveis.</p>
       <p class="stats-formula">1.750 + 2.500 × (rating médio − 1) × n ÷ (n + 2)</p>
       <p>O resultado é arredondado para o inteiro mais próximo, com mínimo de 500 pontos.</p>
       <h3>Caixa estimada</h3>
       <dl>${tiers.map((name, i) => `<div>
         <dt class="rank rank${i}">${name}</dt><dd>${num(thresholds[i])}${i ? ' a ' + num(thresholds[i - 1] - 1) : ' ou mais'}</dd>
       </div>`).join('')}</dl>
-      <p>A caixa do mix depende de quem está presente. O sorteio ordena os jogadores pela pontuação EBCS e divide a lista em cinco grupos de mesmo tamanho. Cada time recebe um jogador de cada caixa. O jogador da Caixa Alta é o capitão.</p>
+      <p>A caixa do mix depende de quem está presente. O sorteio ordena os jogadores pela estimativa de balanceamento e divide a lista em cinco grupos de mesmo tamanho. Cada time recebe um jogador de cada caixa. O jogador da Caixa Alta é o capitão.</p>
       <h3>Equilíbrio dos times</h3>
-      <p>O impacto individual é 1.000 × (pontos EBCS ÷ 1.000)<sup>1,5</sup>, arredondado ao inteiro mais próximo.</p>
+      <p>O impacto individual é 1.000 × (estimativa ÷ 1.000)<sup>1,5</sup>, arredondado ao inteiro mais próximo.</p>
       <p>O equilíbrio do impacto total de cada time pesa 80% no sorteio. Os outros 20% comparam as duplas de maior impacto de cada equipe. As fotos não definem funções nem forma recente.</p>`;
   }
 
-  window.PlayerStats = { profile, heading, row, rules };
+  window.PlayerStats = { profile, rules };
 })();

@@ -317,7 +317,7 @@ meter{width:100%;accent-color:var(--gold)}
   #rail{display:block;position:fixed;z-index:5;inset:auto 0 0 0;width:100%;padding:0 4px env(safe-area-inset-bottom);border:0;border-top:1px solid var(--edge);background:#14171a;overflow:visible}
   .brand,.rail-bottom{display:none}
   nav{display:flex;margin:0;gap:0}
-  nav a{flex:1;min-width:0;padding:12px 0;font-weight:500;border-radius:0}
+  nav a{flex:1;min-width:max-content;padding:12px 0;font-weight:500;border-radius:0}
   nav [aria-current=page]{box-shadow:inset 0 2px var(--gold);background:transparent}
   nav a:focus-visible{outline-offset:-3px}
   .mini{display:grid;place-items:center}
@@ -403,7 +403,9 @@ meter{width:100%;accent-color:var(--gold)}
   .director .buttons button{font-size:12px}
   .director .buttons:empty{display:none}
 }
+.live-tv-heading{flex-wrap:wrap;margin-bottom:16px}
 @media(max-width:380px){
+  nav a{font-size:10px}
   :root{--gutter:10px;--pad:12px;--gap:12px}
   header{column-gap:8px}
   h1{font-size:26px}

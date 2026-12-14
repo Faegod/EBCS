@@ -1,0 +1,125 @@
+/* O perfil usa os mesmos tipos, superfícies e foco da Central. */
+.perfil {
+  --avatar: 96px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.perfil [data-back] {margin-bottom: 12px}
+.perfil .pf-id {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 20px;
+}
+.pf-id h2 {font-size: clamp(32px,5cqw,48px)}
+.pf-id p {margin-top: 4px}
+.pf-id a {color: var(--gold); text-decoration: underline; text-underline-offset: 4px}
+.pf-id .pf-places {min-width: 220px}
+.pf-places div:first-child {border: 0}
+.pf-places dd {font-weight: 600}
+.pf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 24px 0 20px;
+  border-bottom: 1px solid var(--edge);
+}
+.pf-tabs button {
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  min-height: 44px;
+  font-weight: 500;
+}
+.pf-tabs button:hover, .pf-tabs [aria-pressed=true] {color: var(--ink)}
+.pf-tabs [aria-pressed=true] {border-color: var(--gold)}
+.pf-heading {display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between}
+.pf-caption {font-size: 13px; margin-top: 8px}
+.pf-heading ~ h3, .pf-block {margin-top: 28px}
+.pf-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,124px),1fr));
+  margin-top: 16px;
+}
+.pf-numbers div {display: block; padding: 12px 8px 12px 0}
+.pf-numbers dt {font-size: 13px}
+.pf-numbers dd {text-align: left; font: 600 24px/1.25 Barlow,sans-serif}
+.pf-main dd {font-size: 32px}
+.pf-main div:first-child dd {color: var(--gold)}
+.pf-columns {display: grid; grid-template-columns: 2fr minmax(260px,1fr); gap: 24px}
+.pf-columns > * {min-width: 0}
+.pf-columns h3, .pf-block h3 {margin-bottom: 12px}
+.pf-chart {display: block; width: 100%; height: 132px; margin-top: 12px; color: var(--gold)}
+.pf-chart line {stroke: var(--edge); stroke-width: 1}
+.pf-legend {display: flex; justify-content: space-between; font-size: 12px; gap: 8px}
+.pf-result {font-weight: 600; color: var(--gold)}
+.pf-win {color: var(--active)}
+.perfil .pf-detail {border-top: 1px solid var(--edge)}
+.perfil .pf-detail > summary {padding: 12px 0; cursor: pointer; min-height: 48px}
+.pf-detail[open] {padding-bottom: 16px}
+.pf-detail > summary:hover, .pf-awards summary:hover {background: #ffffff06}
+.pf-awards {display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,148px),1fr)); gap: 16px; margin-top: 16px}
+.pf-awards summary {text-align: center; cursor: pointer; padding: 12px}
+.pf-awards summary svg {display: block; width: 112px; height: auto; margin: 0 auto 12px}
+.pf-awards details[open] {grid-column: 1 / -1; border-block: 1px solid var(--edge); padding-bottom: 16px}
+.pf-awards summary span {display: block; color: var(--muted); margin-top: 4px}
+.perfil table {border-collapse: collapse; margin-top: 12px; width: 100%; font-size: 13px}
+.perfil :is(th,td) {padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--edge)}
+.perfil th {font-weight: 500; color: var(--muted)}
+.perfil tr > :first-child {text-align: left}
+.perfil caption {text-align: left; font-weight: 600; margin-bottom: 8px}
+@container (max-width: 740px) {
+  .perfil .pf-id {grid-template-columns: auto minmax(0,1fr); gap: 12px; --avatar: 72px}
+  .pf-id .pf-places {grid-column: 1 / -1; min-width: 0}
+  .pf-columns {grid-template-columns: minmax(0,1fr); gap: 0}
+  .pf-numbers {grid-template-columns: repeat(3,minmax(0,1fr))}
+}
+@container (max-width: 480px) {
+  .pf-tabs {display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px}
+  .pf-tabs button {font-size: 13px}
+  .pf-heading select {width: 100%}
+  .pf-numbers,.perfil .stats-profile .stats-metrics {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .pf-main dd {font-size: 28px}
+  .pf-awards {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+  .pf-awards summary {padding: 8px}
+  .pf-awards summary svg {max-width: 100%}
+  .perfil table {table-layout: fixed; font-size: 12px}
+}
+.pf-badges {display: inline-flex; margin-top: 8px; gap: 4px; flex-wrap: wrap}
+.pf-badges svg {width: 36px; height: 44px}
+.perfil .pf-block {margin-top: 24px}
+.pf-preview .pf-first {font-weight: 600; color: var(--gold)}
+.pf-showcase {max-width: 44cqw}
+.pf-showcase p {font-size: 13px}
+.pf-showcase > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--edge);
+}
+.pf-showcase button {border-radius: 4px}
+.pf-showcase button:is(:hover,:focus-visible) {background: #ffffff0a}
+.pf-showcase .player-prize, .pf-collection .player-prize {
+  display: block;
+  width: clamp(48px,7cqw,88px);
+  height: auto;
+  max-width: 100%;
+}
+.pf-collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,192px),1fr));
+  gap: 24px;
+  margin-top: 24px;
+  text-align: center;
+}
+.pf-collection article {padding: 12px 8px; scroll-margin-block: 16px}
+.pf-collection article:focus {outline: 1px solid var(--gold); border-radius: 8px}
+.pf-collection .player-prize {width: 160px; margin: auto}
+.pf-collection h4 {margin: 12px 0 4px; font: 600 22px/1.2 Barlow,sans-serif}
+.pf-collection p {font-size: 13px}
+@container (max-width: 740px) {
+  .pf-showcase {grid-column: 1 / -1; max-width: none}
+  .pf-showcase .player-prize {width: clamp(48px,14cqw,80px)}
+  .pf-preview .pf-first {font-size: 13px}
+}
