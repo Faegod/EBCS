@@ -24,6 +24,13 @@
       return cache.get(period);
     }
     const book = {year,month,periods,rank,matches,medals:data.medals || [],config:data.config};
+    // Prévia da interface por rating histórico, sem criar posições no motor oficial.
+    if (published && !EBCSSeason.fingerprint) {
+      book.previewIds=players.filter(p=>!p.provisional && p.summary.amostras_rating>=4 && Number.isFinite(p.summary.rating))
+        .sort((a,b)=>b.summary.rating-a.summary.rating).slice(0,5).map(p=>p.id);
+      book.previewId=book.previewIds[0];
+      if (book.previewId!=null) players[book.previewId].previewPhoto='assets/ebcs-160.webp';
+    }
     return {players,book,category,ranks,refresh};
   }
   globalThis.RankingBook = {open};

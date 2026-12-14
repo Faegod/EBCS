@@ -40,15 +40,10 @@
   }
 
   // A prévia é apenas visual. Não altera a classificação, as medalhas ou os placares.
-  function previewRows(players,id) {
-    const others=players.filter(p=>p.id!==id && p.provisional===false && Number.isFinite(p.summary.rating))
-      .sort((a,b)=>b.summary.rating-a.summary.rating).slice(0,4);
-    return [players[id],...others].map((p,i)=>({...p.summary,id:p.id,position:i+1}));
-  }
-
-  function podium(players,rows,period,previewId) {
-    const preview = previewId!=null && !!players[previewId];
-    const top = preview ? previewRows(players,previewId) : rows.filter(r => r.position>0 && r.position<=5);
+  function podium(players,rows,period,previewIds) {
+    const preview = previewIds?.length;
+    const top = preview ? previewIds.map((id,i)=>({...players[id].summary,id,position:i+1}))
+      : rows.filter(r => r.position>0 && r.position<=5);
     if (!top.length) return `<div class="rk-empty">
       <div><h2>Top 5 de ${periodLabel(period)}</h2>
       <p>${rows.some(r=>r.played)
@@ -69,7 +64,7 @@
     };
     const next = top.filter(r=>r.position>1);
     const title=preview?`<div class="rk-title"><h2>Top 5 · Demonstração</h2>
-      <p>Sem partidas oficiais em ${periodLabel(period)}. As posições são ilustrativas e os números vêm de tabelas da Glacon sem data confirmada.</p></div>`
+      <p>Sem partidas oficiais em ${periodLabel(period)}. A prévia usa o rating médio de pelo menos quatro tabelas da Glacon, sem filtro de data.</p></div>`
       :`<h2 class="rk-title">Top 5 de ${periodLabel(period)}</h2>`;
     return `${title}<div class="rk-podium${preview?' rk-preview':''}">
       ${top.filter(r=>r.position===1).map(leader).join('')}
@@ -129,7 +124,7 @@
         ${periods.length>1?`<select id="rk-period" aria-label="Consultar período">
           ${periods.map(key=>option(key,periodLabel(key),period)).join('')}</select>`:''}
       </div>
-      ${podium(players,official,period,archive && period===book[state.mode]?book.previewId:null)}
+      ${podium(players,official,period,archive && period===book[state.mode]?book.previewIds:null)}
       ${rules(official[0],book.config?.confidence??4)}
       <section class="panel rk-list">
         <h2>${archive?'Todos os jogadores':'Classificação completa'}</h2>

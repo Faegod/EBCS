@@ -34,7 +34,7 @@
       ${PlayerArt.avatar(p,mode)}
       <div>
         <h2 tabindex="-1">${nick(p)}</h2>
-        <p class="pf-first">1º lugar do ${mode==='month'?'mês':'ano'} · Demonstração</p>
+        <p class="pf-first">1º por rating histórico · Prévia ${mode==='month'?'mensal':'anual'}</p>
         ${tier ? `<p>Caixa estimada · ${esc(tier)}</p>` : ''}
       </div>
       <div class="pf-showcase">

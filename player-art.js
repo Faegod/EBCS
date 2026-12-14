@@ -9,25 +9,62 @@
     }
   },true);
 
+  // Repete a sequência apenas após a entrada, sem interromper o fogo em andamento.
+  function replayLeader(event) {
+    const target=event.target.closest('.rk-first,.pf-id');
+    if (!target || target.contains(event.relatedTarget)) return;
+    const portrait=target.querySelector('.blazing');
+    if (!portrait) return;
+    const effects=portrait.getAnimations({subtree:true});
+    if (effects.every(effect=>effect.playState==='finished')) {
+      effects.forEach(effect=>effect.play());
+    }
+  }
+  document.addEventListener('pointerover',replayLeader);
+  document.addEventListener('focusin',replayLeader);
+
   function fire() {
     const tips = [44,22,34,6,28,17,40];
     return `<svg viewBox="0 0 140 116" class="player-fire" aria-hidden="true">
       ${tips.map((y,i) => `<g transform="translate(${17+i*17} ${y}) scale(${i%2?-1:1} ${(106-y)/100})">
-        <g class="flame-tip" style="animation-delay:-${i*.37}s;animation-duration:${1.4+i*.13}s">
+        <g class="flame-tip" style="animation-delay:-${i*.29}s;animation-duration:${.88+i*.05}s">
           <path fill="var(--ember)" d="M0 0C-4 32 27 29 16 76Q10 101 0 100C-28 96-22 49-12 39C-16 54-9 51-7 44S-16 19 0 0"/>
           <path fill="var(--heat)" d="M-3 29C2 47-21 63-8 91Q0 102 9 88C21 64 0 47-3 29"/>
           <path fill="#ffefac" d="M0 50Q8 62 6 89H-6Q-11 75 0 50"/>
         </g></g>`).join('')}
-      ${tips.map((y,i)=>`<circle class="cinder" cx="${10+i*20}" cy="${y+10}" r="1.5" fill="var(--heat)" style="animation-delay:-${i*.48}s"/>`).join('')}
+      ${tips.map((y,i)=>`<circle class="cinder" cx="${10+i*20}" cy="${y+10}" r="1.5" fill="var(--heat)" style="animation-delay:${.12+i*.17}s;--drift:${i%2?8:-6}px"/>`).join('')}
+    </svg>`;
+  }
+
+  function crest() {
+    const id='leader-'+(++serial);
+    const wing='M1 9 42 15V31L28 29 20 23 36 25 15 20 10 16 35 20 6 15Z';
+    const silhouette=`<path d="${wing}"/><path d="${wing}" transform="translate(120 0) scale(-1 1)"/>
+      <path d="M39 6 51 12 60 1 69 12 81 6 76 30 60 44 44 30Z"/>`;
+    return `<svg class="leader-crest" viewBox="0 0 120 46" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}" x2=".2" y2="1">
+          <stop stop-color="#fff7ce"/><stop offset=".36" stop-color="var(--heat)"/>
+          <stop offset=".52" stop-color="var(--ember)"/><stop offset=".65" stop-color="#ffeaad"/>
+          <stop offset="1" stop-color="var(--heat)"/>
+        </linearGradient>
+        <clipPath id="${id}-clip">${silhouette}</clipPath>
+      </defs>
+      <g fill="url(#${id})" stroke="#271c11" stroke-width="3" paint-order="stroke">${silhouette}</g>
+      <path fill="#1a1917" d="M45 14 52 17 60 9 68 17 75 14 72 28 60 39 48 28Z"/>
+      <path fill="url(#${id})" d="M54 21 60 16H63V29H66V32H54V29H58V22L54 24Z"/>
+      <g clip-path="url(#${id}-clip)">
+        <path class="crest-glint" fill="#fff9df" d="M0 0H14L-6 46H-20Z"/>
+      </g>
     </svg>`;
   }
 
   function avatar(p,mode) {
     const hot = mode==='year'||mode==='month';
     const source = p.steamId ? p.avatar : p.previewPhoto;
-    const url = /^https:\/\/(?:avatars\.(?:steamstatic\.com|(?:akamai|fastly)\.steamstatic\.com)|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(source) ? source : '';
+    const url = (hot && source==='assets/ebcs-160.webp') || /^https:\/\/(?:avatars\.(?:steamstatic\.com|(?:akamai|fastly)\.steamstatic\.com)|steamcdn-a\.akamaihd\.net)\/[\w./-]+$/.test(source) ? source : '';
     return `<span class="player-portrait${hot?' blazing '+mode:''}" aria-hidden="true">
-      ${hot?fire():''}<img alt="" referrerpolicy="no-referrer" ${url?'data-steam-photo':''} src="${url||placeholder}" loading="lazy"></span>`;
+      ${hot?fire():''}<img alt="" referrerpolicy="no-referrer" ${url?'data-steam-photo':''} src="${url||placeholder}" loading="lazy">${hot?crest():''}</span>`;
   }
 
   let serial = 0;
