@@ -24,6 +24,12 @@
   const place = row => data.games.some(g => g.score) ? row.rank+'º' : '—';
   const diff = n => n>0 ? '+'+n : String(n);
   const groupGames = id => data.games.filter(g => g.a===id || g.b===id).sort((a,b) => a.round-b.round);
+  const playoffGames = () => (data.playoffs?.series || []).flatMap(s => s.games)
+    .filter(g => g.available && g.a && g.b).sort((a,b) => a.series-b.series || a.index-b.index);
+  const allGames = () => [...data.games,...playoffGames()];
+  const teamGames = id => groupGames(id).concat(playoffGames().filter(g => g.a===id || g.b===id));
+  const seriesTitle = id => id===3 ? 'Final' : 'Semifinal '+id;
+  const stage = g => g.series ? seriesTitle(g.series)+' · Mapa '+g.index : g.round+'ª rodada';
   const nextRound = games => Math.min(...games.filter(g => !g.score).map(g => g.round),5);
   const nick = p => `<bdi>${text(p.nick)}</bdi>`;
   const pair = g => `<span class="score-pair">${g.score?.[0] ?? '—'}<span>×</span>${g.score?.[1] ?? '—'}</span>`;
@@ -56,13 +62,13 @@
       expiration = setTimeout(() => setLiveFeed(signals),until-now+1);
     }
     if (!data) return;
-    if (!normalize($('search').value) && ['live','games','standings'].includes(view)) render();
+    if (!normalize($('search').value) && ['live','games','standings','playoffs'].includes(view)) render();
     else updateSignal();
     if (current) drawDetail(true);
   }
 
   function updateSignal() {
-    document.querySelector('[data-view="live"]').toggleAttribute('data-active',data.games.some(signalFor));
+    document.querySelector('[data-view="live"]').toggleAttribute('data-active',allGames().some(signalFor));
   }
 
   function signalFor(g) {
@@ -75,7 +81,7 @@
     const round = Number.isInteger(m.round) && m.round>0 ? 'Round '+m.round : '';
     return `<article class="live-match" data-live-game="${g.id}">
       <div class="live-match-head">${mixMaps.art(map)}
-        <div><h3>${g.round}ª rodada${map ? ' · '+text(map) : ''}</h3>
+        <div><h3>${stage(g)}${map ? ' · '+text(map) : ''}</h3>
           <p>${text([g.arena,round].filter(Boolean).join(' · '))}</p></div>
         <strong>${liveStatus[m.status]}</strong>
       </div>
@@ -98,7 +104,7 @@
     const map = live?.map || g.map;
     const state = live ? liveStatus[live.status] : g.score ? 'Encerrado' : 'A disputar';
     const round = Number.isInteger(live?.round) && live.round>0 ? 'Round '+live.round : '';
-    const label = live ? [g.round+'ª rodada',g.arena,round] : [state,map,g.arena];
+    const label = live ? [stage(g),g.arena,round] : [state,map,g.arena];
     const status = live ? 'live-match' : g.score ? 'finished' : 'scheduled';
     return `<button class="duel ${status}${view==='games'?' match-line':''}" id="duel-${g.id}" data-game="${g.id}" aria-haspopup="dialog"
       ${live ? `data-live-game="${g.id}"` : ''}>
@@ -118,7 +124,7 @@
 
   function liveView() {
     const active = [];
-    for (const g of data.games) {
+    for (const g of allGames()) {
       const live = signalFor(g);
       if (live) active.push(duel(g,live));
     }
@@ -128,8 +134,11 @@
     </section>`;
 
     const finished = data.games.length>0 && data.games.every(g => g.score);
-    const [state,heading,note] = finished
-      ? ['finished','Fase de pontos encerrada','Confira os placares e as súmulas das cinco rodadas.']
+    const champion = team(data.playoffs?.champion);
+    const [state,heading,note] = champion
+      ? ['finished','Draft encerrado',text(teamName(champion))+' conquistou o título.']
+      : finished && !liveUnavailable
+      ? ['finished','Fase de pontos encerrada',data.playoffs?.tied ? 'Aguardando o desempate da classificação.' : 'Confira as séries e os placares do mata-mata.']
       : liveUnavailable
         ? ['error','Sinal ao vivo indisponível','Tentando restabelecer a conexão com a Glacon.']
         : ['waiting','Nenhuma partida ao vivo','Os placares aparecem aqui automaticamente quando a Glacon inicia a transmissão.'];
@@ -142,7 +151,7 @@
       </svg>
       <h2 id="liveState">${heading}</h2>
       <p>${note}</p>
-      <button type="button" id="viewGames">Ver jogos
+      <button type="button" id="viewGames">${finished?'Ver mata-mata':'Ver jogos'}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
       </button>
       </div>
@@ -160,14 +169,14 @@
   function shortcut() {
     const p = data.players.find(player => player.id===followed);
     if (!p) return '';
-    const matches = groupGames(p.team);
+    const matches = teamGames(p.team);
     const next = matches.find(signalFor) || matches.find(g => !g.score);
     const live = next && signalFor(next);
     const map = live?.map || next?.map;
     const opponent = next && name(next.a===p.team ? next.b : next.a);
     return `<button id="followed" data-player="${text(p.id)}">
       <span><strong>${nick(p)}</strong> · ${name(p.team)}</span>
-      <span>${next ? (live ? 'Ao vivo contra ' : 'Próximo jogo contra ')+opponent+(map ? ' · '+text(map) : '') : 'Fase de pontos encerrada'}</span>
+      <span>${next ? (live ? 'Ao vivo contra ' : 'Próximo jogo contra ')+opponent+(map ? ' · '+text(map) : '') : teamStatus(p.team)}</span>
     </button>`;
   }
 
@@ -209,7 +218,7 @@
       : games===data.games.length ? 'Fase encerrada. O 5º e o 6º colocados estão eliminados.'
       : 'Corte provisório. O 5º e o 6º colocados ao fim da 5ª rodada serão eliminados.';
     return `<section>
-      <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
+        <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
       <table aria-label="Classificação das equipes" aria-describedby="formLegend cut">
         <thead><tr><th>Pos.</th><th>Equipe</th><th>Pts</th><th>J</th>
           <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
@@ -230,6 +239,7 @@
         <span><b data-result="loss" aria-hidden="true">×</b> Derrota</span>
       </div>
       <p class="cut-note" id="cut"><strong>Zona de rebaixamento</strong> ${note}</p>
+      ${data.playoffs?.resolved ? '<p class="note">Ordem das equipes empatadas definida pela organização.</p>' : ''}
       <details class="rules">
         <summary>Como funciona a pontuação?</summary>
         <p>Todos se enfrentam uma vez. Só jogos encerrados contam. Vitória vale 3 pontos, empate vale 1 e derrota vale 0.</p>
@@ -242,7 +252,7 @@
     const live = signalFor(g);
     const map = live?.map || g.map;
     const winner = !g.score || g.score[0]===g.score[1] ? null : g.score[0]>g.score[1] ? g.a : g.b;
-    const details = [showRound && g.round+'ª rodada',(!hideMap || map!==g.map) && map,g.arena,live?liveStatus[live.status]:g.score?'Encerrado':'A disputar'];
+    const details = [showRound && stage(g),(!hideMap || map!==g.map) && map,g.arena,live?liveStatus[live.status]:g.score?'Encerrado':'A disputar'];
     return `<button class="match-line" data-game="${g.id}">
       <span class="left ${g.a===winner?'winner':''}">${identity(g.a)}</span>
       ${live || g.score ? pair(live || g) : '<span class="versus">VS</span>'}
@@ -272,15 +282,77 @@
     </section>`;
   }
 
+  function seriesMap(g,format) {
+    const live = signalFor(g);
+    const map = live?.map || g.map;
+    const state = live ? liveStatus[live.status] : g.score ? 'Encerrado' : 'A disputar';
+    const content = `${mixMaps.art(map)}
+      <span>Mapa ${g.index}${map ? ' · '+text(map) : ''}
+        ${g.arena || live ? '<small>'+text([g.arena,live && state].filter(Boolean).join(' · '))+'</small>' : ''}</span>`;
+    if (!g.available || !g.a || !g.b) {
+      return `<div class="series-map pending">${content}<small>${g.index>Math.ceil(format/2) ? 'Se necessário' : 'A definir'}</small></div>`;
+    }
+    const description = [stage(g),map,g.arena,state,live || g.score ? (live || g).score.join(' a ') : ''].filter(Boolean).join(' · ');
+    return `<button class="series-map" data-game="${g.id}" aria-haspopup="dialog" aria-label="${text(description)}"
+      ${live ? 'data-live-game="'+g.id+'"' : ''}>
+      ${content}${live || g.score ? pair(live || g) : '<small>'+state+'</small>'}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>`;
+  }
+
+  function seriesCard(s) {
+    const seeds = s.id===1 ? [1,4] : [2,3];
+    const slots = [s.a,s.b].map((id,i) => {
+      const placeholder = s.id===3 ? 'Vencedor da semifinal '+(i+1) : seeds[i]+'º colocado';
+      const seed = s.id!==3 && id ? '<small>'+seeds[i]+'º</small>' : '';
+      return id ? `<button id="series-${s.id}-team-${id}" class="series-team${id===s.winner?' advanced':''}"
+          data-team="${id}" aria-haspopup="dialog">${seed}${identity(id)}
+          <strong class="series-wins">${s.a && s.b ? s.wins[i] : '—'}</strong></button>`
+        : `<div class="series-team pending">${placeholder}</div>`;
+    });
+    return `<article class="series-card" data-series="${s.id}" aria-labelledby="seriesTitle${s.id}">
+      <div class="series-heading"><h3 id="seriesTitle${s.id}">${seriesTitle(s.id)}</h3>
+        <span>MD${s.format}</span></div>
+      ${slots.join('')}
+      ${s.games.map(g => seriesMap(g,s.format)).join('')}
+    </article>`;
+  }
+
+  function playoffsView() {
+    const playoffs = data.playoffs || {};
+    const list = playoffs.series || [1,2,3].map(id => ({id,format:id===3?3:1,games:[]}));
+    const winner = playoffs.champion;
+    const state = winner ? 'Campeonato encerrado'
+      : playoffs.tied ? 'Aguardando o desempate da fase de pontos.'
+      : !playoffs.ready ? 'As quatro vagas serão definidas ao fim da fase de pontos.'
+      : playoffs.resolved ? 'Desempate definido pela organização.' : 'Os placares das séries indicam vitórias em mapas.';
+    return `<section id="playoffsView">
+      <div class="section-head"><h2>Mata-mata</h2><span id="playoffState">${state}</span></div>
+      <div class="bracket">
+        ${list.map(seriesCard).join('')}
+        <section class="title-slot">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v8a8 8 0 0 1-16 0ZM8 7H3v2c0 4 2 7 6 7M24 7h5v2c0 4-2 7-6 7M16 20v7m-6 1h12"/></svg>
+          <h3>Campeão do Draft</h3>
+          ${winner ? `<button id="champion" data-team="${winner}" aria-haspopup="dialog">${identity(winner)}</button>`
+            : '<p>Vencedor da final</p>'}
+        </section>
+      </div>
+    </section>`;
+  }
+
   function gameHistory() {
-    const finished = data.games.filter(g => g.score);
+    const finished = allGames().filter(g => g.score);
+    const series = [3,2,1].map(id => {
+      const maps = finished.filter(g => g.series===id).reverse();
+      return maps.length ? `<section><h3>${seriesTitle(id)}</h3>${maps.map(g => fixture(g,true)).join('')}</section>` : '';
+    });
     const rounds = [5,4,3,2,1].map(n => {
-      const games = finished.filter(g => g.round===n);
+      const games = finished.filter(g => !g.series && g.round===n);
       return games.length ? `<section><h3>${n}ª rodada</h3>${games.map(g => fixture(g)).join('')}</section>` : '';
     });
     return `<section class="game-list game-history">
       <div class="section-head"><h2>Histórico</h2><span>${finished.length===1 ? '1 jogo encerrado' : finished.length+' jogos encerrados'}</span></div>
-      ${finished.length ? '<p class="note">Selecione um placar para ver a súmula.</p>'+rounds.join('')
+      ${finished.length ? '<p class="note">Selecione um placar para ver a súmula.</p>'+series.join('')+rounds.join('')
         : '<p class="empty">Nenhum jogo encerrado. Os placares e as súmulas aparecerão aqui ao fim das partidas.</p>'}
     </section>`;
   }
@@ -321,17 +393,25 @@
     return `<dl class="numbers">${pairs.map(([key,value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
   }
 
+  function teamStatus(id) {
+    if (data.playoffs?.champion===id) return 'Equipe campeã do Draft EBCS';
+    const series = data.playoffs?.series?.find(s => s.id===3 && [s.a,s.b].includes(id));
+    if (series && (!series.a || !series.b)) return 'Na final, aguardando adversário';
+    return 'Nenhum jogo previsto para a equipe';
+  }
+
   function nextGame(id) {
-    const matches = groupGames(id);
+    const matches = teamGames(id);
     const live = matches.find(signalFor);
     if (live) return '<h3>Em andamento</h3>'+fixture(live,true);
     const upcoming = matches.find(g => !g.score);
-    return upcoming ? '<h3>Próximo jogo</h3>'+fixture(upcoming,true) : '<p>Fase de pontos encerrada para a equipe.</p>';
+    if (upcoming) return '<h3>Próximo jogo</h3>'+fixture(upcoming,true);
+    return '<p>'+teamStatus(id)+'.</p>';
   }
 
   function teamDetail(t) {
     const row = standing(t.id);
-    const matches = groupGames(t.id);
+    const matches = teamGames(t.id);
     return `<h2 id="detailTitle">${identity(t.id)}</h2>
       ${numbers([['Posição',place(row)],['Pontos',row.points],['Saldo',diff(row.diff)],['Vitórias',row.wins],['Empates',row.draws],['Derrotas',row.losses]])}
       ${nextGame(t.id)}
@@ -354,7 +434,7 @@
     return `<button class="player-game" data-game="${g.id}" title="Abrir súmula">
       ${mixMaps.art(g.map)}
       <span class="player-duel">
-        <small>${g.round}ª rodada · ${text(g.map || 'Mapa não informado')}</small>
+        <small>${stage(g)} · ${text(g.map || 'Mapa não informado')}</small>
         <strong>Contra ${name(opponent)}</strong>
         <span><span class="${style}">${result}</span> · <span class="player-score">${score} × ${against}</span></span>
       </span>
@@ -368,7 +448,7 @@
 
   function playerDetail(p) {
     const row = standing(p.team);
-    const matches = groupGames(p.team).filter(g => g.score).reverse();
+    const matches = teamGames(p.team).filter(g => g.score).reverse();
     return `<div class="profile-head">
         <h2 id="detailTitle">${nick(p)}</h2>
         <button class="btn" id="follow">${followed===p.id ? 'Deixar de acompanhar' : 'Acompanhar'}</button>
@@ -408,7 +488,7 @@
   function gameDetail(g) {
     const live = signalFor(g);
     if (live) return '<h2 id="detailTitle">Placar ao vivo</h2>'+liveMatch(g,live)+rosters(g);
-    return `<div class="profile-head"><div><h2 id="detailTitle">${g.round}ª rodada${g.map ? ' · '+text(g.map) : ''}</h2>
+    return `<div class="profile-head"><div><h2 id="detailTitle">${stage(g)}${g.map ? ' · '+text(g.map) : ''}</h2>
         <p>${text([g.arena,g.score?'Encerrado':'A disputar'].filter(Boolean).join(' · '))}</p></div>
         ${mixMaps.art(g.map)}</div>
       <div class="score-summary"><button data-team="${g.a}">${identity(g.a)}</button>
@@ -436,9 +516,10 @@
     const rulesOpen = root.querySelector('.rules')?.open;
     const query = normalize($('search').value);
     updateSignal();
+    $('seriesFormat').textContent = 'Semifinais em MD'+(data.playoffs?.semis ?? 1)+' e final em MD'+(data.playoffs?.final ?? 3)+'.';
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
-    root.innerHTML = query ? results(query) : view==='live' ? liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
-      : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
+    root.innerHTML = query ? results(query) : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
+      : view==='playoffs' ? playoffsView() : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
     if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
   }
@@ -446,7 +527,7 @@
   function drawDetail(restore=false) {
     if (!current || !data) return;
     const {kind,id} = current;
-    const item = data[kind+'s'].find(o => String(o.id)===id);
+    const item = (kind==='game' ? allGames() : data[kind+'s']).find(o => String(o.id)===id);
     const root = $('detailBody');
     const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     const previous = dialog.scrollTop;
@@ -537,7 +618,8 @@
     if (!button) return;
     const d = button.dataset;
     if (button.id==='viewGames') {
-      const gamesTab = document.querySelector('nav [data-view="games"]');
+      const target = data.games.every(g => g.score) ? 'playoffs' : 'games';
+      const gamesTab = document.querySelector('nav [data-view="'+target+'"]');
       gamesTab.focus({preventScroll:true});
       gamesTab.click();
     } else if (button.id==='follow') {

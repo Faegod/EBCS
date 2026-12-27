@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>Draft EBCS · Glacon Brasília</title>
-  <meta name="description" content="Acompanhe os 15 confrontos do Draft EBCS na Glacon. Encontre sua equipe, confira a classificação e veja os abates de cada jogador.">
+  <meta name="description" content="Acompanhe a fase de pontos e o mata-mata do Draft EBCS na Glacon. Confira os jogos, a classificação e os abates de cada jogador.">
   <meta property="og:title" content="Draft EBCS · Glacon Brasília">
   <meta property="og:description" content="Classificação, mapas, confrontos e ranking de abates dos 30 jogadores.">
   <meta property="og:image" content="https://faegod.github.io/EBCS/assets/ct-brasilia.webp">
@@ -16,12 +16,12 @@
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="central.css">
   <link rel="preload" href="assets/ct-brasilia.webp" as="image">
-  <link rel="stylesheet" href="draft.css?v=arena1">
+  <link rel="stylesheet" href="draft.css?v=playoffs">
   <link rel="stylesheet" href="arena.css">
   <link rel="stylesheet" href="partidas.css">
   <link rel="stylesheet" href="motion.css">
   <script src="central-maps.js" defer></script>
-  <script src="draft.js?v=arena1" defer></script>
+  <script src="draft.js?v=playoffs" defer></script>
   <script src="arena.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="atmosfera.js" defer></script>
@@ -68,7 +68,8 @@
       <div class="wrap">
       <nav aria-label="Campeonato">
         <button data-view="live" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="live-dot" cx="12" cy="12" r="2" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/></svg>Ao vivo</button>
-        <button data-view="standings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10h6m6 4h6v6M9 20V4h6v16M2 20h20"/></svg>Classificação</button>
+        <button data-view="standings" aria-pressed="false" aria-label="Classificação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10h6m6 4h6v6M9 20V4h6v16M2 20h20"/></svg><span class="standings-label">Classificação</span></button>
+        <button data-view="playoffs" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h6v6H3zM3 14h6v6H3zM9 7h4v10H9m4-5h3m0-3h5v6h-5z"/></svg>Mata-mata</button>
         <button data-view="games" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4l12 12-4 4L3 7V3Zm11 17 6-6m-3 3 4 4M14 8l5-5h2v4l-4 4M4 14l6 6m-3-3-4 4m2-6 3-3"/></svg>Jogos</button>
         <button data-view="history" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2"/></svg>Histórico</button>
         <button data-view="players" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg>Jogadores</button>
@@ -100,6 +101,9 @@
     <dl><div><dt>Vitória</dt><dd>3 pontos</dd></div><div><dt>Empate</dt><dd>1 ponto</dd></div><div><dt>Derrota</dt><dd>0 pontos</dd></div></dl>
     <h3>Desempate</h3>
     <p>O primeiro critério é o saldo de rounds. Se o empate persistir, contam os pontos dos confrontos diretos quando todas as equipes empatadas já se enfrentaram.</p>
+    <h3>Mata-mata</h3>
+    <p>O 1º enfrenta o 4º e o 2º enfrenta o 3º. Os vencedores das semifinais disputam o título.</p>
+    <p id="seriesFormat"></p>
   </dialog>
   <dialog id="detail" aria-labelledby="detailTitle">
     <div class="detail-bar">
