@@ -90,6 +90,37 @@
     document.querySelector('[data-view="live"]').toggleAttribute('data-active',allGames().some(signalFor));
   }
 
+  // Fora de #content para que a atualização dos placares não reinicie o vídeo.
+  const broadcast = $('broadcast');
+  const cover = $('streamCover');
+  const streamScreen = cover.parentElement;
+  const canEmbed = location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname);
+  function syncBroadcast() {
+    broadcast.hidden = view!=='live' || !!normalize($('search').value);
+    const externalOnly = broadcast.hidden || !canEmbed || streamScreen.clientWidth<400 || streamScreen.clientHeight<300;
+    if ($('streamLink').hidden===externalOnly) return;
+    $('streamLink').hidden = externalOnly;
+    $('streamAction').textContent = externalOnly ? 'Assistir na Twitch' : 'Assistir aqui';
+    if (externalOnly) {
+      streamScreen.querySelector('iframe')?.remove();
+      cover.hidden = false;
+    }
+  }
+  new ResizeObserver(syncBroadcast).observe(streamScreen);
+  cover.onclick = event => {
+    if ($('streamLink').hidden || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const player = document.createElement('iframe');
+    player.title = 'Transmissão da EBCS na Twitch';
+    player.allowFullscreen = true;
+    player.allow = 'autoplay';
+    player.referrerPolicy = 'origin';
+    player.src = 'https://player.twitch.tv/?channel=elitebrasiliense&parent='+encodeURIComponent(location.hostname)+'&autoplay=true';
+    cover.hidden = true;
+    streamScreen.append(player);
+    player.focus();
+  };
+
   function signalFor(g) {
     if (!signals || signals.version!==data.version || g.score) return null;
     return signals.matches.find(m => m.gameId===g.id && m.expiresAt>Date.now() && (!g.map || !m.map || g.map===m.map));
@@ -606,6 +637,7 @@
   const mvp = window.MvpEngine && window.DraftMvp?.create({avatar,nick,stat,text,name,emblem});
   if (!mvp) document.querySelector('nav [data-view=mvp]')?.remove();
   function render() {
+    syncBroadcast();
     if (!data) return;
     if (followed && !data.players.some(p => p.id===followed)) follow(null);
     const root = $('content');

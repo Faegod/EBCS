@@ -1,7 +1,7 @@
 /* A rodada, a tabela e as fichas do Draft */
 #content{padding-block:32px 48px}
 .section-head{min-height:40px;gap:8px 16px;margin-bottom:16px}
-#content .section-head h2,#content .round-word{
+#content .section-head h2,#content .round-word,#streamTitle{
   font:400 clamp(24px,2.25vw,32px)/1.22 Anton,Impact,sans-serif;
   color:var(--ink)
 }
@@ -173,7 +173,7 @@
   .overview .lineup{gap:0 8px}
 }
 @media(max-width:500px){
-  #content .section-head h2{font-size:22px}
+  #content .section-head h2,#streamTitle{font-size:22px}
   #gamesView .round-picker{gap:0;max-width:220px;padding:2px}
   #gamesView .round-picker button{min-width:32px;min-height:40px;font-size:14px}
   .overview tbody th .team-emblem,.ranking .team-emblem{width:24px;height:24px}
@@ -213,4 +213,53 @@
   .duel .team-identity bdi{grid-column:1/4;font-size:clamp(12px,5.5cqw,14px)}
   .duel .team-identity:last-child bdi{grid-column:4/7}
   .duel .score-pair{font-size:9.5cqw;gap:4px}
+}
+
+/* A transmissão continua montada enquanto os placares mudam. */
+#broadcast{padding-top:32px}
+#streamLink{
+  display:inline-flex;align-items:center;gap:8px;min-height:40px;
+  font-weight:500;color:var(--muted)
+}
+#streamLink:hover,#streamLink:focus-visible{color:var(--ink)}
+#streamLink svg{width:16px;height:16px}
+.stream-screen{
+  position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;
+  border-radius:12px;background:#08090b
+}
+#streamCover,.stream-screen iframe{
+  position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit
+}
+#streamCover{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(8px,3cqw,24px);
+  background:linear-gradient(#08090b66,#08090bc9),url(assets/maps/mirage.webp) center/cover
+}
+#streamCover img{width:min(24%,160px);mix-blend-mode:screen}
+#streamCover>span{
+  display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:0 20px;border-radius:8px;background:var(--gold);color:#16130e;font-weight:600
+}
+#streamCover:hover>span,#streamCover:focus-visible>span{background:#ffda90}
+@media(min-width:432px){
+  .stream-screen{min-height:300px}
+}
+@media(max-width:700px){
+  #broadcast{padding-top:20px}
+}
+@media(min-width:1050px){
+  .draft-board:has(#broadcast:not([hidden])){
+    display:grid;grid-template-columns:minmax(0,1fr) 35%;gap:24px
+  }
+  #broadcast{padding-bottom:48px}
+  #broadcast:not([hidden])+#content{display:flex;flex-direction:column;justify-content:center;min-height:0}
+  #liveView:has(.match-grid){display:flex;flex-direction:column;flex:1}
+  #liveView .match-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  #liveView .match-grid:has(>:nth-child(3)){flex:1;grid-auto-rows:1fr}
+  #liveView .duel:not(:only-child) .duel-top{padding:6px 12px 0;font-size:13px}
+  #liveView .duel:not(:only-child) .duel-body{padding-block:4px;gap:4px 0}
+  #liveView .duel:not(:only-child) .team-emblem{width:clamp(32px,3vw,44px)}
+  #liveView .duel:not(:only-child) .team-identity bdi{font-size:14px}
+  #liveView .duel:not(:only-child) .score-pair{font-size:30px}
+  #liveView .duel:not(:only-child) .duel-info{min-height:28px;padding:4px 12px;font-size:12px}
 }

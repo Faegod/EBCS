@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0f11">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://avatars.steamstatic.com; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://avatars.steamstatic.com; connect-src 'self' https://raw.githubusercontent.com; frame-src https://player.twitch.tv; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>BootCamp Natalino · EBCS · Glacon Brasília</title>
   <meta name="description" content="Acompanhe a fase de pontos e o mata-mata do BootCamp Natalino da EBCS na Glacon. Confira os jogos, a classificação e os abates de cada jogador.">
   <meta property="og:title" content="BootCamp Natalino · EBCS · Glacon Brasília">
@@ -18,19 +18,19 @@
   <link rel="preload" href="assets/ct-brasilia.webp" as="image">
   <link rel="stylesheet" href="draft.css?v=steam">
   <link rel="stylesheet" href="arena.css?v=luzes">
-  <link rel="stylesheet" href="partidas.css">
+  <link rel="stylesheet" href="partidas.css?v=twitch">
   <link rel="stylesheet" href="motion.css?v=luzes">
   <link rel="stylesheet" href="draft-mvp.css?v=mvp-evento">
   <script src="central-maps.js" defer></script>
   <script src="mvp-engine.js?v=mvp-evento" defer></script>
   <script src="draft-mvp.js?v=mvp-evento" defer></script>
-  <script src="draft.js?v=mvp-evento" defer></script>
+  <script src="draft.js?v=twitch" defer></script>
   <script src="arena.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="atmosfera.js?v=neve2" defer></script>
 </head>
 <body>
-  <a class="skip" href="#content">Pular para o campeonato</a>
+  <a class="skip" href="#board">Pular para o campeonato</a>
   <header class="top" id="inicio">
     <div class="wrap">
       <div class="identity">
@@ -159,7 +159,23 @@
       <p id="connection" role="status">Buscando dados do campeonato…</p>
       <button class="text-btn" id="retry" hidden>Tentar novamente</button>
     </div>
-    <div id="content" tabindex="-1"></div>
+    <div id="board" class="draft-board" tabindex="-1">
+      <section id="broadcast" aria-labelledby="streamTitle">
+        <div class="section-head">
+          <h2 id="streamTitle">Transmissão da EBCS</h2>
+          <a id="streamLink" href="https://www.twitch.tv/elitebrasiliense" target="_blank" rel="noopener noreferrer" hidden>
+            Abrir na Twitch <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+          </a>
+        </div>
+        <div class="stream-screen">
+          <a id="streamCover" href="https://www.twitch.tv/elitebrasiliense" target="_blank" rel="noopener noreferrer">
+            <img src="assets/ebcs-160.webp" alt="" width="160" height="160">
+            <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg><span id="streamAction">Assistir na Twitch</span></span>
+          </a>
+        </div>
+      </section>
+      <div id="content" tabindex="-1"></div>
+    </div>
     <footer>
       <div><img class="congress" src="brasilia.svg" alt="" width="100" height="79"><span id="updated"></span></div>
       <a href="#inicio">Voltar ao topo <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></a>
