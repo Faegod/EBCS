@@ -12,7 +12,14 @@
   const metric = value => Number.isFinite(value) ? fmt.format(value) : '—';
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
   const team = id => data.teams.find(t => t.id===id);
-  const name = id => `<bdi>${text(team(id).name)}</bdi>`;
+  function teamName(t) {
+    const first = t.players[0]?.nick?.trim();
+    return first ? 'Time '+first : t.name;
+  }
+  const name = id => `<bdi>${text(teamName(team(id)))}</bdi>`;
+  const emblem = id => Number.isInteger(id) && id>=1 && id<=6
+    ? `<img class="team-emblem" src="times/${id}.jpg" alt="" width="64" height="64">` : '';
+  const identity = id => `<span class="team-identity">${emblem(id)}${name(id)}</span>`;
   const standing = id => data.standings.find(s => s.id===id);
   const place = row => data.games.some(g => g.score) ? row.rank+'º' : '—';
   const diff = n => n>0 ? '+'+n : String(n);
@@ -35,7 +42,8 @@
   function setLiveFeed(value) {
     const now = Date.now();
     const matches = Array.isArray(value?.matches) ? value.matches.filter(m =>
-      m && Object.hasOwn(liveStatus,m.status) && Number.isInteger(m.gameId) &&
+      m && typeof m.status==='string' && Object.hasOwn(liveStatus,m.status) && Number.isInteger(m.gameId) &&
+      (!m.map || mixMaps.pool.includes(m.map)) &&
       Array.isArray(m.score) && m.score.length===2 && m.score.every(n => Number.isInteger(n) && n>=0) &&
       Number.isFinite(m.updatedAt) && Number.isFinite(m.expiresAt) && m.expiresAt>now && m.updatedAt<m.expiresAt
     ) : [];
@@ -48,13 +56,18 @@
       expiration = setTimeout(() => setLiveFeed(signals),until-now+1);
     }
     if (!data) return;
-    if (!$('search').value && ['live','games','standings'].includes(view)) render();
+    if (!normalize($('search').value) && ['live','games','standings'].includes(view)) render();
+    else updateSignal();
     if (current) drawDetail(true);
+  }
+
+  function updateSignal() {
+    document.querySelector('[data-view="live"]').toggleAttribute('data-active',data.games.some(signalFor));
   }
 
   function signalFor(g) {
     if (!signals || signals.version!==data.version || g.score) return null;
-    return signals.matches.find(m => m.gameId===g.id && m.expiresAt>Date.now());
+    return signals.matches.find(m => m.gameId===g.id && m.expiresAt>Date.now() && (!g.map || !m.map || g.map===m.map));
   }
 
   function liveMatch(g,m) {
@@ -67,39 +80,72 @@
         <strong>${liveStatus[m.status]}</strong>
       </div>
       <div class="score-summary">
-        <button data-team="${g.a}">${name(g.a)}</button>
+        <button data-team="${g.a}">${identity(g.a)}</button>
         ${pair(m)}
-        <button data-team="${g.b}">${name(g.b)}</button>
+        <button data-team="${g.b}">${identity(g.b)}</button>
       </div>
       <p>Último sinal às ${signalTime.format(m.updatedAt)} · Brasília</p>
     </article>`;
   }
 
+  function picker(round) {
+    return `<div class="round-picker" role="group" aria-label="Rodadas">
+      ${[1,2,3,4,5].map(n => `<button data-round="${n}" aria-label="${n}ª rodada" aria-pressed="${n===round}">${n}ª</button>`).join('')}
+    </div>`;
+  }
+
+  function duel(g,live) {
+    const map = live?.map || g.map;
+    const state = live ? liveStatus[live.status] : g.score ? 'Encerrado' : 'A disputar';
+    const round = Number.isInteger(live?.round) && live.round>0 ? 'Round '+live.round : '';
+    const label = live ? [g.round+'ª rodada',g.arena,round] : [state,map,g.arena];
+    const status = live ? 'live-match' : g.score ? 'finished' : 'scheduled';
+    return `<button class="duel ${status}${view==='games'?' match-line':''}" id="duel-${g.id}" data-game="${g.id}" aria-haspopup="dialog"
+      ${live ? `data-live-game="${g.id}"` : ''}>
+      <span class="duel-art" aria-hidden="true">${mixMaps.art(map) || emblem(g.a)+emblem(g.b)}</span>
+      ${live ? `<span class="duel-top"><strong>${state}</strong><span>${text(map)}</span></span>` : ''}
+      <span class="duel-body">
+        ${identity(g.a)}
+        ${live || g.score ? pair(live || g) : '<span class="versus">VS</span>'}
+        ${identity(g.b)}
+      </span>
+      <span class="duel-info">
+        <span>${text(label.filter(Boolean).join(' · '))}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </span>
+    </button>`;
+  }
+
   function liveView() {
-    const pending = data.games.filter(g => !g.score);
-    const active = new Map();
-    for (const g of pending) {
-      const signal = signalFor(g);
-      if (signal) active.set(g,signal);
+    const active = [];
+    for (const g of data.games) {
+      const live = signalFor(g);
+      if (live) active.push(duel(g,live));
     }
-    const heading = !pending.length ? 'Fase de pontos encerrada' : !active.size && liveUnavailable ? 'Sinal ao vivo indisponível'
-      : !active.size ? 'Nenhuma partida ao vivo'
-      : active.size===1 ? '1 partida ao vivo' : active.size+' partidas ao vivo';
-    const round = nextRound(pending);
-    const agenda = pending.filter(g => g.round===round && !active.has(g));
-    const map = agenda[0]?.map && agenda.every(g => g.map===agenda[0].map) ? agenda[0].map : '';
-    return `<section id="liveView" class="game-list">
-      <div class="section-head"><h2 id="liveState">${heading}</h2><span>${data.games.length-pending.length} de ${data.games.length} jogos encerrados</span></div>
-      ${Array.from(active,([g,m]) => liveMatch(g,m)).join('')}
-      ${agenda.length ? `<section class="live-upcoming">
-          <h3>Confrontos da ${round}ª rodada</h3>
-        ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
-        ${agenda.map(g => `<div class="scheduled">
-          <button data-team="${g.a}">${name(g.a)}</button><span>×</span><button data-team="${g.b}">${name(g.b)}</button>
-          ${!map && g.map || g.arena ? `<small>${text([!map && g.map,g.arena].filter(Boolean).join(' · '))}</small>` : ''}
-        </div>`).join('')}
-      </section>` : ''}
-      ${!pending.length ? '<h3>Resultados da 5ª rodada</h3>'+data.games.filter(g => g.round===5).map(g => fixture(g)).join('') : ''}
+    if (active.length) return `<section id="liveView" aria-labelledby="liveState">
+      <div class="section-head"><h2 id="liveState">${active.length===1 ? '1 partida ao vivo' : active.length+' partidas ao vivo'}</h2></div>
+      <div class="match-grid">${active.join('')}</div>
+    </section>`;
+
+    const finished = data.games.length>0 && data.games.every(g => g.score);
+    const [state,heading,note] = finished
+      ? ['finished','Fase de pontos encerrada','Confira os placares e as súmulas das cinco rodadas.']
+      : liveUnavailable
+        ? ['error','Sinal ao vivo indisponível','Tentando restabelecer a conexão com a Glacon.']
+        : ['waiting','Nenhuma partida ao vivo','Os placares aparecem aqui automaticamente quando a Glacon inicia a transmissão.'];
+    return `<section id="liveView" aria-labelledby="liveState">
+      <div class="live-standby" data-state="${state}">
+      <svg class="radio-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="5" fill="currentColor"/>
+        <path d="M22 22a14 14 0 0 0 0 20M42 22a14 14 0 0 1 0 20"/>
+        <path d="M15 15a24 24 0 0 0 0 34M49 15a24 24 0 0 1 0 34"/>
+      </svg>
+      <h2 id="liveState">${heading}</h2>
+      <p>${note}</p>
+      <button type="button" id="viewGames">Ver jogos
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+      </div>
     </section>`;
   }
 
@@ -137,7 +183,7 @@
       const description = g.round+'ª rodada, '+label+(g===latest?', último jogo disputado':'');
       const opponent = g.a===id ? g.b : g.a;
       const score = g.a===id ? a+' a '+b : b+' a '+a;
-      const title = 'Ver súmula da '+description+' · '+team(id).name+' '+score+' contra '+team(opponent).name;
+      const title = 'Ver súmula da '+description+' · '+teamName(team(id))+' '+score+' contra '+teamName(team(opponent));
       return `<button type="button" class="form-game" id="form-${id}-${g.id}" data-game="${g.id}"
         aria-haspopup="dialog" aria-label="${text(title)}" title="${text(title)}">
         <span class="form-dot${g===latest?' latest':''}" data-result="${result}" data-round-number="${g.round}"
@@ -169,7 +215,7 @@
           <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
           <th><abbr title="Saldo de rounds">SR</abbr></th>${compact?'':'<th class="form-column">Últimos jogos</th>'}</tr></thead>
         <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
-          <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
+          <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${identity(r.id)}
             ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
           </button>${lineup(r.id)}${compact ? recentGames(r.id) : ''}</th>
           <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
@@ -198,22 +244,29 @@
     const winner = !g.score || g.score[0]===g.score[1] ? null : g.score[0]>g.score[1] ? g.a : g.b;
     const details = [showRound && g.round+'ª rodada',(!hideMap || map!==g.map) && map,g.arena,live?liveStatus[live.status]:g.score?'Encerrado':'A disputar'];
     return `<button class="match-line" data-game="${g.id}">
-      <bdi class="left ${g.a===winner?'winner':''}">${text(team(g.a).name)}</bdi>
-      ${pair(live || g)}
-      <bdi class="right ${g.b===winner?'winner':''}">${text(team(g.b).name)}</bdi>
+      <span class="left ${g.a===winner?'winner':''}">${identity(g.a)}</span>
+      ${live || g.score ? pair(live || g) : '<span class="versus">VS</span>'}
+      <span class="right ${g.b===winner?'winner':''}">${identity(g.b)}</span>
       <small>${hideMap?'':mixMaps.art(map)}${text(details.filter(Boolean).join(' · '))}</small>
     </button>`;
   }
 
-  function games() {
-    const round = selectedRound ?? nextRound(data.games);
+  function games(compact=false) {
+    const round = selectedRound ?? data.games.find(signalFor)?.round ?? nextRound(data.games);
     const list = data.games.filter(g => g.round===round);
+    if (!compact) return `<section id="gamesView" aria-labelledby="gamesHeading">
+      <div class="section-head">
+        <h2 id="gamesHeading">Confrontos<span class="round-word"> da rodada</span></h2>
+        ${picker(round)}
+      </div>
+      <div class="match-grid" role="group" aria-label="${round}ª rodada">
+        ${list.map(g => duel(g,signalFor(g))).join('')}
+      </div>
+    </section>`;
     const map = list[0]?.map && list.every(g => g.map===list[0].map) ? list[0].map : '';
     return `<section class="game-list">
       <div class="section-head"><h2>Jogos</h2><span>${round}ª rodada de 5</span></div>
-      <div class="round-picker" role="group" aria-label="Rodadas">
-        ${[1,2,3,4,5].map(n => `<button data-round="${n}" aria-label="${n}ª rodada" aria-pressed="${n===round}">${n}ª</button>`).join('')}
-      </div>
+      ${picker(round)}
       ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
       ${list.map(g => fixture(g,false,Boolean(map))).join('')}
     </section>`;
@@ -233,7 +286,7 @@
   }
 
   function playerButton(p) {
-    return `<button data-player="${text(p.id)}">${nick(p)}<small>${name(p.team)}</small></button>`;
+    return `<button data-player="${text(p.id)}">${emblem(p.team)}${nick(p)}<small>${name(p.team)}</small></button>`;
   }
 
   function players() {
@@ -254,11 +307,11 @@
   }
 
   function results(query) {
-    const teams = data.teams.filter(t => normalize(t.name).includes(query));
+    const teams = data.teams.filter(t => normalize(teamName(t)).includes(query) || normalize(t.name).includes(query));
     const found = data.players.filter(p => normalize(p.nick).includes(query) || teams.some(t => t.id===p.team));
     return `<section class="results"><div class="section-head"><h2>Resultados da busca</h2>
       <button id="clear" class="text-btn">Limpar busca</button></div>
-      ${teams.map(t => `<button data-team="${t.id}" class="result-team">${name(t.id)}<span>Ver equipe</span></button>`).join('')}
+      ${teams.map(t => `<button data-team="${t.id}" class="result-team">${identity(t.id)}<span>Ver equipe</span></button>`).join('')}
       <div class="player-results">${found.map(playerButton).join('')}</div>
       ${!teams.length && !found.length ? '<p class="empty">Nenhuma equipe ou jogador encontrado</p>' : ''}
     </section>`;
@@ -279,7 +332,7 @@
   function teamDetail(t) {
     const row = standing(t.id);
     const matches = groupGames(t.id);
-    return `<h2 id="detailTitle">${name(t.id)}</h2>
+    return `<h2 id="detailTitle">${identity(t.id)}</h2>
       ${numbers([['Posição',place(row)],['Pontos',row.points],['Saldo',diff(row.diff)],['Vitórias',row.wins],['Empates',row.draws],['Derrotas',row.losses]])}
       ${nextGame(t.id)}
       <h3>Elenco</h3>
@@ -320,7 +373,7 @@
         <h2 id="detailTitle">${nick(p)}</h2>
         <button class="btn" id="follow">${followed===p.id ? 'Deixar de acompanhar' : 'Acompanhar'}</button>
       </div>
-      <div class="profile-meta"><button class="team-link" data-team="${p.team}">${name(p.team)}</button>
+      <div class="profile-meta"><button class="team-link" data-team="${p.team}">${identity(p.team)}</button>
         <span>${row.played ? place(row)+' lugar · ' : ''}${row.points} pts</span></div>
       <div class="profile-meta">${p.rank ? p.rank+'º em abates' : 'Sem posição no ranking de abates'}</div>
       ${numbers([...Object.entries(metrics).map(([field,label]) => [label,metric(p[field])]),
@@ -336,7 +389,7 @@
 
   function boxscore(g,id) {
     return `<h3>${name(id)}</h3>
-      <table class="boxscore" aria-label="Súmula de ${text(team(id).name)}">
+      <table class="boxscore" aria-label="Súmula de ${text(teamName(team(id)))}">
         <thead><tr><th>Jogador</th><th aria-label="Abates">K</th><th aria-label="Mortes">D</th>
           <th aria-label="Assistências">A</th><th>Dano</th><th aria-label="Headshots">HS</th></tr></thead>
         <tbody>${team(id).players.map(p => {
@@ -346,17 +399,24 @@
         }).join('')}</tbody></table>`;
   }
 
+  function rosters(g) {
+    return `<div class="rosters">${[g.a,g.b].map(id => `<section aria-label="Elenco de ${text(teamName(team(id)))}">
+      ${team(id).players.map(p => `<button data-player="${text(p.id)}">${nick(p)}</button>`).join('') || '<p>Elenco a definir</p>'}
+    </section>`).join('')}</div>`;
+  }
+
   function gameDetail(g) {
     const live = signalFor(g);
-    if (live) return '<h2 id="detailTitle">Placar ao vivo</h2>'+liveMatch(g,live);
+    if (live) return '<h2 id="detailTitle">Placar ao vivo</h2>'+liveMatch(g,live)+rosters(g);
     return `<div class="profile-head"><div><h2 id="detailTitle">${g.round}ª rodada${g.map ? ' · '+text(g.map) : ''}</h2>
         <p>${text([g.arena,g.score?'Encerrado':'A disputar'].filter(Boolean).join(' · '))}</p></div>
         ${mixMaps.art(g.map)}</div>
-      <div class="score-summary"><button data-team="${g.a}">${name(g.a)}</button>${pair(g)}
-        <button data-team="${g.b}">${name(g.b)}</button></div>
+      <div class="score-summary"><button data-team="${g.a}">${identity(g.a)}</button>
+        ${g.score ? pair(g) : '<span class="versus">VS</span>'}
+        <button data-team="${g.b}">${identity(g.b)}</button></div>
       ${g.score ? '<p class="note stat-key"><span><strong>K</strong> · Abates</span><span>D · Mortes</span><span>A · Assistências</span><span>HS · Headshots</span></p>'
         +boxscore(g,g.a)+boxscore(g,g.b)+'<p class="note">O traço indica um dado ainda não informado.</p>'
-        : '<p class="empty">A súmula ainda não foi publicada.</p>'}`;
+        : rosters(g)+'<p class="note">A súmula ainda não foi publicada.</p>'}`;
   }
 
   function focusKey(node) {
@@ -375,9 +435,10 @@
     const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     const rulesOpen = root.querySelector('.rules')?.open;
     const query = normalize($('search').value);
+    updateSignal();
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
-    root.innerHTML = query ? results(query) : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games()+'</div>'
-      : view==='games' ? games() : view==='history' ? gameHistory() : players();
+    root.innerHTML = query ? results(query) : view==='live' ? liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
+      : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
     if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
   }
@@ -393,6 +454,7 @@
       : '<h2 id="detailTitle">Registro indisponível</h2><p>Confira os dados mais recentes na página do campeonato.</p>';
     $('back').hidden = !stack.length;
     if (!restore) {
+      $('shareDetail').textContent = 'Copiar link';
       $('detailShared').textContent = '';
       $('detailURL').hidden = true;
       if (!dialog.open) dialog.showModal();
@@ -442,20 +504,31 @@
     } else openDetail(null);
   }
 
+  let confirmation;
   async function share() {
     const inside = dialog.open;
     const input = $(inside ? 'detailURL' : 'shareURL');
     const message = $(inside ? 'detailShared' : 'shared');
-    const url = 'https://faegod.github.io/EBCS/draft.html'+location.hash;
+    const url = location.origin+location.pathname+location.hash;
     try {
       await navigator.clipboard.writeText(url);
+      if (inside && location.href!==url) return;
       message.textContent = 'Link copiado';
       input.hidden = true;
+      if (inside) {
+        clearTimeout(confirmation);
+        $('shareDetail').textContent = 'Copiado';
+        confirmation = setTimeout(() => {
+          $('shareDetail').textContent = 'Copiar link';
+          if (input.hidden) message.textContent = '';
+        },2200);
+      }
     } catch {
       message.textContent = 'Copie o link abaixo';
       input.value = url;
       input.hidden = false;
       input.select();
+      if (inside) dialog.scrollTop = 0;
     }
   }
 
@@ -463,12 +536,17 @@
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
-    if (button.id==='follow') {
+    if (button.id==='viewGames') {
+      const gamesTab = document.querySelector('nav [data-view="games"]');
+      gamesTab.focus({preventScroll:true});
+      gamesTab.click();
+    } else if (button.id==='follow') {
       follow(followed===current.id ? null : current.id);
       button.textContent = followed ? 'Deixar de acompanhar' : 'Acompanhar';
       render();
     } else if (d.view || button.id==='clear') {
       if (d.view) view = d.view;
+      if (d.view==='live') selectedRound = undefined;
       $('search').value = '';
       render();
       if (!d.view) $('search').focus();
@@ -486,7 +564,13 @@
   $('search').oninput = render;
   compactTable.addEventListener('change',render);
   $('search').onkeydown = event => {
-    if (event.key==='Enter') $('content').querySelector('[data-team],[data-player]')?.click();
+    const query = normalize($('search').value);
+    if (event.key!=='Enter' || !query || !data) return;
+    const player = data.players.find(p => normalize(p.nick)===query);
+    const exactTeam = data.teams.find(t => normalize(teamName(t))===query || normalize(t.name)===query);
+    const target = player ? '[data-player="'+CSS.escape(player.id)+'"]'
+      : exactTeam ? '[data-team="'+exactTeam.id+'"]' : '[data-team],[data-player]';
+    $('content').querySelector(target)?.click();
   };
   $('close').onclick = closeDetails;
   $('back').onclick = () => history.back();
@@ -510,8 +594,8 @@
     } catch {
       liveUnavailable=true;
     }
-    if (!liveUnavailable) setLiveFeed(result);
-    if (previous!==liveUnavailable && data && view==='live' && !$('search').value) render();
+    setLiveFeed(liveUnavailable ? null : result);
+    if (previous!==liveUnavailable && data && view==='live' && !normalize($('search').value)) render();
   }
 
   async function poll() {
@@ -526,7 +610,7 @@
         response = await get(pages ? feed+'?v='+Math.floor(Date.now()/10000) : '/api/original/draft');
         if (!response.ok) throw new Error();
       } catch (error) {
-        if (data || (!pages && response?.status!==404)) throw error;
+        if (data) throw error;
         response = await get('./draft.json');
         fallback = true;
       }
@@ -545,7 +629,7 @@
         if (!first) window.scrollTo(0,top);
         signature = next;
       }
-      $('connection').textContent = fallback ? 'Exibindo a cópia inicial. Tentando atualizar…' : '';
+      $('connection').textContent = fallback ? 'Cópia local do Draft. Aguardando conexão com o painel…' : '';
       $('retry').hidden = !fallback;
       $('updated').textContent = data.updatedAt ? 'Atualizado em '+clock.format(data.updatedAt)+' · Brasília'
         : 'Consulta em '+clock.format(Date.now())+' · Brasília';
