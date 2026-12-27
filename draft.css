@@ -69,6 +69,33 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .lineup{font-weight:400;font-size:12px;color:var(--muted);line-height:1.45}
 .lineup bdi{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .overview thead th:not(:nth-child(2)){min-width:42px}
+.overview .form-column{width:124px;text-align:center;padding-inline:8px}
+.form-strip,#formLegend,#formLegend span{display:flex;align-items:center}
+.form-strip{gap:4px;padding-block:4px}
+[data-result=win]{--result:#48d998}
+[data-result=loss]{--result:#ff626c}
+[data-result=draw]{--result:#b4bac2}
+.form-dot,#formLegend b{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:var(--result);color:#0b0e10;font:600 14px/1 "Segoe UI Symbol",Arial,sans-serif}
+.form-dot[data-result=pending]{border:1px solid #586068;background:transparent}
+.form-dot.latest{position:relative}
+.form-dot.latest::after{content:"";position:absolute;bottom:-4px;width:10px;height:2px;border-radius:2px;background:var(--ink)}
+#formLegend{flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted);margin-top:12px}
+#formLegend span{gap:4px}
+#formLegend b{width:16px;height:16px;font-size:12px}
+.game-history h3{margin-top:24px;border-bottom:1px solid var(--edge);padding-bottom:12px}
+.stat-key{display:flex;flex-wrap:wrap;gap:4px 12px}
+.boxscore td[data-stat=kills],.boxscore thead th:nth-child(2){font-weight:600;color:var(--ink);background:#ffffff06}
+@media(min-width:901px) and (max-width:1100px){
+  .overview thead th:not(:nth-child(2)){min-width:32px}
+  .overview th,.overview td{padding-inline:4px}
+}
+@media(max-width:620px),(min-width:901px) and (max-width:1150px){
+  .overview tbody button{display:grid;gap:2px}
+  .overview .extra{display:none}
+  .overview .record-line{display:block;font-size:12px;font-weight:400}
+  .form-dot{width:16px;height:16px;font-size:12px}
+  #formLegend{justify-content:space-between;gap:8px}
+}
 @media(max-width:500px){.overview thead th:not(:nth-child(2)){min-width:32px}}
 #detailConnection:not([hidden]){color:#ffb0a5;margin:8px 0}
 .round-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border:1px solid var(--edge);border-radius:8px;padding:4px}
@@ -170,7 +197,9 @@ footer button{flex:none}
 @media(max-width:360px){
   .mast{gap:8px}
   .shield{width:44px}
-  nav button{font-size:13px}
+  nav{gap:4px}
+  nav button{font-size:12px}
+  #formLegend{gap:6px;font-size:11px}
   .congress{width:76px}
   .detail-bar{gap:8px}
   #close{padding-inline:12px}

@@ -2,6 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const dialog = $('detail');
+  const compactTable = matchMedia('(max-width:620px)');
   const labels = {player:'jogador',team:'equipe',game:'jogo'};
   const metrics = {kills:'Abates',deaths:'Mortes',assists:'Assistências',damage:'Dano',hs:'Headshots'};
   const fmt = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
@@ -46,8 +47,24 @@
     </button>`;
   }
 
+  function recentGames(id) {
+    const matches = groupGames(id);
+    const latest = matches.findLast(g => g.score);
+    const dots = matches.map(g => {
+      const [a,b] = g.score || [];
+      const margin = g.a===id ? a-b : b-a;
+      const [result,label,symbol] = !g.score ? ['pending','a disputar','']
+        : margin>0 ? ['win','vitória','✓'] : margin<0 ? ['loss','derrota','×'] : ['draw','empate','−'];
+      const description = g.round+'ª rodada, '+label+(g===latest?', último jogo disputado':'');
+      return `<span class="form-dot${g===latest?' latest':''}" data-result="${result}" data-round-number="${g.round}"
+        role="img" aria-label="${description}" title="${description}">${symbol}</span>`;
+    });
+    return '<span class="form-strip">'+dots.join('')+'</span>';
+  }
+
   function standings() {
     const rows = data.standings;
+    const compact = compactTable.matches;
     const games = data.games.filter(g => g.score).length;
     const note = !games ? 'Posições ainda indefinidas. Ao fim da 5ª rodada, o 5º e o 6º são eliminados.'
       : rows[3].rank===rows[4].rank ? 'Empate no corte. As equipes empatadas ainda disputam a classificação.'
@@ -55,19 +72,27 @@
       : 'Corte provisório. O 5º e o 6º colocados ao fim da 5ª rodada serão eliminados.';
     return `<section>
       <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
-      <table aria-label="Classificação das equipes" aria-describedby="cut">
+      <table aria-label="Classificação das equipes" aria-describedby="formLegend cut">
         <thead><tr><th>Pos.</th><th>Equipe</th><th>Pts</th><th>J</th>
           <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
-          <th><abbr title="Saldo de rounds">SR</abbr></th></tr></thead>
+          <th><abbr title="Saldo de rounds">SR</abbr></th>${compact?'':'<th class="form-column">Últimos jogos</th>'}</tr></thead>
         <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
           <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
+            ${compact ? recentGames(r.id) : ''}
             ${!games ? '<span class="lineup">'+team(r.id).players.map(nick).join(' · ')+'</span>' : ''}
             ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
           </button></th>
           <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
           <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
-          <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td></tr>`).join('')}</tbody>
+          <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td>
+          ${compact ? '' : '<td class="form-column">'+recentGames(r.id)+'</td>'}</tr>`).join('')}</tbody>
       </table>
+      <div id="formLegend">
+        <span>1ª → 5ª rodada</span>
+        <span><b data-result="win" aria-hidden="true">✓</b> Vitória</span>
+        <span><b data-result="draw" aria-hidden="true">−</b> Empate</span>
+        <span><b data-result="loss" aria-hidden="true">×</b> Derrota</span>
+      </div>
       <p class="cut-note" id="cut"><strong>Zona de rebaixamento</strong> ${note}</p>
       <details class="rules">
         <summary>Como funciona a pontuação?</summary>
@@ -99,6 +124,19 @@
       </div>
       ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
       ${list.map(g => fixture(g,false,Boolean(map))).join('')}
+    </section>`;
+  }
+
+  function gameHistory() {
+    const finished = data.games.filter(g => g.score);
+    const rounds = [5,4,3,2,1].map(n => {
+      const games = finished.filter(g => g.round===n);
+      return games.length ? `<section><h3>${n}ª rodada</h3>${games.map(g => fixture(g)).join('')}</section>` : '';
+    });
+    return `<section class="game-list game-history">
+      <div class="section-head"><h2>Histórico</h2><span>${finished.length===1 ? '1 jogo encerrado' : finished.length+' jogos encerrados'}</span></div>
+      ${finished.length ? '<p class="note">Selecione um placar para ver a súmula.</p>'+rounds.join('')
+        : '<p class="empty">Nenhum jogo encerrado. Os placares e as súmulas aparecerão aqui ao fim das partidas.</p>'}
     </section>`;
   }
 
@@ -179,11 +217,12 @@
   function boxscore(g,id) {
     return `<h3>${name(id)}</h3>
       <table class="boxscore" aria-label="Súmula de ${text(team(id).name)}">
-        <thead><tr><th>Jogador</th><th>K</th><th>D</th><th>A</th><th>Dano</th><th>HS</th></tr></thead>
+        <thead><tr><th>Jogador</th><th aria-label="Abates">K</th><th aria-label="Mortes">D</th>
+          <th aria-label="Assistências">A</th><th>Dano</th><th aria-label="Headshots">HS</th></tr></thead>
         <tbody>${team(id).players.map(p => {
           const s = g.stats.find(stat => stat.id===p.id);
           return `<tr><th scope="row"><button data-player="${text(p.id)}">${nick(p)}</button></th>
-            ${Object.keys(metrics).map(k => `<td>${metric(s?.[k])}</td>`).join('')}</tr>`;
+            ${Object.keys(metrics).map(k => `<td data-stat="${k}">${metric(s?.[k])}</td>`).join('')}</tr>`;
         }).join('')}</tbody></table>`;
   }
 
@@ -193,7 +232,8 @@
         ${mixMaps.art(g.map)}</div>
       <div class="score-summary"><button data-team="${g.a}">${name(g.a)}</button>${pair(g)}
         <button data-team="${g.b}">${name(g.b)}</button></div>
-      ${g.score && g.stats.length ? boxscore(g,g.a)+boxscore(g,g.b)+'<p class="note">K, D e A indicam abates, mortes e assistências. HS conta abates na cabeça.</p>'
+      ${g.score ? '<p class="note stat-key"><span><strong>K</strong> · Abates</span><span>D · Mortes</span><span>A · Assistências</span><span>HS · Headshots</span></p>'
+        +boxscore(g,g.a)+boxscore(g,g.b)+'<p class="note">O traço indica um dado ainda não informado.</p>'
         : '<p class="empty">A súmula ainda não foi publicada.</p>'}`;
   }
 
@@ -214,7 +254,7 @@
     const query = normalize($('search').value);
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
     root.innerHTML = query ? results(query) : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games()+'</div>'
-      : view==='games' ? games() : players();
+      : view==='games' ? games() : view==='history' ? gameHistory() : players();
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
     if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
   }
@@ -321,6 +361,7 @@
     }
   });
   $('search').oninput = render;
+  compactTable.addEventListener('change',render);
   $('search').onkeydown = event => {
     if (event.key==='Enter') $('content').querySelector('[data-team],[data-player]')?.click();
   };
