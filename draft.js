@@ -49,17 +49,17 @@
   function standings() {
     const rows = data.standings;
     const games = data.games.filter(g => g.score).length;
-    const note = !games ? 'Os quatro primeiros avançam após a 5ª rodada.'
-      : rows[3].rank===rows[4].rank ? 'Empate na linha de corte. As últimas vagas seguem em aberto.'
-      : games===data.games.length ? 'Fase encerrada. O 5º e o 6º estão eliminados.'
-      : 'Corte provisório. Os quatro primeiros avançam.';
+    const note = !games ? 'Posições ainda indefinidas. Ao fim da 5ª rodada, o 5º e o 6º são eliminados.'
+      : rows[3].rank===rows[4].rank ? 'Empate no corte. As equipes empatadas ainda disputam a classificação.'
+      : games===data.games.length ? 'Fase encerrada. O 5º e o 6º colocados estão eliminados.'
+      : 'Corte provisório. O 5º e o 6º colocados ao fim da 5ª rodada serão eliminados.';
     return `<section>
       <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
       <table aria-label="Classificação das equipes" aria-describedby="cut">
         <thead><tr><th>Pos.</th><th>Equipe</th><th>Pts</th><th>J</th>
           <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
           <th><abbr title="Saldo de rounds">SR</abbr></th></tr></thead>
-        <tbody>${rows.map((r,i) => `<tr class="${r.rank>4?'below':''} ${i===4 && r.rank>4?'cutoff':''}">
+        <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
           <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
             ${!games ? '<span class="lineup">'+team(r.id).players.map(nick).join(' · ')+'</span>' : ''}
             ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
@@ -68,7 +68,7 @@
           <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
           <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td></tr>`).join('')}</tbody>
       </table>
-      <p class="cut-note" id="cut">${note}</p>
+      <p class="cut-note" id="cut"><strong>Zona de rebaixamento</strong> ${note}</p>
       <details class="rules">
         <summary>Como funciona a pontuação?</summary>
         <p>Todos se enfrentam uma vez. Só jogos encerrados contam. Vitória vale 3 pontos, empate vale 1 e derrota vale 0.</p>

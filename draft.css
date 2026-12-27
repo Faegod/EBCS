@@ -50,9 +50,16 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .points{font-weight:600;font-size:16px}
 .positive{color:var(--active)}
 .negative{color:#ffaea3}
-.below{background:#ef71600e;box-shadow:inset 2px 0 #ffaea3}
-.cutoff{border-top:2px solid #ffaea3}
-.cut-note{margin-top:12px;color:var(--ink);font-weight:500}
+.overview{--zone:#ff414d}
+.overview tr>:first-child{padding-left:12px}
+.below{background:#ff414d14}
+.below:hover{background:#ff414d20}
+.below>td:first-child{position:relative}
+.below>td:first-child::before{content:"";position:absolute;inset:-1px auto -1px 0;width:4px;background:var(--zone)}
+.cutoff>*{border-top:1px solid #ff414d66}
+.cut-note{margin-top:16px;font-size:13px}
+.cut-note strong{display:flex;align-items:center;gap:8px;color:var(--ink);margin-bottom:4px}
+.cut-note strong::before{content:"";width:4px;height:16px;background:var(--zone)}
 .rules{margin-top:4px;font-size:13px}
 .rules summary{min-height:44px;padding-block:12px;color:var(--muted);cursor:pointer}
 .rules summary:hover{color:var(--ink)}
