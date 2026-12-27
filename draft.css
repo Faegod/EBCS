@@ -20,6 +20,28 @@ nav{gap:28px;margin:0}
 nav button{min-height:68px;font-weight:550;color:var(--muted);border-block:2px solid transparent}
 nav button:hover{color:var(--ink)}
 nav [aria-pressed=true]{color:var(--gold);border-bottom-color:currentColor}
+nav [data-view=live]{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#ff414d;flex:none}
+@media(prefers-reduced-motion:no-preference){
+  .live-dot{animation:live-pulse 1.8s ease-in-out infinite}
+  @keyframes live-pulse{50%{opacity:.45;transform:scale(.8)}}
+}
+#liveView h3{font-size:23px}
+.live-match{padding:16px 20px;border:1px solid var(--edge);border-radius:8px;background:var(--surface);margin-top:16px}
+.live-match-head{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--edge);padding-bottom:12px}
+.live-match-head strong{margin-left:auto;color:#ff9097;font-size:13px}
+.live-match-head .map-art{width:88px;height:56px;border-radius:4px}
+.live-match .score-pair{font-size:44px;min-width:108px}
+.live-match .score-summary button,.scheduled button{font:600 24px/1.2 Barlow,sans-serif}
+.live-match p,.scheduled small{font-size:13px;color:var(--muted)}
+.live-match>p{text-align:center}
+.live-match+.live-upcoming{margin-top:28px}
+.live-upcoming>h3{margin-top:20px}
+.scheduled{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:center;text-align:center;padding:12px 0;border-bottom:1px solid var(--edge)}
+.scheduled span{color:var(--muted)}
+.scheduled small{grid-column:1/-1}
+.scheduled button:hover,.live-match button:hover{color:var(--gold)}
+#detailBody .live-match{background:var(--paper)}
 .search{max-width:300px}
 .search input{background:var(--surface);border-color:var(--edge);padding-right:8px}
 #connection:empty,.notice:has(#connection:empty),#shared:empty,#detailShared:empty{display:none}
@@ -181,8 +203,14 @@ footer button{flex:none}
   .congress{width:156px}
   .mast{min-height:124px;gap:16px}
   .search{max-width:260px}
-  nav{gap:20px}
+  nav{gap:16px}
   #content{padding-block:20px}
+}
+@media(max-width:760px){
+  .navigation{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);border:0}
+  nav{justify-content:space-between;gap:6px;border-bottom:1px solid var(--edge)}
+  nav button{min-height:48px;font-size:clamp(12px,3.4vw,14px);white-space:nowrap}
+  .search{max-width:none}
 }
 @media(max-width:680px){
   .mast{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;padding:16px 0 12px}
@@ -192,10 +220,6 @@ footer button{flex:none}
   .event{grid-row:2;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:0;font-size:13px}
   .event time{font:500 13px/1.5 Inter,sans-serif}
   .congress{width:clamp(88px,26vw,132px);margin-right:-8px}
-  .navigation{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);border:0}
-  nav{justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge)}
-  nav button{min-height:48px;font-size:14px}
-  .search{max-width:none}
   .section-head h2{font-size:26px}
   .section-head{margin-bottom:8px}
   th,td{padding-inline:6px}
@@ -204,6 +228,13 @@ footer button{flex:none}
   .detail-bar{gap:12px}
 }
 @media(max-width:500px){
+  .live-match{padding:12px}
+  .live-match-head{gap:8px;flex-wrap:wrap}
+  .live-match-head .map-art{width:52px;height:44px}
+  .live-match .score-pair{min-width:76px;font-size:32px}
+  .live-match .score-summary{gap:8px}
+  #liveView h3,.live-match .score-summary button,.scheduled button{font-size:20px}
+  .live-match>p{font-size:12px}
   .player-game{gap:8px;padding-inline:0 4px}
   .player-game small{font-size:12px}
   .extra{display:none}
@@ -220,11 +251,15 @@ footer button{flex:none}
   .score-pair{min-width:64px;gap:4px;font-size:23px}
   .profile-head .map-art{width:80px}
 }
+@media(max-width:420px){
+  nav button{font:600 clamp(15px,4.6vw,19px)/1.15 Barlow,sans-serif}
+}
 @media(max-width:360px){
   .mast{gap:8px}
   .shield{width:44px}
-  nav{gap:4px}
-  nav button{font-size:12px}
+  nav{gap:3px}
+  nav [data-view=live]{gap:4px}
+  .live-dot{width:6px;height:6px}
   #formLegend{gap:6px;font-size:11px}
   .congress{width:76px}
   .detail-bar{gap:8px}

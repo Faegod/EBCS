@@ -20,13 +20,88 @@
   const nextRound = games => Math.min(...games.filter(g => !g.score).map(g => g.round),5);
   const nick = p => `<bdi>${text(p.nick)}</bdi>`;
   const pair = g => `<span class="score-pair">${g.score?.[0] ?? '—'}<span>×</span>${g.score?.[1] ?? '—'}</span>`;
-  let data, view = 'standings', selectedRound, current, stack = [], opener;
+  let data, view = 'live', selectedRound, current, stack = [], opener;
   const pages = location.hostname.endsWith('.github.io');
   const feed = 'https://raw.githubusercontent.com/Faegod/EBCS/draft-dados/draft.json';
   let timer, fetching = false, signature;
   const followKey = 'ebcs.draft.2026-12-27.player';
   let followed = null;
   try { followed = localStorage.getItem(followKey); } catch {}
+
+  const liveStatus = {live:'Ao vivo',halftime:'Intervalo',overtime:'Prorrogação',paused:'Pausa'};
+  const signalTime = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',timeStyle:'medium'});
+  let signals, expiration, liveUnavailable=false;
+
+  function setLiveFeed(value) {
+    const now = Date.now();
+    const matches = Array.isArray(value?.matches) ? value.matches.filter(m =>
+      m && Object.hasOwn(liveStatus,m.status) && Number.isInteger(m.gameId) &&
+      Array.isArray(m.score) && m.score.length===2 && m.score.every(n => Number.isInteger(n) && n>=0) &&
+      Number.isFinite(m.updatedAt) && Number.isFinite(m.expiresAt) && m.expiresAt>now && m.updatedAt<m.expiresAt
+    ) : [];
+    const next = matches.length ? {version:value.version,matches} : null;
+    if (JSON.stringify(next)===JSON.stringify(signals)) return;
+    signals = next;
+    clearTimeout(expiration);
+    if (matches.length) {
+      const until = Math.min(...matches.map(m => m.expiresAt));
+      expiration = setTimeout(() => setLiveFeed(signals),until-now+1);
+    }
+    if (!data) return;
+    if (!$('search').value && ['live','games','standings'].includes(view)) render();
+    if (current) drawDetail(true);
+  }
+
+  function signalFor(g) {
+    if (!signals || signals.version!==data.version || g.score) return null;
+    return signals.matches.find(m => m.gameId===g.id && m.expiresAt>Date.now());
+  }
+
+  function liveMatch(g,m) {
+    const map = m.map || g.map;
+    const round = Number.isInteger(m.round) && m.round>0 ? 'Round '+m.round : '';
+    return `<article class="live-match" data-live-game="${g.id}">
+      <div class="live-match-head">${mixMaps.art(map)}
+        <div><h3>${g.round}ª rodada${map ? ' · '+text(map) : ''}</h3>
+          <p>${text([g.arena,round].filter(Boolean).join(' · '))}</p></div>
+        <strong>${liveStatus[m.status]}</strong>
+      </div>
+      <div class="score-summary">
+        <button data-team="${g.a}">${name(g.a)}</button>
+        ${pair(m)}
+        <button data-team="${g.b}">${name(g.b)}</button>
+      </div>
+      <p>Último sinal às ${signalTime.format(m.updatedAt)} · Brasília</p>
+    </article>`;
+  }
+
+  function liveView() {
+    const pending = data.games.filter(g => !g.score);
+    const active = new Map();
+    for (const g of pending) {
+      const signal = signalFor(g);
+      if (signal) active.set(g,signal);
+    }
+    const heading = !pending.length ? 'Fase de pontos encerrada' : !active.size && liveUnavailable ? 'Sinal ao vivo indisponível'
+      : !active.size ? 'Nenhuma partida ao vivo'
+      : active.size===1 ? '1 partida ao vivo' : active.size+' partidas ao vivo';
+    const round = nextRound(pending);
+    const agenda = pending.filter(g => g.round===round && !active.has(g));
+    const map = agenda[0]?.map && agenda.every(g => g.map===agenda[0].map) ? agenda[0].map : '';
+    return `<section id="liveView" class="game-list">
+      <div class="section-head"><h2 id="liveState">${heading}</h2><span>${data.games.length-pending.length} de ${data.games.length} jogos encerrados</span></div>
+      ${Array.from(active,([g,m]) => liveMatch(g,m)).join('')}
+      ${agenda.length ? `<section class="live-upcoming">
+          <h3>Confrontos da ${round}ª rodada</h3>
+        ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
+        ${agenda.map(g => `<div class="scheduled">
+          <button data-team="${g.a}">${name(g.a)}</button><span>×</span><button data-team="${g.b}">${name(g.b)}</button>
+          ${!map && g.map || g.arena ? `<small>${text([!map && g.map,g.arena].filter(Boolean).join(' · '))}</small>` : ''}
+        </div>`).join('')}
+      </section>` : ''}
+      ${!pending.length ? '<h3>Resultados da 5ª rodada</h3>'+data.games.filter(g => g.round===5).map(g => fixture(g)).join('') : ''}
+    </section>`;
+  }
 
   function follow(id) {
     followed = id;
@@ -39,11 +114,14 @@
   function shortcut() {
     const p = data.players.find(player => player.id===followed);
     if (!p) return '';
-    const next = groupGames(p.team).find(g => !g.score);
+    const matches = groupGames(p.team);
+    const next = matches.find(signalFor) || matches.find(g => !g.score);
+    const live = next && signalFor(next);
+    const map = live?.map || next?.map;
     const opponent = next && name(next.a===p.team ? next.b : next.a);
     return `<button id="followed" data-player="${text(p.id)}">
       <span><strong>${nick(p)}</strong> · ${name(p.team)}</span>
-      <span>${next ? 'Próximo jogo contra '+opponent+(next.map ? ' · '+text(next.map) : '') : 'Fase de pontos encerrada'}</span>
+      <span>${next ? (live ? 'Ao vivo contra ' : 'Próximo jogo contra ')+opponent+(map ? ' · '+text(map) : '') : 'Fase de pontos encerrada'}</span>
     </button>`;
   }
 
@@ -115,13 +193,15 @@
   }
 
   function fixture(g, showRound=false, hideMap=false) {
+    const live = signalFor(g);
+    const map = live?.map || g.map;
     const winner = !g.score || g.score[0]===g.score[1] ? null : g.score[0]>g.score[1] ? g.a : g.b;
-    const details = [showRound && g.round+'ª rodada',!hideMap && g.map,g.arena,g.score?'Encerrado':'A disputar'];
+    const details = [showRound && g.round+'ª rodada',(!hideMap || map!==g.map) && map,g.arena,live?liveStatus[live.status]:g.score?'Encerrado':'A disputar'];
     return `<button class="match-line" data-game="${g.id}">
       <bdi class="left ${g.a===winner?'winner':''}">${text(team(g.a).name)}</bdi>
-      ${pair(g)}
+      ${pair(live || g)}
       <bdi class="right ${g.b===winner?'winner':''}">${text(team(g.b).name)}</bdi>
-      <small>${hideMap?'':mixMaps.art(g.map)}${text(details.filter(Boolean).join(' · '))}</small>
+      <small>${hideMap?'':mixMaps.art(map)}${text(details.filter(Boolean).join(' · '))}</small>
     </button>`;
   }
 
@@ -189,7 +269,10 @@
   }
 
   function nextGame(id) {
-    const upcoming = groupGames(id).find(g => !g.score);
+    const matches = groupGames(id);
+    const live = matches.find(signalFor);
+    if (live) return '<h3>Em andamento</h3>'+fixture(live,true);
+    const upcoming = matches.find(g => !g.score);
     return upcoming ? '<h3>Próximo jogo</h3>'+fixture(upcoming,true) : '<p>Fase de pontos encerrada para a equipe.</p>';
   }
 
@@ -264,6 +347,8 @@
   }
 
   function gameDetail(g) {
+    const live = signalFor(g);
+    if (live) return '<h2 id="detailTitle">Placar ao vivo</h2>'+liveMatch(g,live);
     return `<div class="profile-head"><div><h2 id="detailTitle">${g.round}ª rodada${g.map ? ' · '+text(g.map) : ''}</h2>
         <p>${text([g.arena,g.score?'Encerrado':'A disputar'].filter(Boolean).join(' · '))}</p></div>
         ${mixMaps.art(g.map)}</div>
@@ -291,7 +376,7 @@
     const rulesOpen = root.querySelector('.rules')?.open;
     const query = normalize($('search').value);
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
-    root.innerHTML = query ? results(query) : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games()+'</div>'
+    root.innerHTML = query ? results(query) : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games()+'</div>'
       : view==='games' ? games() : view==='history' ? gameHistory() : players();
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
     if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
@@ -412,13 +497,30 @@
   $('share').onclick = $('shareDetail').onclick = share;
   window.addEventListener('hashchange',readLink);
 
+  const get = url => fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+  async function readLive() {
+    const previous=liveUnavailable;
+    let result;
+    try {
+      const response=await get(pages ? new URL('draft-live.json?v='+Math.floor(Date.now()/10000),feed) : '/api/original/draft/live');
+      if (!response.ok && (pages || response.status!==404)) throw new Error();
+      result=response.ok ? await response.json() : {version:0,matches:[]};
+      if (!Array.isArray(result.matches) || !Number.isInteger(result.version)) throw new Error();
+      liveUnavailable=false;
+    } catch {
+      liveUnavailable=true;
+    }
+    if (!liveUnavailable) setLiveFeed(result);
+    if (previous!==liveUnavailable && data && view==='live' && !$('search').value) render();
+  }
+
   async function poll() {
     clearTimeout(timer);
     if (fetching || document.hidden) return;
     fetching = true;
     $('retry').disabled = true;
+    const liveRequest=readLive();
     try {
-      const get = url => fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
       let response, fallback = false;
       try {
         response = await get(pages ? feed+'?v='+Math.floor(Date.now()/10000) : '/api/original/draft');
@@ -452,6 +554,7 @@
         : 'Campeonato indisponível. Tentando reconectar…';
       $('retry').hidden = false;
     } finally {
+      await liveRequest;
       $('detailConnection').hidden = !$('connection').textContent;
       $('detailConnection').textContent = $('connection').textContent;
       fetching = false;
