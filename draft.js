@@ -51,13 +51,19 @@
     const matches = groupGames(id);
     const latest = matches.findLast(g => g.score);
     const dots = matches.map(g => {
-      const [a,b] = g.score || [];
+      if (!g.score) return `<span class="form-dot" data-result="pending" data-round-number="${g.round}"
+        role="img" aria-label="${g.round}ª rodada, a disputar" title="${g.round}ª rodada, a disputar"></span>`;
+      const [a,b] = g.score;
       const margin = g.a===id ? a-b : b-a;
-      const [result,label,symbol] = !g.score ? ['pending','a disputar','']
-        : margin>0 ? ['win','vitória','✓'] : margin<0 ? ['loss','derrota','×'] : ['draw','empate','−'];
+      const [result,label,symbol] = margin>0 ? ['win','vitória','✓'] : margin<0 ? ['loss','derrota','×'] : ['draw','empate','−'];
       const description = g.round+'ª rodada, '+label+(g===latest?', último jogo disputado':'');
-      return `<span class="form-dot${g===latest?' latest':''}" data-result="${result}" data-round-number="${g.round}"
-        role="img" aria-label="${description}" title="${description}">${symbol}</span>`;
+      const opponent = g.a===id ? g.b : g.a;
+      const score = g.a===id ? a+' a '+b : b+' a '+a;
+      const title = 'Ver súmula da '+description+' · '+team(id).name+' '+score+' contra '+team(opponent).name;
+      return `<button type="button" class="form-game" id="form-${id}-${g.id}" data-game="${g.id}"
+        aria-haspopup="dialog" aria-label="${text(title)}" title="${text(title)}">
+        <span class="form-dot${g===latest?' latest':''}" data-result="${result}" data-round-number="${g.round}"
+          aria-hidden="true">${symbol}</span></button>`;
     });
     return '<span class="form-strip">'+dots.join('')+'</span>';
   }
@@ -78,10 +84,9 @@
           <th><abbr title="Saldo de rounds">SR</abbr></th>${compact?'':'<th class="form-column">Últimos jogos</th>'}</tr></thead>
         <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
           <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
-            ${compact ? recentGames(r.id) : ''}
             ${!games ? '<span class="lineup">'+team(r.id).players.map(nick).join(' · ')+'</span>' : ''}
             ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
-          </button></th>
+          </button>${compact ? recentGames(r.id) : ''}</th>
           <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
           <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
           <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td>
@@ -241,6 +246,7 @@
     if (!node) return null;
     if (node.matches('summary')) return 'summary';
     if (node.id) return '#'+CSS.escape(node.id);
+    if (node.matches('.match-line')) return '.match-line[data-game="'+CSS.escape(node.dataset.game)+'"]';
     const key = Object.keys(node.dataset)[0];
     return key ? '[data-'+key+'="'+CSS.escape(node.dataset[key])+'"]' : null;
   }
