@@ -56,7 +56,7 @@ nav [data-view=live]{display:flex;align-items:center;gap:6px;white-space:nowrap}
 #follow{flex:none;max-width:55%;padding:8px 12px;min-height:44px}
 .section-head{margin-bottom:16px;flex-wrap:wrap;gap:4px 16px}
 .section-head h2{font-size:30px}
-.section-head span,.note,.muted,.record-line,footer,.profile-meta,.player-results small,.result-team span,.roster-link span,.match-line small,.ranking small{font-size:13px;color:var(--muted)}
+.section-head span,.note,.muted,footer,.profile-meta,.player-results small,.result-team span,.roster-link span,.match-line small,.ranking small{font-size:13px;color:var(--muted)}
 .note,.empty{margin:12px 0 0}
 .empty{padding:20px 0;border-block:1px solid var(--edge)}
 table{width:100%;border-collapse:collapse}
@@ -72,6 +72,11 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .points{font-weight:600;font-size:16px}
 .positive{color:var(--active)}
 .negative{color:#ffaea3}
+#standingsScroll{overflow-x:auto;overscroll-behavior-x:contain}
+#standingsScroll table{border-collapse:separate;border-spacing:0}
+#standingsScroll .negative{color:#ff737c}
+#standingsScroll :is(.positive,.negative){font-weight:600}
+#roundLegend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12px;color:var(--muted)}
 .overview{--zone:#ff414d}
 .overview tr>:first-child{padding-left:12px}
 .overview tbody td{white-space:nowrap}
@@ -87,7 +92,6 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .rules summary{min-height:44px;padding-block:12px;color:var(--muted);cursor:pointer}
 .rules summary:hover{color:var(--ink)}
 .rules p{margin-bottom:8px}
-.record-line{display:none}
 .overview th:has(.lineup) [data-team]{min-height:36px;padding-block:6px}
 .lineup{display:flex;flex-wrap:wrap;gap:0 8px;padding:0 4px 6px 8px}
 .lineup [data-player]{display:inline-flex;width:auto;max-width:100%;min-width:24px;min-height:26px;padding:0;font-weight:400;font-size:12px;color:var(--muted)}
@@ -113,14 +117,11 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .game-history h3{margin-top:24px;border-bottom:1px solid var(--edge);padding-bottom:12px}
 .stat-key{display:flex;flex-wrap:wrap;gap:4px 12px}
 .boxscore td[data-stat=kills],.boxscore thead th:nth-child(2){font-weight:600;color:var(--ink);background:#ffffff06}
-@media(min-width:901px) and (max-width:1100px){
+@media(min-width:901px) and (max-width:1150px),(min-width:621px) and (max-width:740px){
   .overview thead th:not(:nth-child(2)){min-width:32px}
   .overview th,.overview td{padding-inline:4px}
 }
 @media(max-width:620px),(min-width:901px) and (max-width:1150px){
-  .overview tbody [data-team]{display:grid;gap:2px}
-  .overview .extra{display:none}
-  .overview .record-line{display:block;font-size:12px;font-weight:400}
   .form-strip{--dot:16px}
   .form-dot{width:var(--dot);height:var(--dot);font-size:12px}
   #formLegend{justify-content:space-between;gap:8px}
@@ -128,8 +129,18 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 @media(max-width:620px){
   .form-strip{--slot:28px;margin:0 0 4px 2px}
   .overview tbody [data-team]{min-height:44px;padding-bottom:4px}
+  #standingsScroll thead th:not(:nth-child(2)){min-width:40px}
+  #standingsScroll tr>:nth-child(2){
+    position:sticky;left:0;z-index:1;min-width:clamp(168px,50vw,216px);
+    background:#0e1013;border-right:1px solid var(--edge)
+  }
+  #standingsScroll thead th:nth-child(2){background:#131518}
+  #standingsScroll .below th{background:#211418}
+  #standingsScroll::before{
+    content:"Deslize para ver mais colunas →";display:block;position:sticky;left:0;
+    margin-bottom:8px;color:var(--muted);font-size:12px
+  }
 }
-@media(max-width:500px){.overview thead th:not(:nth-child(2)){min-width:32px}}
 #detailConnection:not([hidden]){color:#ffb0a5;margin:8px 0}
 .round-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border:1px solid var(--edge);border-radius:8px;padding:4px}
 .round-picker button{border-radius:4px;min-height:44px;color:var(--muted);font-weight:550}
@@ -283,8 +294,6 @@ footer button{flex:none}
   .live-match>p{font-size:12px}
   .player-game{gap:8px;padding-inline:0 4px}
   .player-game small{font-size:12px}
-  .extra{display:none}
-  .record-line{display:block;font-size:12px;font-weight:400}
   tbody th button{display:grid;gap:0;min-height:48px}
   .boxscore th,.boxscore td{padding-inline:4px}
   .boxscore tbody th{width:auto}

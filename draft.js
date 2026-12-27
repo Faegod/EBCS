@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const dialog = $('detail');
-  const compactTable = matchMedia('(max-width:620px)');
+  const compactTable = matchMedia('(max-width:620px), (min-width:901px) and (max-width:1080px)');
   const labels = {player:'jogador',team:'equipe',game:'jogo'};
   const metrics = {kills:'Abates',deaths:'Mortes',assists:'Assistências',damage:'Dano',hs:'Headshots'};
   const columns = [
@@ -269,19 +269,27 @@
       : 'Corte provisório. O 5º e o 6º colocados ao fim da 5ª rodada serão eliminados.';
     return `<section>
         <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
-      <table aria-label="Classificação das equipes" aria-describedby="formLegend cut">
+      <div id="standingsScroll" role="region" tabindex="0" aria-label="Tabela de classificação" aria-describedby="roundLegend">
+      <table aria-label="Classificação das equipes" aria-describedby="roundLegend formLegend cut">
         <thead><tr><th>Pos.</th><th>Equipe</th><th>Pts</th><th>J</th>
-          <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
+          <th>V</th><th>E</th><th>D</th>
+          <th><abbr title="Rounds pró">RP</abbr></th><th><abbr title="Rounds contra">RC</abbr></th>
           <th><abbr title="Saldo de rounds">SR</abbr></th>${compact?'':'<th class="form-column">Últimos jogos</th>'}</tr></thead>
-        <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
-          <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${identity(r.id)}
-            ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
-          </button>${lineup(r.id)}${compact ? recentGames(r.id) : ''}</th>
-          <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
-          <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
+        <tbody>${rows.map((r,i) => {
+          // O painel já aberto e cópias antigas podem enviar apenas o saldo.
+          const rp = r.roundsFor ?? groupGames(r.id).reduce((sum,g) => sum + (g.score?.[g.a===r.id ? 0 : 1] ?? 0),0);
+          const rc = r.roundsAgainst ?? rp - r.diff;
+          return `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
+          <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${identity(r.id)}</button>
+            ${lineup(r.id)}${compact ? recentGames(r.id) : ''}</th>
+          <td class="points">${r.points}</td><td>${r.played}</td><td>${r.wins}</td>
+          <td>${r.draws}</td><td>${r.losses}</td><td>${rp}</td><td>${rc}</td>
           <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td>
-          ${compact ? '' : '<td class="form-column">'+recentGames(r.id)+'</td>'}</tr>`).join('')}</tbody>
+          ${compact ? '' : '<td class="form-column">'+recentGames(r.id)+'</td>'}</tr>`;
+        }).join('')}</tbody>
       </table>
+      </div>
+      <p id="roundLegend"><span>RP · Rounds pró</span><span>RC · Rounds contra</span><span>SR · Saldo de rounds</span></p>
       <div id="formLegend">
         <span>1ª → 5ª rodada</span>
         <span><b data-result="win" aria-hidden="true">✓</b> Vitória</span>
@@ -643,6 +651,7 @@
     const root = $('content');
     const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     const rulesOpen = root.querySelector('.rules')?.open;
+    const roundsLeft = $('standingsScroll')?.scrollLeft;
     const query = normalize($('search').value);
     updateSignal();
     $('seriesFormat').textContent = 'Semifinais em MD'+(data.playoffs?.semis ?? 1)+' e final em MD'+(data.playoffs?.final ?? 3)+'.';
@@ -652,6 +661,7 @@
       : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
       : view==='playoffs' ? playoffsView() : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
     if (view==='mvp' && !query) mvp.celebrate(root);
+    if (roundsLeft && $('standingsScroll')) $('standingsScroll').scrollLeft = roundsLeft;
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
     if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
   }
