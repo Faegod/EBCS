@@ -5,23 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0f11">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>Draft EBCS · Glacon Brasília</title>
-  <meta name="description" content="Acompanhe a fase de pontos e o mata-mata do Draft EBCS na Glacon. Confira os jogos, a classificação e os abates de cada jogador.">
-  <meta property="og:title" content="Draft EBCS · Glacon Brasília">
-  <meta property="og:description" content="Classificação, mapas, confrontos e ranking de abates dos 30 jogadores.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://avatars.steamstatic.com; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>BootCamp Natalino · EBCS · Glacon Brasília</title>
+  <meta name="description" content="Acompanhe a fase de pontos e o mata-mata do BootCamp Natalino da EBCS na Glacon. Confira os jogos, a classificação e os abates de cada jogador.">
+  <meta property="og:title" content="BootCamp Natalino · EBCS · Glacon Brasília">
+  <meta property="og:description" content="Classificação, mapas, confrontos e estatísticas dos 30 jogadores.">
   <meta property="og:image" content="https://faegod.github.io/EBCS/assets/ct-brasilia.webp">
   <link rel="icon" href="assets/ebcs-160.webp">
   <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="central.css">
   <link rel="preload" href="assets/ct-brasilia.webp" as="image">
-  <link rel="stylesheet" href="draft.css?v=playoffs">
-  <link rel="stylesheet" href="arena.css">
+  <link rel="stylesheet" href="draft.css?v=steam">
+  <link rel="stylesheet" href="arena.css?v=natal">
   <link rel="stylesheet" href="partidas.css">
-  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="motion.css?v=natal">
+  <link rel="stylesheet" href="draft-mvp.css">
   <script src="central-maps.js" defer></script>
-  <script src="draft.js?v=playoffs" defer></script>
+  <script src="central-dados.js" defer></script>
+  <script src="ranking-data.js" defer></script>
+  <script src="mvp-engine.js" defer></script>
+  <script src="draft-mvp.js?v=natal" defer></script>
+  <script src="draft.js?v=natal" defer></script>
   <script src="arena.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="atmosfera.js" defer></script>
@@ -35,14 +40,14 @@
         <span>Elite Brasiliense de<br>Counter-Strike</span>
       </div>
       <div class="actions">
-        <button id="about">Sobre o Draft</button>
-        <button id="share" aria-label="Copiar link do Draft" title="Copiar link do Draft">
+        <button id="about">Sobre o evento</button>
+        <button id="share" aria-label="Copiar link do BootCamp Natalino" title="Copiar link do BootCamp Natalino">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
           <span>Compartilhar</span>
         </button>
         <div class="share-feedback">
           <p id="shared" role="status"></p>
-          <input id="shareURL" readonly hidden aria-label="Link do Draft">
+          <input id="shareURL" readonly hidden aria-label="Link do BootCamp Natalino">
         </div>
       </div>
     </div>
@@ -54,7 +59,18 @@
     </div>
     <div class="wrap">
       <div class="hero-kicker"><svg viewBox="0 0 32 18" aria-hidden="true"><path d="M0 18 8 0h6L6 18zm9 0 8-18h6l-8 18zm9 0 8-18h6l-8 18z"/></svg>Counter-Strike 2</div>
-      <h1 id="event-title"><span>Draft</span> <span>EBCS</span></h1>
+      <h1 id="event-title" aria-label="BootCamp Natalino">
+        <span>BootCamp</span> <span>Natalino</span>
+        <svg class="ornament" viewBox="0 -14 60 120" aria-hidden="true">
+          <path d="M30-14V24m-5 0h10v7H25z" stroke="#ffdc95" stroke-width="2"/>
+          <path fill="#f5be5f" d="M30 28 57 55 30 102 3 55Z"/>
+          <path fill="#fff1bc" d="M3 55 30 28 20 55Z"/>
+          <path fill="#a65416" d="M30 28 57 55 40 55ZM3 55h17l10 47Z"/>
+          <path fill="#ffe8a4" d="M57 55H40l-10 47Z"/>
+          <path fill="#723617" d="M20 55 30 28l10 27-10 47Z"/>
+          <path fill="#fff8da" d="m30 35 4 16 17 4-17 4-4 24-4-24-17-4 17-4Z"/>
+        </svg>
+      </h1>
       <div class="hero-meta">
         <time datetime="2026-12-27"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h1M7 17h2"/></svg>27 de dezembro <span>de 2026</span></time>
         <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Glacon, Brasília</span>
@@ -63,7 +79,7 @@
     </div>
   </section>
   <main>
-    <noscript>Ative o JavaScript para acompanhar o Draft.</noscript>
+    <noscript>Ative o JavaScript para acompanhar o BootCamp Natalino.</noscript>
     <div class="navigation">
       <div class="wrap">
       <nav aria-label="Campeonato">
@@ -73,6 +89,7 @@
         <button data-view="games" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h4l12 12-4 4L3 7V3Zm11 17 6-6m-3 3 4 4M14 8l5-5h2v4l-4 4M4 14l6 6m-3-3-4 4m2-6 3-3"/></svg>Jogos</button>
         <button data-view="history" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2"/></svg>Histórico</button>
         <button data-view="players" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg>Jogadores</button>
+        <button data-view="mvp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>MVP</button>
       </nav>
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -94,8 +111,8 @@
     </div>
   </main>
   <dialog id="format" aria-labelledby="formatTitle">
-    <div class="format-head"><h2 id="formatTitle">Sobre o Draft</h2><button class="btn" autofocus>Fechar</button></div>
-    <p>Em 27 de dezembro de 2026, a Glacon reúne 30 jogadores em Brasília para o Draft EBCS de Counter-Strike 2.</p>
+    <div class="format-head"><h2 id="formatTitle">Sobre o evento</h2><button class="btn" autofocus>Fechar</button></div>
+    <p>Em 27 de dezembro de 2026, a Glacon reúne 30 jogadores em Brasília para o BootCamp Natalino de Counter-Strike 2 da EBCS.</p>
     <h3>Fase de pontos</h3>
     <p>São seis equipes de cinco jogadores. Todas se enfrentam uma vez em cinco rodadas, num total de 15 jogos. As quatro primeiras avançam.</p>
     <dl><div><dt>Vitória</dt><dd>3 pontos</dd></div><div><dt>Empate</dt><dd>1 ponto</dd></div><div><dt>Derrota</dt><dd>0 pontos</dd></div></dl>

@@ -5,8 +5,14 @@
     transform-origin: 74% 36%;
     animation: arena-camera 940ms var(--arena-ease) backwards;
   }
-  .hero h1 > span { animation: arena-title 620ms var(--arena-ease) 60ms backwards }
-  .hero h1 > span + span { animation-delay: 145ms }
+  .hero h1 > span {
+    animation: arena-title 620ms var(--arena-ease) 60ms backwards,
+      arena-reflection 1100ms ease-in-out 440ms backwards;
+  }
+  .hero h1 > span + span { animation-delay: 145ms, 520ms }
+  .hero h1::before, .hero h1::after { animation: arena-glint 720ms ease-out 790ms backwards }
+  .hero h1::after { animation-delay: 995ms }
+  .hero .ornament { animation: arena-enter 520ms var(--arena-ease) 380ms backwards }
   .hero-kicker, .hero-meta, .hero-facts {
     animation: arena-enter 440ms var(--arena-ease) backwards;
   }
@@ -41,8 +47,15 @@
     from { scale: 1.065; opacity: .45 }
   }
   @keyframes arena-title {
-    from { clip-path: inset(0 -5% 100% -5%); translate: 0 .35em }
-    to   { clip-path: inset(-10% -5% -10% -5%); translate: 0 0 }
+    from { opacity: 0; translate: 0 .22em }
+  }
+  @keyframes arena-reflection {
+    from { background-position: 100% 0, 0 0 }
+    to   { background-position: 0 0, 0 0 }
+  }
+  @keyframes arena-glint {
+    from { opacity: 0; transform: scale(.25) }
+    36% { opacity: 1; transform: scale(1.32) }
   }
   @keyframes arena-enter {
     from { opacity: 0; translate: 0 8px }

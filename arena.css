@@ -49,8 +49,47 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
 .hero .wrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(308px,27.5vw,428px);padding-block:32px}
 .hero-kicker{gap:10px;font-size:14px;font-weight:600;letter-spacing:.085em;text-transform:uppercase}
 .hero-kicker svg{stroke:none;fill:var(--gold);width:28px}
-.hero h1{display:flex;align-items:center;gap:.16em;margin:16px 0 20px;font:400 clamp(72px,8.7vw,136px)/1.08 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.006em}
-.hero h1 span+span{color:var(--gold)}
+/* O pingente ocupa o espaço entre o O final e a haste do P de BootCamp. */
+.hero h1{
+  position:relative;display:grid;margin:16px 0 24px;
+  font:400 clamp(68px,7.8vw,124px)/1.02 Anton,Impact,sans-serif;
+  text-transform:uppercase;letter-spacing:.012em
+}
+.hero h1 span{
+  color:var(--face,var(--ink));
+  --metal:#fffef7 9%,#f4f3eb 43%,#c6bcae 60%,#fcf7eb 91%;
+  --rim:#908474;--depth:#514539;--light:#fff0cd2e;
+  filter:drop-shadow(0 .024em var(--rim)) drop-shadow(0 .032em var(--depth))
+    drop-shadow(0 .06em .055em #000b) drop-shadow(0 0 .16em var(--light))
+}
+.hero h1 span+span{
+  --face:var(--gold);
+  --metal:#fff7ce 9%,#ffd77c 39%,#eaa13d 58%,#f9be5a 74%,#ffeb9e 92%;
+  --rim:#b96b21;--depth:#63310d;--light:#ffaf3f55
+}
+.hero .ornament{
+  position:absolute;right:.052em;bottom:.016em;width:.54em;height:auto;stroke:none;
+  filter:drop-shadow(0 .04em .04em #0009) drop-shadow(0 0 .08em #ffb0329c)
+}
+@supports (background-clip:text){
+  @media(forced-colors:none){
+    .hero h1::before,.hero h1::after{
+      content:"";position:absolute;z-index:1;pointer-events:none;
+      top:.075em;left:1.52em;translate:-50% -50%;width:1.28em;height:.44em;
+      background:
+        radial-gradient(ellipse 50% 3% at center,#fff 8%,#fff4c999 45%,transparent),
+        radial-gradient(ellipse 1.4% 45% at center,#fff 12%,transparent),
+        radial-gradient(ellipse 10% 29% at center,#fff 5%,#fff4d9ad 24%,transparent),
+        radial-gradient(ellipse 42% 50% at center,#ffe3a96e,transparent)
+    }
+    .hero h1::after{top:1.98em;left:3.34em;scale:.74}
+    .hero h1 > span{
+      background-image:linear-gradient(112deg,transparent 41%,#fffce7 49%,transparent 57%),linear-gradient(174deg,var(--metal));
+      background-size:260% 100%,100% 100%;background-clip:text;color:transparent;
+      -webkit-text-stroke:.006em #fff8d2a6
+    }
+  }
+}
 .hero-meta{font-size:clamp(14px,1.18vw,18px);font-weight:500;gap:20px}
 .hero-meta svg{margin-right:10px;color:var(--gold);height:20px;width:20px}
 .hero-meta time span{margin-left:.25em}
@@ -116,14 +155,14 @@ dialog::backdrop{background:rgba(4,6,8,.8)}
   .hero-kicker{font-size:12px}
   .top{min-height:68px}
   .shield{width:43px}
-  .hero h1{font-size:9.6vw}
+  .hero h1{font-size:9vw}
   #content{padding-block:24px 36px}
 }
 @media(max-width:660px){
   .hero-art img{width:100%;object-position:63% 42%}
   .hero-art::after{background:linear-gradient(90deg,#100f0de8,#100f0d99 33%,transparent 72%),linear-gradient(0deg,#0c0e11de,#0c0e1180 18%,transparent 36%)}
   .hero .wrap{min-height:256px;padding-block:24px}
-  .hero h1{font-size:clamp(48px,10.7vw,68px);margin:12px 0 16px}
+  .hero h1{font-size:clamp(48px,11vw,68px);margin:12px 0 16px}
   .hero-kicker{font-size:11px;gap:6px}
   .hero-kicker svg{width:20px}
   .hero-meta{align-items:flex-start;flex-direction:column;gap:6px;font-size:13px}
@@ -145,7 +184,7 @@ dialog::backdrop{background:rgba(4,6,8,.8)}
   .navigation nav svg{display:block}
   .hero .wrap{min-height:244px}
   .hero-art img{object-position:57% 45%}
-  .hero h1{font-size:12vw}
+  .hero h1{font-size:12.4vw}
   .hero-meta time span{display:none}
   footer{flex-direction:column;align-items:start}
   .top .wrap{gap:4px}
