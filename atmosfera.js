@@ -1,98 +1,92 @@
 (() => {
   'use strict';
   const canvas = document.getElementById('atmosfera');
-  const hero = canvas?.closest('.hero');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!hero || reduced.matches || navigator.connection?.saveData) return;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas?.getContext('2d');
   if (!ctx) return;
 
-  let frame = 0;
-  let visible = true;
-  function stop() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    // O pôster sozinho é o estado final. Libera o buffer do canvas.
-    canvas.width = canvas.height = 1;
-  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = navigator.connection;
+  const hero = canvas.closest('.hero');
+  const labels = hero.querySelectorAll('.hero-kicker, h1, .hero-meta, .hero-facts');
+  let visible = false;
+  let timer;
+  let width, height, interval, clearZone, flakes, lastPaint;
 
-  function gust(opening) {
-    if (frame || !visible || document.hidden || reduced.matches) return;
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    if (!width || !height) return;
+  // Só medimos a área de leitura quando muda o tamanho do banner ou dos textos.
+  function layout() {
+    const box = canvas.getBoundingClientRect();
+    width = box.width;
+    height = box.height;
     const mobile = width < 700;
-    const scale = Math.min(devicePixelRatio, mobile ? 1 : 1.5, 1800 / width);
+    const scale = Math.min(devicePixelRatio, mobile ? 1 : 1.25, 1600 / width);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     ctx.scale(scale, scale);
-    ctx.lineCap = 'round';
+    ctx.fillStyle = '#eff8ff';
+    interval = 1000 / (mobile ? 18 : 24);
 
-    const count = opening ? (mobile ? 18 : 48) : 12;
-    const duration = opening ? 4600 : 1550;
-    const particles = Array.from({length:count}, (_, i) => {
-      const streak = i % 4 === 0;
-      const shoulder = i % 3 === 0;
-      const depth = 0.4 + Math.random() * 0.6;
+    clearZone = Array.from(labels, label => {
+      const rect = label.getBoundingClientRect();
+      return {right:rect.right - box.left + 20, top:rect.top - box.top - 12, bottom:rect.bottom - box.top + 12};
+    });
+    const start = width * (mobile ? .5 : .38);
+    const count = Math.min(mobile ? 18 : 64, Math.ceil(width / 22));
+    flakes = Array.from({length:count}, (_, i) => {
+      const depth = Math.random();
       return {
-        x: width * (shoulder ? 0.75 + Math.random() * 0.27 : 0.52 + Math.random() * 0.16),
-        y: height * (shoulder ? 0.88 + Math.random() * 0.25 : 0.32 + Math.random() * 0.8),
-        dx: width * (mobile ? 0.045 : 0.085) * depth,
-        dy: height * (shoulder ? 0.25 : 0.53) * depth,
-        radius: depth * (mobile ? 1.3 : 1.75),
-        tail: streak ? depth * (mobile ? 4 : 9) : 0,
-        alpha: depth * (streak ? 0.95 : 0.65),
-        delay: Math.random() * 0.27,
-        life: 0.42 + Math.random() * 0.31
+        x:start + (width - start) * (i + Math.random()) / count,
+        y:Math.random() * height,
+        phase:Math.random() * Math.PI * 2,
+        speed:(mobile ? 9 : 12) * (1 + 1.6 * depth),
+        radius:.9 + depth * (mobile ? 1.2 : 1.6),
+        opacity:.4 + .38 * depth
       };
     });
-    const start = performance.now();
-    let lastPaint = 0;
-    function draw(now) {
-      const time = (now - start) / duration;
-      if (time >= 1) return stop();
-      if (now - lastPaint < 15) {
-        frame = requestAnimationFrame(draw);
-        return;
-      }
-      lastPaint = now;
-      ctx.clearRect(0, 0, width, height);
-      for (const p of particles) {
-        const t = (time - p.delay) / p.life;
-        if (t <= 0 || t >= 1) continue;
-        const x = p.x - p.dx * t;
-        const y = p.y - p.dy * t;
-        // Recorte suave antes do título e das lentes da máscara.
-        const mask = Math.min(1, (x / width - 0.47) * 18, Math.max((0.68 - x / width) * 22, (y / height - 0.6) * 12));
-        if (mask <= 0) continue;
-        ctx.globalAlpha = Math.sin(t * Math.PI) * p.alpha * mask;
-        if (p.tail) {
-          ctx.strokeStyle = '#ffae48';
-          ctx.lineWidth = p.radius;
-          ctx.beginPath();
-          ctx.moveTo(x + p.tail, y + p.tail * 0.8);
-          ctx.lineTo(x, y);
-          ctx.stroke();
-        }
-        ctx.fillStyle = p.tail ? '#ffedb8' : '#ffd07a';
-        ctx.beginPath();
-        ctx.arc(x, y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      frame = requestAnimationFrame(draw);
-    }
-    frame = requestAnimationFrame(draw);
   }
 
+  function draw() {
+    const now = performance.now();
+    const dt = Math.min((now - lastPaint) / 1000, .15);
+    lastPaint = now;
+    ctx.clearRect(0, 0, width, height);
+    for (const flake of flakes) {
+      flake.y = (flake.y + dt * flake.speed) % height;
+      flake.phase += dt * .85;
+      const x = flake.x + Math.sin(flake.phase) * flake.speed * .5;
+      const y = flake.y;
+      let fade = Math.min(1, y / 12, (height - y) / 12);
+      for (const area of clearZone) {
+        const distance = Math.max(x - area.right, area.top - y, y - area.bottom);
+        fade = Math.min(fade, distance / 24);
+      }
+      if (fade <= 0) continue;
+      ctx.globalAlpha = fade * flake.opacity;
+      ctx.beginPath();
+      ctx.arc(x, y, flake.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    timer = setTimeout(draw, interval);
+  }
+
+  function sync() {
+    clearTimeout(timer);
+    if (!visible || document.hidden || reduced.matches || connection?.saveData) {
+      canvas.width = canvas.height = 1;
+      return;
+    }
+    layout();
+    lastPaint = performance.now();
+    draw();
+  }
+
+  const sizes = new ResizeObserver(sync);
+  sizes.observe(canvas);
+  for (const label of labels) sizes.observe(label);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!visible) stop();
+    sync();
   }).observe(hero);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
-  reduced.addEventListener('change', stop);
-  window.addEventListener('resize', () => { if (frame) stop(); });
-  hero.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse') gust(false);
-  });
-  gust(true);
+  document.addEventListener('visibilitychange', sync);
+  reduced.addEventListener('change', sync);
+  connection?.addEventListener?.('change', sync);
 })();
