@@ -49,9 +49,8 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
 .hero .wrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(308px,27.5vw,428px);padding-block:32px}
 .hero-kicker{gap:10px;font-size:14px;font-weight:600;letter-spacing:.085em;text-transform:uppercase}
 .hero-kicker svg{stroke:none;fill:var(--gold);width:28px}
-/* O pingente ocupa o espaço entre o O final e a haste do P de BootCamp. */
 .hero h1{
-  position:relative;display:grid;margin:16px 0 24px;
+  position:relative;display:grid;margin:calc(12px + .22em) 0 24px;row-gap:.2em;
   font:400 clamp(68px,7.8vw,124px)/1.02 Anton,Impact,sans-serif;
   text-transform:uppercase;letter-spacing:.012em
 }
@@ -63,26 +62,36 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
     drop-shadow(0 .06em .055em #000b) drop-shadow(0 0 .16em var(--light))
 }
 .hero h1 span+span{
+  letter-spacing:.084em;margin-right:-.084em;
   --face:var(--gold);
   --metal:#fff7ce 9%,#ffd77c 39%,#eaa13d 58%,#f9be5a 74%,#ffeb9e 92%;
   --rim:#b96b21;--depth:#63310d;--light:#ffaf3f55
 }
-.hero .ornament{
-  position:absolute;right:.052em;bottom:.016em;width:.54em;height:auto;stroke:none;
-  filter:drop-shadow(0 .04em .04em #0009) drop-shadow(0 0 .08em #ffb0329c)
+/* As duas voltas do fio passam por trás e pela frente de BootCamp. */
+.hero .lights{
+  position:absolute;inset:0 auto auto 0;width:4.12em;height:1.02em;
+  overflow:visible;pointer-events:none;stroke:none
 }
+.hero .lights:last-child{z-index:1}
+.lights .cord{stroke:#081914;stroke-width:3.6;filter:drop-shadow(0 1px 1px #0008)}
+.lights .cord-edge{stroke:#54816b;stroke-width:.85;transform:translateY(-.7px)}
+.lights .red{color:#ff1728;--delay:-.32s}
+.lights .green{color:#13e974;--delay:-1.88s}
+.lights .blue{color:#169aff;--delay:-.98s}
+.lights .gold{color:#ffae0c;--delay:-2.51s}
+.lights .pink{color:#ff45bf;--delay:-1.43s}
+@media(forced-colors:active){.hero .lights{display:none}}
 @supports (background-clip:text){
   @media(forced-colors:none){
-    .hero h1::before,.hero h1::after{
+    .hero h1::after{
       content:"";position:absolute;z-index:1;pointer-events:none;
-      top:.075em;left:1.52em;translate:-50% -50%;width:1.28em;height:.44em;
+      top:2.18em;left:3.9em;translate:-50% -50%;width:1em;height:.34em;
       background:
         radial-gradient(ellipse 50% 3% at center,#fff 8%,#fff4c999 45%,transparent),
         radial-gradient(ellipse 1.4% 45% at center,#fff 12%,transparent),
         radial-gradient(ellipse 10% 29% at center,#fff 5%,#fff4d9ad 24%,transparent),
         radial-gradient(ellipse 42% 50% at center,#ffe3a96e,transparent)
     }
-    .hero h1::after{top:1.98em;left:3.34em;scale:.74}
     .hero h1 > span{
       background-image:linear-gradient(112deg,transparent 41%,#fffce7 49%,transparent 57%),linear-gradient(174deg,var(--metal));
       background-size:260% 100%,100% 100%;background-clip:text;color:transparent;
@@ -162,7 +171,7 @@ dialog::backdrop{background:rgba(4,6,8,.8)}
   .hero-art img{width:100%;object-position:63% 42%}
   .hero-art::after{background:linear-gradient(90deg,#100f0de8,#100f0d99 33%,transparent 72%),linear-gradient(0deg,#0c0e11de,#0c0e1180 18%,transparent 36%)}
   .hero .wrap{min-height:256px;padding-block:24px}
-  .hero h1{font-size:clamp(48px,11vw,68px);margin:12px 0 16px}
+  .hero h1{font-size:clamp(48px,11vw,68px);margin:calc(8px + .22em) 0 16px}
   .hero-kicker{font-size:11px;gap:6px}
   .hero-kicker svg{width:20px}
   .hero-meta{align-items:flex-start;flex-direction:column;gap:6px;font-size:13px}
@@ -200,7 +209,7 @@ dialog::backdrop{background:rgba(4,6,8,.8)}
 @media(max-height:550px){.navigation{position:static}:root{scroll-padding-top:12px}}
 @media(max-height:550px) and (orientation:landscape){
   .hero .wrap{min-height:186px;padding-block:16px}
-  .hero h1{font-size:clamp(44px,7vw,64px);margin:8px 0 12px}
+  .hero h1{font-size:clamp(44px,7vw,64px);margin:calc(4px + .22em) 0 12px}
   .hero-facts{margin-top:6px}
   .top{min-height:60px}
   .hero-art img{width:74%;object-position:50% 32%}

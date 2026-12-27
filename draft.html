@@ -17,9 +17,9 @@
   <link rel="stylesheet" href="central.css">
   <link rel="preload" href="assets/ct-brasilia.webp" as="image">
   <link rel="stylesheet" href="draft.css?v=steam">
-  <link rel="stylesheet" href="arena.css?v=natal">
+  <link rel="stylesheet" href="arena.css?v=luzes">
   <link rel="stylesheet" href="partidas.css">
-  <link rel="stylesheet" href="motion.css?v=natal">
+  <link rel="stylesheet" href="motion.css?v=luzes">
   <link rel="stylesheet" href="draft-mvp.css?v=escudo">
   <script src="central-maps.js" defer></script>
   <script src="central-dados.js" defer></script>
@@ -60,15 +60,73 @@
     <div class="wrap">
       <div class="hero-kicker"><svg viewBox="0 0 32 18" aria-hidden="true"><path d="M0 18 8 0h6L6 18zm9 0 8-18h6l-8 18zm9 0 8-18h6l-8 18z"/></svg>Counter-Strike 2</div>
       <h1 id="event-title" aria-label="BootCamp Natalino">
+        <svg aria-hidden="true" class="lights" viewBox="0 0 412 102">
+          <defs>
+            <linearGradient id="socket">
+              <stop stop-color="#07110f"/><stop offset=".36" stop-color="#417060"/>
+              <stop offset=".63" stop-color="#14362f"/><stop offset="1" stop-color="#040a09"/>
+            </linearGradient>
+            <radialGradient id="glass" cx=".4" cy=".36" r=".68">
+              <stop stop-color="white" stop-opacity=".6"/><stop offset=".5" stop-opacity=".08"/>
+              <stop offset="1" stop-opacity=".68"/>
+            </radialGradient>
+            <radialGradient id="aura">
+              <stop stop-color="white"/><stop offset=".23" stop-color="white" stop-opacity=".6"/>
+              <stop offset=".5" stop-color="white" stop-opacity=".22"/>
+              <stop offset=".8" stop-color="white" stop-opacity=".035"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="bloom" maskUnits="userSpaceOnUse" x="-38" y="-23" width="76" height="76">
+              <circle cy="15" r="37" fill="url(#aura)"/>
+            </mask>
+            <path id="bulb" d="M-3 5C-9 10-5 24 0 25 5 24 9 10 3 5Z"/>
+            <g id="lamp">
+              <rect x="-4" y="-2" width="8" height="10" rx="2" fill="url(#socket)"/>
+              <use href="#bulb" fill="currentColor"/>
+              <use href="#bulb" fill="url(#glass)"/>
+              <path d="M-4 5H4M-4 3H4" stroke="#0d251e" stroke-width="1.6"/>
+              <path d="M-3 10Q-4 12-3 16" stroke="#fff" stroke-width="1.2" opacity=".8"/>
+            </g>
+            <g id="filament">
+              <circle cy="15" r="37" mask="url(#bloom)" fill="currentColor"/>
+              <ellipse cy="14" rx="4.1" ry="7.8" fill="#fff" opacity=".45"/>
+              <ellipse cy="14" rx="2.5" ry="6.2" fill="#fffde6"/>
+            </g>
+            <path id="rear-wire" d="M122 98C164 100 158-5 202 0M299 98C340 92 304 14 356 4"/>
+            <path id="front-wire" d="M122 98C85 96 12 72 1 47S8-5 60 5 121 20 161 6Q183-1 202 0
+              C239 1 223 86 270 96Q285 100 299 98
+              M202 0C269 1 281 26 356 4S432 56 397 86Q372 108 331 86Q318 79 299 98"/>
+          </defs>
+          <use href="#rear-wire" class="cord"/>
+          <use href="#rear-wire" class="cord-edge"/>
+        </svg>
         <span>BootCamp</span> <span>Natalino</span>
-        <svg class="ornament" viewBox="0 -14 60 120" aria-hidden="true">
-          <path d="M30-14V24m-5 0h10v7H25z" stroke="#ffdc95" stroke-width="2"/>
-          <path fill="#f5be5f" d="M30 28 57 55 30 102 3 55Z"/>
-          <path fill="#fff1bc" d="M3 55 30 28 20 55Z"/>
-          <path fill="#a65416" d="M30 28 57 55 40 55ZM3 55h17l10 47Z"/>
-          <path fill="#ffe8a4" d="M57 55H40l-10 47Z"/>
-          <path fill="#723617" d="M20 55 30 28l10 27-10 47Z"/>
-          <path fill="#fff8da" d="m30 35 4 16 17 4-17 4-4 24-4-24-17-4 17-4Z"/>
+        <svg aria-hidden="true" class="lights" viewBox="0 0 412 102">
+          <use href="#front-wire" class="cord"/>
+          <use href="#front-wire" class="cord-edge"/>
+          <g class="red" transform="translate(10 11) rotate(140)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="gold" transform="translate(49 3) rotate(191)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="blue" transform="translate(93 11) rotate(160)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="green" transform="translate(129 14) rotate(209)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="pink" transform="translate(172 3) rotate(163)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="gold" transform="translate(215 1) rotate(188)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="red" transform="translate(255 6) rotate(150)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="blue" transform="translate(297 13) rotate(196)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="green" transform="translate(338 9) rotate(157)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="gold" transform="translate(377 0) rotate(200)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="pink" transform="translate(415 19) rotate(245)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="green" transform="translate(414 62) rotate(-69)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="red" transform="translate(387 92) rotate(-32)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="blue" transform="translate(342 91) rotate(24)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="gold" transform="translate(302 96) rotate(-20)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="pink" transform="translate(261 93) rotate(32)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="green" transform="translate(240 69) rotate(53)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="blue" transform="translate(228 32) rotate(-45)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="red" transform="translate(149 77) rotate(-33)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="gold" transform="translate(122 98) rotate(-28)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="green" transform="translate(97 95) rotate(14)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="pink" transform="translate(66 86) rotate(-8)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="blue" transform="translate(31 72) rotate(29)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
+          <g class="red" transform="translate(1 46) rotate(70)"><use href="#lamp"/><use class="shine" href="#filament"/></g>
         </svg>
       </h1>
       <div class="hero-meta">
