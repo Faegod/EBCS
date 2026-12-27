@@ -604,7 +604,7 @@
   }
 
   // Um servidor LAN ainda em execução pode ter a lista antiga de arquivos públicos.
-  const mvp = window.MvpEngine && window.DraftMvp?.create({avatar,nick,stat,text,name,normalize});
+  const mvp = window.MvpEngine && window.DraftMvp?.create({avatar,nick,stat,text,name,normalize,emblem});
   if (!mvp) {
     document.querySelector('nav [data-view=mvp]')?.remove();
     delete labels.glacon;

@@ -38,9 +38,9 @@
   border-radius:16px;border:1px solid #f2c36b54;overflow:hidden;
   background:#17191c;position:relative;isolation:isolate
 }
-.mvp-card::before{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:url(brasilia.svg) no-repeat right -56px bottom -44px/46%;opacity:.16
+.mvp-card>.team-emblem{
+  position:absolute;right:-3%;bottom:-8%;z-index:-1;
+  width:min(34%,264px);height:auto;opacity:.22;pointer-events:none
 }
 .mvp-champion{
   display:grid;justify-items:center;align-content:center;align-self:stretch;
@@ -125,7 +125,7 @@
   .mvp-source button{padding:0 8px;font-size:13px}
   .mvp-stage{gap:12px}
   .mvp-card{grid-template-columns:minmax(0,1fr)}
-  .mvp-card::before{background-size:220px;background-position:right -48px bottom -28px}
+  .mvp-card>.team-emblem{width:min(52%,176px);right:-4%;bottom:-16px}
   .mvp-champion{padding:16px 16px 8px;border:0;border-bottom:1px solid var(--edge)}
   .mvp-champion button{gap:8px}
   .mvp-champion strong{font-size:28px}

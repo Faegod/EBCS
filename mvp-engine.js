@@ -46,5 +46,21 @@
     })),field);
   }
 
-  globalThis.MvpEngine = {history,draft};
+  // No histórico o escudo representa o elenco atual. O nick só orienta a ilustração,
+  // sem transferir o vínculo da Steam, o avatar nem as estatísticas entre cadastros.
+  function teamForSpotlight(player, roster) {
+    if (player.team!=null) return player.team;
+    if (player.steamUrl) {
+      const url = player.steamUrl.replace(/\/$/,'');
+      const linked = roster.filter(p => p.steamUrl?.replace(/\/$/,'')===url);
+      if (linked.length) return linked.length===1 ? linked[0].team : null;
+    }
+    const key = nick => nick.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
+    const nick = key(player.nick);
+    const matches = roster.filter(p => key(p.nick)===nick);
+    if (!nick || matches.length!==1 || (player.steamUrl && matches[0].steamUrl)) return null;
+    return matches[0].team;
+  }
+
+  globalThis.MvpEngine = {history,draft,teamForSpotlight};
 })();

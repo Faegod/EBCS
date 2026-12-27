@@ -49,7 +49,7 @@
     }
   }
 
-  function create({avatar,nick,stat,text,name,normalize}) {
+  function create({avatar,nick,stat,text,name,normalize,emblem}) {
     const link = (p,historic) => `data-${historic ? 'glacon' : 'player'}="${text(p.id)}" aria-haspopup="dialog"`;
     const steam = p => p.steamUrl
       ? `<a class="mvp-steam" href="${text(p.steamUrl)}" rel="noopener noreferrer" target="_blank">Perfil Steam ${arrow}</a>` : '';
@@ -57,9 +57,10 @@
     const kda = p => ['kills','deaths','assists'].map(k => stat(p,k)).join(' / ');
     const metric = (value,label) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
 
-    function spotlight(p,historic,byKills,tied) {
+    function spotlight(p,historic,byKills,tied,players) {
       const ratio = Number.isFinite(p.hsPct) ? 'hsPct' : 'kast';
       return `<article class="mvp-card" aria-label="Primeiro lugar">
+        ${emblem(MvpEngine.teamForSpotlight(p,players))}
         <div class="mvp-champion">
           <button id="mvpWinner" ${link(p,historic)}>
             <span class="mvp-portrait">${avatar(p)}${medal}</span>
@@ -136,7 +137,7 @@
           </div>
         </div>
         ${rows.length ? `${tied ? '<p class="mvp-tie">Empate na liderança · '+rows.filter(p => p.rank===1).map(nick).join(', ')+'</p>' : ''}<div class="mvp-stage">
-          ${spotlight(rows[0],historic,byKills,tied)}${leaders(rows,historic)}
+          ${spotlight(rows[0],historic,byKills,tied,players)}${leaders(rows,historic)}
         </div>
         <div class="section-head mvp-ranking"><h2>Classificação individual</h2>
           <span>${rows.length} ${rows.length===1 ? 'jogador' : 'jogadores'}</span></div>

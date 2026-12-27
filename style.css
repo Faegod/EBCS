@@ -120,6 +120,7 @@ footer { background:#090a0a }
 .baseline { font-size:14px; color:var(--muted); padding-block:28px }
 @media (max-width:1000px) {
   :root { --bar:80px }
+  .bar nav { gap:16px }
   .crest { width:56px }
   .hero-base a { display:none }
   .hero-base { justify-content:space-between }
