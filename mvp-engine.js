@@ -3,8 +3,8 @@
   'use strict';
 
   function profile(steamUrl, avatar) {
-    if (!/^https:\/\/steamcommunity\.com\/profiles\/7656\d{13}\/?$/.test(steamUrl))
-      return {steamUrl:null, avatar:null};
+    // Um capitão pode ter foto pública sem divulgar o ID ou o link de sua conta.
+    if (!/^https:\/\/steamcommunity\.com\/profiles\/7656\d{13}\/?$/.test(steamUrl)) steamUrl=null;
     const hash = /^https:\/\/(?:avatars\.(?:(?:fastly|cloudflare|akamai)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net\/steamcommunity\/public\/images\/avatars\/[a-f0-9]{2})\/([a-f0-9]{40})_full\.jpg$/i.exec(avatar)?.[1];
     return {steamUrl, avatar:hash ? 'https://avatars.steamstatic.com/'+hash+'_full.jpg' : null};
   }
@@ -62,5 +62,5 @@
     return matches[0].team;
   }
 
-  globalThis.MvpEngine = {history,draft,teamForSpotlight};
+  globalThis.MvpEngine = {history,draft,teamForSpotlight,profile};
 })();

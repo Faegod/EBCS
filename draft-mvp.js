@@ -102,6 +102,18 @@
       }).join('')}</div>`;
     }
 
+    function roster(players,ranked) {
+      const listed = new Set(ranked.map(p => p.id));
+      const profiles = players.filter(p => p.avatar && !listed.has(p.id));
+      if (!profiles.length) return '';
+      return `<section class="mvp-roster" aria-labelledby="mvpRoster">
+        <h3 id="mvpRoster">${listed.size ? 'Ainda sem classificação no BootCamp' : 'Perfis do BootCamp'}</h3>
+        <div>${profiles.map(p => `<button id="mvp-player-${text(p.id)}" ${link(p,false)}>
+          ${avatar(p)}<span>${nick(p)}<small>${name(p.team)}</small></span>
+        </button>`).join('')}</div>
+      </section>`;
+    }
+
     function table(rows,historic,byKills) {
       return `<table class="mvp-table" aria-label="Classificação individual">
         <thead><tr><th aria-label="Posição">#</th><th>Jogador</th><th>${historic ? 'Tabelas' : 'Mapas'}</th>
@@ -123,6 +135,7 @@
       this.board = board;
       const historic = board==='glacon';
       const rows = historic ? MvpEngine.history() : draft;
+      const participants = roster(players,historic ? [] : draft);
       const byKills = rows[0]?.rating===null;
       const tied = rows[1]?.rank===1;
       const intro = historic ? 'Perfis confirmados com rating em pelo menos quatro tabelas. O histórico não vale título no BootCamp Natalino.'
@@ -139,6 +152,7 @@
         ${rows.length ? `${tied ? '<p class="mvp-tie">Empate na liderança · '+rows.filter(p => p.rank===1).map(nick).join(', ')+'</p>' : ''}<div class="mvp-stage">
           ${spotlight(rows[0],historic,byKills,tied,players)}${leaders(rows,historic)}
         </div>
+        ${participants}
         <div class="section-head mvp-ranking"><h2>Classificação individual</h2>
           <span>${rows.length} ${rows.length===1 ? 'jogador' : 'jogadores'}</span></div>
         <p class="note">${intro}</p>
@@ -154,7 +168,7 @@
             <p>${historic ? 'Nenhum perfil com quatro ratings disponível.' :
               'A classificação do BootCamp Natalino começa com as estatísticas do primeiro mapa encerrado.'}</p>
             <button class="text-btn" data-source="${historic ? 'draft' : 'glacon'}">Ver ${historic ? 'BootCamp' : 'histórico da Glacon'} ${arrow}</button>
-          </div>`}
+          </div>${participants}`}
       </section>`;
     }
 

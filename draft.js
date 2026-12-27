@@ -54,7 +54,7 @@
   const pair = g => `<span class="score-pair">${g.score?.[0] ?? '—'}<span>×</span>${g.score?.[1] ?? '—'}</span>`;
   let data, view = 'live', selectedRound, current, stack = [], opener;
   const pages = location.hostname.endsWith('.github.io');
-  const feed = 'https://raw.githubusercontent.com/Faegod/EBCS/draft-dados/draft.json';
+  const feed = 'https://raw.githubusercontent.com/Faegod/EBCS/refs/heads/draft-dados/draft.json';
   let timer, fetching = false, signature;
   const followKey = 'ebcs.draft.2026-12-27.player';
   let followed = null;
@@ -831,6 +831,9 @@
       const result = await response.json();
       if (!Array.isArray(result.games) || !Array.isArray(result.teams) || !Array.isArray(result.players)) throw new Error();
       if (data && result.version<data.version) throw new Error();
+      if (window.MvpEngine?.profile) for (const p of result.players) {
+        Object.assign(p,MvpEngine.profile(p.steamUrl,p.avatar));
+      }
       const next = JSON.stringify(result);
       if (next!==signature) {
         const first = !data;

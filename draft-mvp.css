@@ -89,6 +89,17 @@
   display:grid;text-align:right;margin-left:auto;font-size:13px;color:#c7cbd1;flex:none
 }
 .mvp-leaders strong{font-size:22px;line-height:1.25;color:var(--ink)}
+.mvp-roster{margin-top:20px;padding-bottom:12px;border-bottom:1px solid var(--edge)}
+.mvp-roster h3{font:500 14px/20px Inter,sans-serif;color:#c7cbd1;margin-bottom:4px}
+.mvp-roster>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px}
+.mvp-roster button{
+  display:flex;align-items:center;gap:12px;text-align:left;min-height:56px;padding:8px;
+  border-radius:8px;font-weight:550;overflow-wrap:anywhere
+}
+.mvp-roster button:is(:hover,:focus-visible){background:var(--surface)}
+.mvp-roster .steam-avatar{width:40px;height:40px;border-radius:50%}
+.mvp-roster small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.mvp-roster+.mvp-ranking{margin-top:20px}
 .mvp-ranking{margin:32px 0 0}
 .mvp-ranking+.note{margin-top:4px}
 .mvp-empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:48px 16px;background:var(--surface);border-radius:12px}
@@ -113,12 +124,18 @@
   .mvp-table :is(th,td){padding-inline:8px}
 }
 @media(max-width:840px){
+  .mvp-roster>div{column-gap:4px}
+  .mvp-roster button{gap:8px;padding:4px;min-height:48px}
+  .mvp-roster .steam-avatar{width:36px;height:36px}
   .mvp-table tr>:nth-child(4),.mvp-table tr>:nth-child(7){display:none}
   .mvp-table tbody th{width:38%}
   .mvp-leaders>*{gap:8px;padding:8px 12px;min-height:68px}
   .mvp-leaders .steam-avatar{width:36px;height:36px}
   .mvp-leaders bdi{font-size:14px}
   .mvp-leaders strong{font-size:18px}
+}
+@media(max-width:720px){
+  .mvp-roster>div{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:640px){
   .mvp-source{width:100%}
