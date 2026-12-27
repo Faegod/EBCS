@@ -68,6 +68,14 @@
     return '<span class="form-strip">'+dots.join('')+'</span>';
   }
 
+  function lineup(id) {
+    const players = team(id).players;
+    if (!players.length) return '';
+    return '<span class="lineup">'+players.map(p =>
+      `<button id="lineup-${text(p.id)}" data-player="${text(p.id)}" aria-haspopup="dialog">${nick(p)}</button>`
+    ).join('')+'</span>';
+  }
+
   function standings() {
     const rows = data.standings;
     const compact = compactTable.matches;
@@ -84,9 +92,8 @@
           <th><abbr title="Saldo de rounds">SR</abbr></th>${compact?'':'<th class="form-column">Últimos jogos</th>'}</tr></thead>
         <tbody>${rows.map((r,i) => `<tr class="${i>=4?'below':''} ${i===4?'cutoff':''}">
           <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
-            ${!games ? '<span class="lineup">'+team(r.id).players.map(nick).join(' · ')+'</span>' : ''}
             ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
-          </button>${compact ? recentGames(r.id) : ''}</th>
+          </button>${lineup(r.id)}${compact ? recentGames(r.id) : ''}</th>
           <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
           <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
           <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td>
@@ -201,9 +208,31 @@
       <h3>Jogos da equipe</h3>${matches.map(g => fixture(g,true)).join('')}`;
   }
 
+  function playerGame(p,g) {
+    const side = g.a===p.team ? 0 : 1;
+    const score = g.score[side], against = g.score[1-side];
+    const opponent = side===0 ? g.b : g.a;
+    const stats = g.stats.find(s => s.id===p.id);
+    const result = score>against ? 'Vitória' : score<against ? 'Derrota' : 'Empate';
+    const style = score>against ? 'positive' : score<against ? 'negative' : '';
+    return `<button class="player-game" data-game="${g.id}" title="Abrir súmula">
+      ${mixMaps.art(g.map)}
+      <span class="player-duel">
+        <small>${g.round}ª rodada · ${text(g.map || 'Mapa não informado')}</small>
+        <strong>Contra ${name(opponent)}</strong>
+        <span><span class="${style}">${result}</span> · <span class="player-score">${score} × ${against}</span></span>
+      </span>
+      <span class="player-frags">
+        <strong><span data-stat="kills">${metric(stats?.kills)}</span> ${stats?.kills===1?'abate':'abates'}</strong>
+        <small><span data-stat="deaths">${metric(stats?.deaths)}</span> ${stats?.deaths===1?'morte':'mortes'}</small>
+        <small><span data-stat="assists">${metric(stats?.assists)}</span> ${stats?.assists===1?'assistência':'assistências'}</small>
+      </span>
+    </button>`;
+  }
+
   function playerDetail(p) {
     const row = standing(p.team);
-    const matches = groupGames(p.team).filter(g => g.score);
+    const matches = groupGames(p.team).filter(g => g.score).reverse();
     return `<div class="profile-head">
         <h2 id="detailTitle">${nick(p)}</h2>
         <button class="btn" id="follow">${followed===p.id ? 'Deixar de acompanhar' : 'Acompanhar'}</button>
@@ -215,8 +244,11 @@
         ['K/D',metric(p.kd)],['ADR',metric(p.adr)],['HS%',p.hsPct==null?'—':metric(p.hsPct)+'%'],['Jogos',p.games]])}
       <p class="note">${p.reported ? 'Jogos com dados publicados · '+p.reported+' de '+p.games+'. Cada total soma apenas os valores informados. O traço indica uma métrica indisponível.'
         : 'Ainda não há estatísticas publicadas para este jogador.'}</p>
-      ${nextGame(p.team)}
-      ${matches.length ? '<h3>Jogos encerrados</h3>'+matches.map(g => fixture(g,true)).join('') : ''}`;
+      <section id="playerHistory">
+        <h3>Abates por partida</h3>
+        ${matches.length ? matches.map(g => playerGame(p,g)).join('') : '<p class="empty">A equipe ainda não encerrou nenhuma partida.</p>'}
+      </section>
+      ${nextGame(p.team)}`;
   }
 
   function boxscore(g,id) {

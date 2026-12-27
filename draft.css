@@ -52,6 +52,7 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .negative{color:#ffaea3}
 .overview{--zone:#ff414d}
 .overview tr>:first-child{padding-left:12px}
+.overview tbody td{white-space:nowrap}
 .below{background:#ff414d14}
 .below:hover{background:#ff414d20}
 .below>td:first-child{position:relative}
@@ -65,9 +66,11 @@ tbody button:hover,.roster-link:hover,.player-results button:hover,.result-team:
 .rules summary:hover{color:var(--ink)}
 .rules p{margin-bottom:8px}
 .record-line{display:none}
-.overview tbody button:has(.lineup){display:grid;gap:2px}
-.lineup{font-weight:400;font-size:12px;color:var(--muted);line-height:1.45}
-.lineup bdi{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.overview th:has(.lineup) [data-team]{min-height:36px;padding-block:6px}
+.lineup{display:flex;flex-wrap:wrap;gap:0 8px;padding:0 4px 6px 8px}
+.lineup [data-player]{display:inline-flex;width:auto;max-width:100%;min-width:24px;min-height:26px;padding:0;font-weight:400;font-size:12px;color:var(--muted)}
+.lineup [data-player]:hover,.lineup [data-player]:focus-visible{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+.lineup [data-player]:focus-visible{outline-offset:0}
 .overview thead th:not(:nth-child(2)){min-width:42px}
 .overview .form-column{width:136px;text-align:center;padding-inline:8px}
 .form-strip,#formLegend,#formLegend span{display:flex;align-items:center}
@@ -151,6 +154,19 @@ footer button{flex:none}
 .numbers>div{display:block;border:0;padding:0}
 .numbers dt{color:var(--muted);font-size:13px}
 .numbers dd{font:600 26px/1.25 Barlow,sans-serif;text-align:left}
+.player-game{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--edge)}
+.player-game:hover,.player-game:focus-visible{background:var(--paper)}
+.player-game::after{content:"";width:6px;height:6px;border:solid var(--muted);border-width:1px 1px 0 0;transform:rotate(45deg)}
+.player-game .map-art{display:none;width:72px;height:56px;border-radius:4px}
+.player-duel,.player-frags{display:grid;gap:2px}
+.player-duel>span,.player-game small{font-size:13px}
+.player-game small{color:var(--muted)}
+.player-frags{text-align:right}
+.player-frags strong{font:600 21px/1.15 Barlow,sans-serif}
+@media(min-width:540px){
+  .player-game:has(.map-art){grid-template-columns:auto minmax(0,1fr) auto auto}
+  .player-game .map-art{display:block}
+}
 .boxscore{font-size:13px}
 .boxscore th,.boxscore td{padding-inline:6px}
 .boxscore tbody button{font-size:13px;padding:8px 0;min-height:44px}
@@ -188,6 +204,8 @@ footer button{flex:none}
   .detail-bar{gap:12px}
 }
 @media(max-width:500px){
+  .player-game{gap:8px;padding-inline:0 4px}
+  .player-game small{font-size:12px}
   .extra{display:none}
   .record-line{display:block;font-size:12px;font-weight:400}
   tbody th button{display:grid;gap:0;min-height:48px}
