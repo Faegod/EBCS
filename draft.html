@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Draft EBCS · Glacon Brasília</title>
+  <meta name="description" content="Acompanhe os 15 confrontos do Draft EBCS na Glacon. Encontre sua equipe, confira a classificação e veja os abates de cada jogador.">
+  <meta property="og:title" content="Draft EBCS · Glacon Brasília">
+  <meta property="og:description" content="Classificação, mapas, confrontos e ranking de abates dos 30 jogadores.">
+  <meta property="og:image" content="https://faegod.github.io/EBCS/assets/ct-brasilia.webp">
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="central.css">
+  <link rel="stylesheet" href="draft.css">
+  <script src="central-maps.js" defer></script>
+  <script src="draft.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Pular para o campeonato</a>
+  <main>
+    <header class="mast">
+      <img class="shield" src="assets/ebcs-160.webp" alt="" width="80" height="88">
+      <div>
+        <h1>Draft EBCS</h1>
+        <p>Glacon · Brasília</p>
+      </div>
+      <div class="event">
+        <time datetime="2026-12-27">27 de dezembro</time>
+        <span>6 equipes · 5 rodadas</span>
+      </div>
+      <img class="congress" src="brasilia.svg" alt="" width="192" height="152">
+    </header>
+    <noscript>Ative o JavaScript para acompanhar o Draft.</noscript>
+    <div class="navigation">
+      <nav aria-label="Campeonato">
+        <button data-view="standings" aria-pressed="true">Classificação</button>
+        <button data-view="games" aria-pressed="false">Jogos</button>
+        <button data-view="players" aria-pressed="false">Jogadores</button>
+      </nav>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" id="search" placeholder="Buscar nick ou equipe" aria-label="Buscar nick ou equipe" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <div class="notice">
+      <p id="connection" role="status">Buscando dados do campeonato…</p>
+      <button class="text-btn" id="retry" hidden>Tentar novamente</button>
+    </div>
+    <div id="content" tabindex="-1"></div>
+    <footer>
+      <span id="updated"></span>
+      <button id="share" class="text-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></svg>
+        Copiar link
+      </button>
+    </footer>
+    <p id="shared" role="status"></p>
+    <input id="shareURL" readonly hidden aria-label="Link do Draft">
+  </main>
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <div class="detail-bar">
+      <button class="text-btn" id="back" hidden>Voltar</button>
+      <button class="text-btn" id="shareDetail">Copiar link</button>
+      <button class="btn" id="close">Fechar</button>
+    </div>
+    <p id="detailConnection" role="status" hidden></p>
+    <p id="detailShared" role="status"></p>
+    <input id="detailURL" readonly hidden aria-label="Link para compartilhar">
+    <div id="detailBody" tabindex="-1"></div>
+  </dialog>
+</body>
+</html>

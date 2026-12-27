@@ -1,0 +1,386 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const dialog = $('detail');
+  const labels = {player:'jogador',team:'equipe',game:'jogo'};
+  const metrics = {kills:'Abates',deaths:'Mortes',assists:'Assistências',damage:'Dano',hs:'Headshots'};
+  const fmt = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+  const clock = new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+  const text = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
+    .replaceAll('>','&gt;').replaceAll('"','&quot;');
+  const metric = value => Number.isFinite(value) ? fmt.format(value) : '—';
+  const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
+  const team = id => data.teams.find(t => t.id===id);
+  const name = id => `<bdi>${text(team(id).name)}</bdi>`;
+  const standing = id => data.standings.find(s => s.id===id);
+  const place = row => data.games.some(g => g.score) ? row.rank+'º' : '—';
+  const diff = n => n>0 ? '+'+n : String(n);
+  const groupGames = id => data.games.filter(g => g.a===id || g.b===id).sort((a,b) => a.round-b.round);
+  const nextRound = games => Math.min(...games.filter(g => !g.score).map(g => g.round),5);
+  const nick = p => `<bdi>${text(p.nick)}</bdi>`;
+  const pair = g => `<span class="score-pair">${g.score?.[0] ?? '—'}<span>×</span>${g.score?.[1] ?? '—'}</span>`;
+  let data, view = 'standings', selectedRound, current, stack = [], opener;
+  const pages = location.hostname.endsWith('.github.io');
+  const feed = 'https://raw.githubusercontent.com/Faegod/EBCS/draft-dados/draft.json';
+  let timer, fetching = false, signature;
+  const followKey = 'ebcs.draft.2026-12-27.player';
+  let followed = null;
+  try { followed = localStorage.getItem(followKey); } catch {}
+
+  function follow(id) {
+    followed = id;
+    try {
+      if (id) localStorage.setItem(followKey,id);
+      else localStorage.removeItem(followKey);
+    } catch { /* A seleção continua disponível nesta aba. */ }
+  }
+
+  function shortcut() {
+    const p = data.players.find(player => player.id===followed);
+    if (!p) return '';
+    const next = groupGames(p.team).find(g => !g.score);
+    const opponent = next && name(next.a===p.team ? next.b : next.a);
+    return `<button id="followed" data-player="${text(p.id)}">
+      <span><strong>${nick(p)}</strong> · ${name(p.team)}</span>
+      <span>${next ? 'Próximo jogo contra '+opponent+(next.map ? ' · '+text(next.map) : '') : 'Fase de pontos encerrada'}</span>
+    </button>`;
+  }
+
+  function standings() {
+    const rows = data.standings;
+    const games = data.games.filter(g => g.score).length;
+    const note = !games ? 'Os quatro primeiros avançam após a 5ª rodada.'
+      : rows[3].rank===rows[4].rank ? 'Empate na linha de corte. As últimas vagas seguem em aberto.'
+      : games===data.games.length ? 'Fase encerrada. O 5º e o 6º estão eliminados.'
+      : 'Corte provisório. Os quatro primeiros avançam.';
+    return `<section>
+      <div class="section-head"><h2>Classificação</h2><span>${games} de ${data.games.length} jogos</span></div>
+      <table aria-label="Classificação das equipes" aria-describedby="cut">
+        <thead><tr><th>Pos.</th><th>Equipe</th><th>Pts</th><th>J</th>
+          <th class="extra">V</th><th class="extra">E</th><th class="extra">D</th>
+          <th><abbr title="Saldo de rounds">SR</abbr></th></tr></thead>
+        <tbody>${rows.map((r,i) => `<tr class="${r.rank>4?'below':''} ${i===4 && r.rank>4?'cutoff':''}">
+          <td>${place(r)}</td><th scope="row"><button data-team="${r.id}">${name(r.id)}
+            ${!games ? '<span class="lineup">'+team(r.id).players.map(nick).join(' · ')+'</span>' : ''}
+            ${r.played ? `<span class="record-line">${r.wins}V · ${r.draws}E · ${r.losses}D</span>` : ''}
+          </button></th>
+          <td class="points">${r.points}</td><td>${r.played}</td><td class="extra">${r.wins}</td>
+          <td class="extra">${r.draws}</td><td class="extra">${r.losses}</td>
+          <td class="${r.diff>0?'positive':r.diff<0?'negative':''}">${diff(r.diff)}</td></tr>`).join('')}</tbody>
+      </table>
+      <p class="cut-note" id="cut">${note}</p>
+      <details class="rules">
+        <summary>Como funciona a pontuação?</summary>
+        <p>Todos se enfrentam uma vez. Só jogos encerrados contam. Vitória vale 3 pontos, empate vale 1 e derrota vale 0.</p>
+        <p>O saldo de rounds (SR) desempata. Se o empate persistir, contam os pontos dos confrontos diretos quando todas as equipes empatadas já se enfrentaram.</p>
+      </details>
+    </section>`;
+  }
+
+  function fixture(g, showRound=false, hideMap=false) {
+    const winner = !g.score || g.score[0]===g.score[1] ? null : g.score[0]>g.score[1] ? g.a : g.b;
+    const details = [showRound && g.round+'ª rodada',!hideMap && g.map,g.arena,g.score?'Encerrado':'A disputar'];
+    return `<button class="match-line" data-game="${g.id}">
+      <bdi class="left ${g.a===winner?'winner':''}">${text(team(g.a).name)}</bdi>
+      ${pair(g)}
+      <bdi class="right ${g.b===winner?'winner':''}">${text(team(g.b).name)}</bdi>
+      <small>${hideMap?'':mixMaps.art(g.map)}${text(details.filter(Boolean).join(' · '))}</small>
+    </button>`;
+  }
+
+  function games() {
+    const round = selectedRound ?? nextRound(data.games);
+    const list = data.games.filter(g => g.round===round);
+    const map = list[0]?.map && list.every(g => g.map===list[0].map) ? list[0].map : '';
+    return `<section class="game-list">
+      <div class="section-head"><h2>Jogos</h2><span>${round}ª rodada de 5</span></div>
+      <div class="round-picker" role="group" aria-label="Rodadas">
+        ${[1,2,3,4,5].map(n => `<button data-round="${n}" aria-label="${n}ª rodada" aria-pressed="${n===round}">${n}ª</button>`).join('')}
+      </div>
+      ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
+      ${list.map(g => fixture(g,false,Boolean(map))).join('')}
+    </section>`;
+  }
+
+  function playerButton(p) {
+    return `<button data-player="${text(p.id)}">${nick(p)}<small>${name(p.team)}</small></button>`;
+  }
+
+  function players() {
+    const rows = [...data.players].sort((a,b) => (a.rank??Infinity)-(b.rank??Infinity) || a.nick.localeCompare(b.nick,'pt-BR'));
+    if (!rows.length) return '<p class="empty">Nenhum jogador cadastrado</p>';
+    return `<section class="ranking">
+      <div class="section-head"><h2>Jogadores</h2><span>${rows.length} inscritos</span></div>
+      <p class="note">${data.ranking.length ? 'Ranking por abates em jogos encerrados. Empates dividem a posição.'
+        : 'O ranking começa quando houver abates registrados em um jogo encerrado.'}</p>
+      <table aria-label="Ranking por abates"><thead><tr><th>Pos.</th><th>Jogador</th>
+        <th class="extra">Mortes</th><th class="extra">Assist.</th><th>K/D</th><th>Abates</th>
+      </tr></thead><tbody>${rows.map(p => `<tr>
+        <td>${p.rank ? p.rank+'º' : '—'}</td><th scope="row">${playerButton(p)}</th>
+        <td class="extra">${metric(p.deaths)}</td><td class="extra">${metric(p.assists)}</td>
+        <td>${metric(p.kd)}</td><td>${metric(p.kills)}</td>
+      </tr>`).join('')}</tbody></table>
+    </section>`;
+  }
+
+  function results(query) {
+    const teams = data.teams.filter(t => normalize(t.name).includes(query));
+    const found = data.players.filter(p => normalize(p.nick).includes(query) || teams.some(t => t.id===p.team));
+    return `<section class="results"><div class="section-head"><h2>Resultados da busca</h2>
+      <button id="clear" class="text-btn">Limpar busca</button></div>
+      ${teams.map(t => `<button data-team="${t.id}" class="result-team">${name(t.id)}<span>Ver equipe</span></button>`).join('')}
+      <div class="player-results">${found.map(playerButton).join('')}</div>
+      ${!teams.length && !found.length ? '<p class="empty">Nenhuma equipe ou jogador encontrado</p>' : ''}
+    </section>`;
+  }
+
+  function numbers(pairs) {
+    return `<dl class="numbers">${pairs.map(([key,value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  }
+
+  function nextGame(id) {
+    const upcoming = groupGames(id).find(g => !g.score);
+    return upcoming ? '<h3>Próximo jogo</h3>'+fixture(upcoming,true) : '<p>Fase de pontos encerrada para a equipe.</p>';
+  }
+
+  function teamDetail(t) {
+    const row = standing(t.id);
+    const matches = groupGames(t.id);
+    return `<h2 id="detailTitle">${name(t.id)}</h2>
+      ${numbers([['Posição',place(row)],['Pontos',row.points],['Saldo',diff(row.diff)],['Vitórias',row.wins],['Empates',row.draws],['Derrotas',row.losses]])}
+      ${nextGame(t.id)}
+      <h3>Elenco</h3>
+      ${t.players.map(p => {
+        const player = data.players.find(row => row.id===p.id);
+        return `<button class="roster-link" data-player="${text(p.id)}">${nick(p)}
+          <span>${player?.kills==null ? 'Ver perfil' : player.kills+' abates'}</span></button>`;
+      }).join('') || '<p>Elenco ainda não divulgado</p>'}
+      <h3>Jogos da equipe</h3>${matches.map(g => fixture(g,true)).join('')}`;
+  }
+
+  function playerDetail(p) {
+    const row = standing(p.team);
+    const matches = groupGames(p.team).filter(g => g.score);
+    return `<div class="profile-head">
+        <h2 id="detailTitle">${nick(p)}</h2>
+        <button class="btn" id="follow">${followed===p.id ? 'Deixar de acompanhar' : 'Acompanhar'}</button>
+      </div>
+      <div class="profile-meta"><button class="team-link" data-team="${p.team}">${name(p.team)}</button>
+        <span>${row.played ? place(row)+' lugar · ' : ''}${row.points} pts</span></div>
+      <div class="profile-meta">${p.rank ? p.rank+'º em abates' : 'Sem posição no ranking de abates'}</div>
+      ${numbers([...Object.entries(metrics).map(([field,label]) => [label,metric(p[field])]),
+        ['K/D',metric(p.kd)],['ADR',metric(p.adr)],['HS%',p.hsPct==null?'—':metric(p.hsPct)+'%'],['Jogos',p.games]])}
+      <p class="note">${p.reported ? 'Jogos com dados publicados · '+p.reported+' de '+p.games+'. Cada total soma apenas os valores informados. O traço indica uma métrica indisponível.'
+        : 'Ainda não há estatísticas publicadas para este jogador.'}</p>
+      ${nextGame(p.team)}
+      ${matches.length ? '<h3>Jogos encerrados</h3>'+matches.map(g => fixture(g,true)).join('') : ''}`;
+  }
+
+  function boxscore(g,id) {
+    return `<h3>${name(id)}</h3>
+      <table class="boxscore" aria-label="Súmula de ${text(team(id).name)}">
+        <thead><tr><th>Jogador</th><th>K</th><th>D</th><th>A</th><th>Dano</th><th>HS</th></tr></thead>
+        <tbody>${team(id).players.map(p => {
+          const s = g.stats.find(stat => stat.id===p.id);
+          return `<tr><th scope="row"><button data-player="${text(p.id)}">${nick(p)}</button></th>
+            ${Object.keys(metrics).map(k => `<td>${metric(s?.[k])}</td>`).join('')}</tr>`;
+        }).join('')}</tbody></table>`;
+  }
+
+  function gameDetail(g) {
+    return `<div class="profile-head"><div><h2 id="detailTitle">${g.round}ª rodada${g.map ? ' · '+text(g.map) : ''}</h2>
+        <p>${text([g.arena,g.score?'Encerrado':'A disputar'].filter(Boolean).join(' · '))}</p></div>
+        ${mixMaps.art(g.map)}</div>
+      <div class="score-summary"><button data-team="${g.a}">${name(g.a)}</button>${pair(g)}
+        <button data-team="${g.b}">${name(g.b)}</button></div>
+      ${g.score && g.stats.length ? boxscore(g,g.a)+boxscore(g,g.b)+'<p class="note">K, D e A indicam abates, mortes e assistências. HS conta abates na cabeça.</p>'
+        : '<p class="empty">A súmula ainda não foi publicada.</p>'}`;
+  }
+
+  function focusKey(node) {
+    if (!node) return null;
+    if (node.matches('summary')) return 'summary';
+    if (node.id) return '#'+CSS.escape(node.id);
+    const key = Object.keys(node.dataset)[0];
+    return key ? '[data-'+key+'="'+CSS.escape(node.dataset[key])+'"]' : null;
+  }
+
+  function render() {
+    if (!data) return;
+    if (followed && !data.players.some(p => p.id===followed)) follow(null);
+    const root = $('content');
+    const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    const rulesOpen = root.querySelector('.rules')?.open;
+    const query = normalize($('search').value);
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
+    root.innerHTML = query ? results(query) : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games()+'</div>'
+      : view==='games' ? games() : players();
+    if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
+    if (focused) (root.querySelector(focused) || root).focus({preventScroll:true});
+  }
+
+  function drawDetail(restore=false) {
+    if (!current || !data) return;
+    const {kind,id} = current;
+    const item = data[kind+'s'].find(o => String(o.id)===id);
+    const root = $('detailBody');
+    const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
+    const previous = dialog.scrollTop;
+    root.innerHTML = item ? {player:playerDetail,game:gameDetail,team:teamDetail}[kind](item)
+      : '<h2 id="detailTitle">Registro indisponível</h2><p>Confira os dados mais recentes na página do campeonato.</p>';
+    $('back').hidden = !stack.length;
+    if (!restore) {
+      $('detailShared').textContent = '';
+      $('detailURL').hidden = true;
+      if (!dialog.open) dialog.showModal();
+      root.focus({preventScroll:true});
+    } else if (focused) {
+      (root.querySelector(focused) || root).focus({preventScroll:true});
+    }
+    dialog.scrollTop = restore ? previous : 0;
+  }
+
+  function openDetail(next,fromLink=false) {
+    current = next;
+    const hash = next ? '#'+labels[next.kind]+'/'+encodeURIComponent(next.id) : '';
+    if (!fromLink) {
+      if (next) history.pushState({draft:true,stack,depth:stack.length+1},'',hash);
+      else history.replaceState(null,'',location.pathname+location.search);
+    }
+    if (current) drawDetail();
+    else {
+      stack = [];
+      dialog.close();
+      const target = opener && $('content').querySelector(opener);
+      (target || $('search')).focus({preventScroll:true});
+      opener = null;
+    }
+  }
+
+  function readLink() {
+    const [,slug,id] = location.hash.match(/^#([a-z]+)\/([\w-]+)$/) || [];
+    const kind = Object.keys(labels).find(k => labels[k]===slug);
+    const previous = stack.at(-1);
+    stack = history.state?.draft ? history.state.stack : [];
+    if (kind) {
+      const direct = !history.state?.draft;
+      if (direct) history.replaceState(null,'',location.pathname+location.search);
+      openDetail({kind,id},!direct);
+      if (previous?.kind===kind && previous.id===id) {
+        dialog.scrollTop = previous.top;
+        $('detailBody').querySelector(previous.focus)?.focus({preventScroll:true});
+      }
+    } else if (dialog.open) openDetail(null,true);
+  }
+
+  function closeDetails() {
+    if (history.state?.draft) {
+      history.go(-history.state.depth);
+    } else openDetail(null);
+  }
+
+  async function share() {
+    const inside = dialog.open;
+    const input = $(inside ? 'detailURL' : 'shareURL');
+    const message = $(inside ? 'detailShared' : 'shared');
+    const url = 'https://faegod.github.io/EBCS/draft.html'+location.hash;
+    try {
+      await navigator.clipboard.writeText(url);
+      message.textContent = 'Link copiado';
+      input.hidden = true;
+    } catch {
+      message.textContent = 'Copie o link abaixo';
+      input.value = url;
+      input.hidden = false;
+      input.select();
+    }
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const d = button.dataset;
+    if (button.id==='follow') {
+      follow(followed===current.id ? null : current.id);
+      button.textContent = followed ? 'Deixar de acompanhar' : 'Acompanhar';
+      render();
+    } else if (d.view || button.id==='clear') {
+      if (d.view) view = d.view;
+      $('search').value = '';
+      render();
+      if (!d.view) $('search').focus();
+    } else if (d.round) {
+      selectedRound = Number(d.round);
+      render();
+    } else {
+      const kind = Object.keys(labels).find(k => d[k]);
+      if (!kind) return;
+      if (current) stack.push({...current,focus:focusKey(button),top:dialog.scrollTop});
+      else opener = focusKey(button);
+      openDetail({kind,id:d[kind]});
+    }
+  });
+  $('search').oninput = render;
+  $('search').onkeydown = event => {
+    if (event.key==='Enter') $('content').querySelector('[data-team],[data-player]')?.click();
+  };
+  $('close').onclick = closeDetails;
+  $('back').onclick = () => history.back();
+  dialog.oncancel = event => {
+    event.preventDefault();
+    closeDetails();
+  };
+  $('share').onclick = $('shareDetail').onclick = share;
+  window.addEventListener('hashchange',readLink);
+
+  async function poll() {
+    clearTimeout(timer);
+    if (fetching || document.hidden) return;
+    fetching = true;
+    $('retry').disabled = true;
+    try {
+      const get = url => fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+      let response, fallback = false;
+      try {
+        response = await get(pages ? feed+'?v='+Math.floor(Date.now()/10000) : '/api/original/draft');
+        if (!response.ok) throw new Error();
+      } catch (error) {
+        if (data || (!pages && response?.status!==404)) throw error;
+        response = await get('./draft.json');
+        fallback = true;
+      }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (!Array.isArray(result.games) || !Array.isArray(result.teams) || !Array.isArray(result.players)) throw new Error();
+      if (data && result.version<data.version) throw new Error();
+      const next = JSON.stringify(result);
+      if (next!==signature) {
+        const first = !data;
+        const top = window.scrollY;
+        data = result;
+        render();
+        if (first) readLink();
+        else if (current) drawDetail(true);
+        if (!first) window.scrollTo(0,top);
+        signature = next;
+      }
+      $('connection').textContent = fallback ? 'Exibindo a cópia inicial. Tentando atualizar…' : '';
+      $('retry').hidden = !fallback;
+      $('updated').textContent = data.updatedAt ? 'Atualizado em '+clock.format(data.updatedAt)+' · Brasília'
+        : 'Consulta em '+clock.format(Date.now())+' · Brasília';
+    } catch {
+      $('connection').textContent = data ? 'Sem conexão. Exibindo os últimos dados recebidos.'
+        : 'Campeonato indisponível. Tentando reconectar…';
+      $('retry').hidden = false;
+    } finally {
+      $('detailConnection').hidden = !$('connection').textContent;
+      $('detailConnection').textContent = $('connection').textContent;
+      fetching = false;
+      $('retry').disabled = false;
+      if (!document.hidden) timer = setTimeout(poll,pages ? 10000 : 5000);
+    }
+  }
+  $('retry').onclick = poll;
+  document.addEventListener('visibilitychange',poll);
+  poll();
+})();
