@@ -1,4 +1,3 @@
-// A classificação do Draft e as tabelas históricas são amostras independentes.
 (() => {
   'use strict';
 
@@ -17,24 +16,6 @@
     return rows;
   }
 
-  function history(base=globalThis.ebcsPublic, season=globalThis.EBCSSeason) {
-    if (!base) return [];
-    const links = base.fingerprint && base.fingerprint===season?.fingerprint ? season.links : [];
-    const byId = new Map(links?.map(link => [link.playerId,link]));
-    const rows = [];
-    for (const {id,name,provisional,summary:s} of base.players) {
-      if (provisional!==false || !(s?.amostras_rating>=4) || !Number.isFinite(s.rating)) continue;
-      const link = byId.get(id);
-      rows.push({
-        id, nick:link?.nick || name, team:null, count:s.amostras_rating,
-        ...profile('https://steamcommunity.com/profiles/'+link?.steamId,link?.avatar),
-        rating:s.rating, kills:s.kills, deaths:s.deaths, assists:s.assists, damage:s.damage,
-        kd:s.kd, adr:s.adr, kast:s.kast, hsPct:s.hs_pct, firstKills:s.first_kills
-      });
-    }
-    return rank(rows,'rating');
-  }
-
   // A projeção pública já consolida apenas mapas encerrados, incluindo o mata-mata.
   // Versões anteriores da súmula só trazem abates. Nunca comparar abates com ratings.
   function draft(players) {
@@ -46,21 +27,5 @@
     })),field);
   }
 
-  // No histórico o escudo representa o elenco atual. O nick só orienta a ilustração,
-  // sem transferir o vínculo da Steam, o avatar nem as estatísticas entre cadastros.
-  function teamForSpotlight(player, roster) {
-    if (player.team!=null) return player.team;
-    if (player.steamUrl) {
-      const url = player.steamUrl.replace(/\/$/,'');
-      const linked = roster.filter(p => p.steamUrl?.replace(/\/$/,'')===url);
-      if (linked.length) return linked.length===1 ? linked[0].team : null;
-    }
-    const key = nick => nick.trim().normalize('NFC').toLocaleLowerCase('pt-BR');
-    const nick = key(player.nick);
-    const matches = roster.filter(p => key(p.nick)===nick);
-    if (!nick || matches.length!==1 || (player.steamUrl && matches[0].steamUrl)) return null;
-    return matches[0].team;
-  }
-
-  globalThis.MvpEngine = {history,draft,teamForSpotlight,profile};
+  globalThis.MvpEngine = {draft,profile};
 })();

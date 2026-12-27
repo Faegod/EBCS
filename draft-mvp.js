@@ -27,7 +27,7 @@
 
   // Só na revelação do retrato. O polling não deve disparar uma nova comemoração.
   function celebrate(root) {
-    const portrait = root.querySelector('.mvp-reveal .mvp-portrait');
+    const portrait = root.querySelector('.mvp-reveal .mvp-champion .mvp-portrait');
     if (!portrait?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const radius = portrait.clientWidth * .34;
     for (let i=0; i<32; i++) {
@@ -49,30 +49,30 @@
     }
   }
 
-  function create({avatar,nick,stat,text,name,normalize,emblem}) {
-    const link = (p,historic) => `data-${historic ? 'glacon' : 'player'}="${text(p.id)}" aria-haspopup="dialog"`;
+  function create({avatar,nick,stat,text,name,emblem}) {
+    const link = p => `data-player="${text(p.id)}" aria-haspopup="dialog"`;
     const steam = p => p.steamUrl
       ? `<a class="mvp-steam" href="${text(p.steamUrl)}" rel="noopener noreferrer" target="_blank">Perfil Steam ${arrow}</a>` : '';
-    const sample = (p,historic) => `${p.count} ${historic ? 'tabela' : 'mapa'}${p.count===1 ? '' : 's'}`;
+    const sample = p => `${p.count} mapa${p.count===1 ? '' : 's'}`;
     const kda = p => ['kills','deaths','assists'].map(k => stat(p,k)).join(' / ');
     const metric = (value,label) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
 
-    function spotlight(p,historic,byKills,tied,players) {
+    function spotlight(p,byKills,tied) {
       const ratio = Number.isFinite(p.hsPct) ? 'hsPct' : 'kast';
       return `<article class="mvp-card" aria-label="Primeiro lugar">
-        ${emblem(MvpEngine.teamForSpotlight(p,players))}
+        ${emblem(p.team)}
         <div class="mvp-champion">
-          <button id="mvpWinner" ${link(p,historic)}>
+          <button id="mvpWinner" ${link(p)}>
             <span class="mvp-portrait">${avatar(p)}${medal}</span>
             <strong>${nick(p)}</strong>
-            ${historic ? '' : `<small>${name(p.team)}</small>`}
+            <small>${name(p.team)}</small>
           </button>
           ${steam(p)}
         </div>
         <div class="mvp-performance">
           <div class="mvp-score">
             <div><strong>${stat(p,byKills ? 'kills' : 'rating')}</strong>
-              <span>${byKills ? 'Abates' : historic ? 'Rating médio' : 'Rating'} · ${sample(p,historic)}</span>
+              <span>${byKills ? 'Abates' : 'Rating'} · ${sample(p)}</span>
             </div>
             <span class="mvp-award">${star}${tied ? '1º lugar' : 'MVP'}</span>
           </div>
@@ -84,7 +84,7 @@
       </article>`;
     }
 
-    function leaders(rows,historic) {
+    function leaders(rows) {
       const has = key => rows.some(p => Number.isFinite(p[key]));
       const categories = [
         ['kills','Abates'],['damage','Dano'],
@@ -96,31 +96,19 @@
         const winners = rows.filter(p => p[key]===max);
         const first = winners[0];
         if (!first) return `<div class="mvp-missing"><span>Aguardando dados</span><span>${label}</span></div>`;
-        return `<button id="mvp-${key}" ${link(first,historic)}>${avatar(first)}
+        return `<button id="mvp-${key}" ${link(first)}>${avatar(first)}
           <span>${nick(first)}${winners.length>1 ? `<small> + ${winners.length-1}</small>` : ''}</span>
           <span><strong>${stat(first,key)}</strong>${label}</span></button>`;
       }).join('')}</div>`;
     }
 
-    function roster(players,ranked) {
-      const listed = new Set(ranked.map(p => p.id));
-      const profiles = players.filter(p => p.avatar && !listed.has(p.id));
-      if (!profiles.length) return '';
-      return `<section class="mvp-roster" aria-labelledby="mvpRoster">
-        <h3 id="mvpRoster">${listed.size ? 'Ainda sem classificação no BootCamp' : 'Perfis do BootCamp'}</h3>
-        <div>${profiles.map(p => `<button id="mvp-player-${text(p.id)}" ${link(p,false)}>
-          ${avatar(p)}<span>${nick(p)}<small>${name(p.team)}</small></span>
-        </button>`).join('')}</div>
-      </section>`;
-    }
-
-    function table(rows,historic,byKills) {
+    function table(rows,byKills) {
       return `<table class="mvp-table" aria-label="Classificação individual">
-        <thead><tr><th aria-label="Posição">#</th><th>Jogador</th><th>${historic ? 'Tabelas' : 'Mapas'}</th>
+        <thead><tr><th aria-label="Posição">#</th><th>Jogador</th><th>Mapas</th>
           <th>K/D/A</th><th>ADR</th><th>K/D</th><th>KAST</th><th aria-sort="descending">${byKills ? 'Abates' : 'Rating'}</th>
         </tr></thead><tbody>${rows.map(p => `<tr ${p.rank===1 ? 'class="mvp-first"' : ''}>
-          <td>${p.rank}º</td><th scope="row"><button id="mvp-row-${text(p.id)}" ${link(p,historic)}>
-            ${avatar(p)}<span>${nick(p)}${historic ? '' : `<small>${name(p.team)}</small>`}</span>
+          <td>${p.rank}º</td><th scope="row"><button id="mvp-row-${text(p.id)}" ${link(p)}>
+            ${avatar(p)}<span>${nick(p)}<small>${name(p.team)}</small></span>
           </button></th>
           <td>${p.count}</td><td>${kda(p)}</td><td>${stat(p,'adr')}</td>
           <td>${stat(p,'kd')}</td><td>${stat(p,'kast')}</td>
@@ -129,67 +117,43 @@
       </table>`;
     }
 
-    function render(players,previousBoard) {
-      const draft = MvpEngine.draft(players);
-      const board = this.source || (draft.length ? 'draft' : 'glacon');
-      this.board = board;
-      const historic = board==='glacon';
-      const rows = historic ? MvpEngine.history() : draft;
-      const participants = roster(players,historic ? [] : draft);
-      const byKills = rows[0]?.rating===null;
+    function render(players,previousLeaderId) {
+      const rows = MvpEngine.draft(players);
+      const leaderId = String(rows[0]?.id ?? '');
+      const reveal = previousLeaderId===leaderId ? '' : 'mvp-reveal';
+      const section = `<section id="mvp" data-leader="${text(leaderId)}" class="${reveal}" aria-labelledby="mvpTitle">`;
+      if (!rows.length) return `${section}
+        <div class="mvp-empty">
+          <span class="mvp-portrait" aria-hidden="true">${medal}${star}</span>
+          <h2 id="mvpTitle">MVP do BootCamp Natalino</h2>
+          <p>A classificação começa com a súmula do primeiro mapa encerrado.</p>
+        </div>
+      </section>`;
+
+      const byKills = rows[0].rating===null;
       const tied = rows[1]?.rank===1;
-      const intro = historic ? 'Perfis confirmados com rating em pelo menos quatro tabelas. O histórico não vale título no BootCamp Natalino.'
-        : byKills ? 'Classificação provisória por abates. Ainda não há ratings nas súmulas.'
+      const intro = byKills ? 'Classificação provisória por abates. Ainda não há ratings nas súmulas.'
         : 'Rating dos mapas encerrados, ponderado pelos rounds.' + (rows.some(p => p.ratingEstimated) ? ' * Estimativa da EBCS.' : '');
-      return `<section id="mvp" data-board="${board}" class="${previousBoard===board ? '' : 'mvp-reveal'}" aria-labelledby="mvpTitle">
-        <div class="section-head">
-          <h2 id="mvpTitle">Destaques individuais</h2>
-          <div class="mvp-source" role="group" aria-label="Origem das estatísticas">
-            <button data-source="draft" aria-pressed="${!historic}">BootCamp</button>
-            <button data-source="glacon" aria-pressed="${historic}">Histórico da Glacon</button>
-          </div>
+      return `${section}
+        <div class="section-head"><h2 id="mvpTitle">MVP do BootCamp Natalino</h2></div>
+        ${tied ? '<p class="mvp-tie">Empate na liderança · '+rows.filter(p => p.rank===1).map(nick).join(', ')+'</p>' : ''}
+        <div class="mvp-stage">
+          ${spotlight(rows[0],byKills,tied)}${leaders(rows)}
         </div>
-        ${rows.length ? `${tied ? '<p class="mvp-tie">Empate na liderança · '+rows.filter(p => p.rank===1).map(nick).join(', ')+'</p>' : ''}<div class="mvp-stage">
-          ${spotlight(rows[0],historic,byKills,tied,players)}${leaders(rows,historic)}
-        </div>
-        ${participants}
         <div class="section-head mvp-ranking"><h2>Classificação individual</h2>
           <span>${rows.length} ${rows.length===1 ? 'jogador' : 'jogadores'}</span></div>
         <p class="note">${intro}</p>
         <details class="rules"><summary>Como funciona a classificação</summary>
-          <p>${historic ? 'Cada tabela conta uma vez na média dos ratings visíveis e pode reunir várias partidas. A classificação usa a média antes do arredondamento.'
-            : 'Só entram súmulas de mapas encerrados, incluindo o mata-mata. Quando faltam ratings, a estimativa usa 1 + (abates − mortes + assistências ÷ 4) ÷ rounds.'}
+          <p>Só entram súmulas de mapas encerrados, incluindo o mata-mata. Quando faltam ratings, a estimativa usa 1 + (abates − mortes + assistências ÷ 4) ÷ rounds.
             Empates dividem a posição. Os destaques por categoria consideram os jogadores classificados.</p>
           <p>K/D/A mostra abates, mortes e assistências. K/D é a razão entre abates e mortes. ADR é o dano médio por round.
             KAST mede a porcentagem de rounds com abate, assistência, sobrevivência ou troca. O traço indica um dado ausente.</p>
         </details>
-        ${table(rows,historic,byKills)}` :
-          `<div class="mvp-empty">${star}<h3>${historic ? 'Histórico indisponível' : 'MVP em aberto'}</h3>
-            <p>${historic ? 'Nenhum perfil com quatro ratings disponível.' :
-              'A classificação do BootCamp Natalino começa com as estatísticas do primeiro mapa encerrado.'}</p>
-            <button class="text-btn" data-source="${historic ? 'draft' : 'glacon'}">Ver ${historic ? 'BootCamp' : 'histórico da Glacon'} ${arrow}</button>
-          </div>${participants}`}
+        ${table(rows,byKills)}
       </section>`;
     }
 
-    function profile(p) {
-      return `<h2 id="detailTitle" class="player-name">${avatar(p)}${nick(p)}</h2>
-        <div class="profile-meta"><span>Histórico da Glacon · ${p.rank}º lugar · ${sample(p,true)}</span>${steam(p)}</div>
-        <dl class="mvp-metrics mvp-profile">
-          ${metric(stat(p,'rating'),'Rating médio')}${metric(kda(p),'K/D/A')}
-          ${metric(stat(p,'kd'),'K/D')}${metric(stat(p,'adr'),'ADR')}
-          ${metric(stat(p,'kast'),'KAST')}${metric(stat(p,'damage'),'Dano')}
-          ${metric(stat(p,'firstKills'),'Primeiros abates')}
-        </dl>`;
-    }
-
-    function results(query) {
-      const rows = MvpEngine.history().filter(p => normalize(p.nick).includes(query));
-      return rows.length ? `<section class="results"><h3>Histórico da Glacon</h3><div class="player-results">
-        ${rows.map(p => `<button ${link(p,true)}>${avatar(p)}${nick(p)}</button>`).join('')}
-      </div></section>` : '';
-    }
-    return {render,profile,results,celebrate};
+    return {render,celebrate};
   }
   globalThis.DraftMvp = {create};
 })();

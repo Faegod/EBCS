@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const dialog = $('detail');
   const compactTable = matchMedia('(max-width:620px)');
-  const labels = {player:'jogador',team:'equipe',game:'jogo',glacon:'glacon'};
+  const labels = {player:'jogador',team:'equipe',game:'jogo'};
   const metrics = {kills:'Abates',deaths:'Mortes',assists:'Assistências',damage:'Dano',hs:'Headshots'};
   const columns = [
     ['kills','K','Abates'],['deaths','D','Mortes'],['assists','A','Assistências'],
@@ -429,13 +429,12 @@
   function results(query) {
     const teams = data.teams.filter(t => normalize(teamName(t)).includes(query) || normalize(t.name).includes(query));
     const found = data.players.filter(p => normalize(p.nick).includes(query) || teams.some(t => t.id===p.team));
-    const archive = view==='mvp' ? mvp.results(query) : '';
     return `<section class="results"><div class="section-head"><h2>Resultados da busca</h2>
       <button id="clear" class="text-btn">Limpar busca</button></div>
       ${teams.map(t => `<button data-team="${t.id}" class="result-team">${identity(t.id)}<span>Ver equipe</span></button>`).join('')}
       <div class="player-results">${found.map(playerButton).join('')}</div>
-      ${!teams.length && !found.length && !archive ? '<p class="empty">Nenhuma equipe ou jogador encontrado</p>' : ''}
-    </section>${archive}`;
+      ${!teams.length && !found.length ? '<p class="empty">Nenhuma equipe ou jogador encontrado</p>' : ''}
+    </section>`;
   }
 
   function numbers(pairs) {
@@ -604,11 +603,8 @@
   }
 
   // Um servidor LAN ainda em execução pode ter a lista antiga de arquivos públicos.
-  const mvp = window.MvpEngine && window.DraftMvp?.create({avatar,nick,stat,text,name,normalize,emblem});
-  if (!mvp) {
-    document.querySelector('nav [data-view=mvp]')?.remove();
-    delete labels.glacon;
-  }
+  const mvp = window.MvpEngine && window.DraftMvp?.create({avatar,nick,stat,text,name,emblem});
+  if (!mvp) document.querySelector('nav [data-view=mvp]')?.remove();
   function render() {
     if (!data) return;
     if (followed && !data.players.some(p => p.id===followed)) follow(null);
@@ -620,7 +616,7 @@
     $('seriesFormat').textContent = 'Semifinais em MD'+(data.playoffs?.semis ?? 1)+' e final em MD'+(data.playoffs?.final ?? 3)+'.';
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
     root.innerHTML = query ? results(query)
-      : view==='mvp' ? mvp.render(data.players,root.querySelector('#mvp')?.dataset.board)
+      : view==='mvp' ? mvp.render(data.players,root.querySelector('#mvp')?.dataset.leader)
       : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
       : view==='playoffs' ? playoffsView() : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
     if (view==='mvp' && !query) mvp.celebrate(root);
@@ -631,7 +627,7 @@
   function drawDetail(restore=false) {
     if (!current || !data) return;
     const {kind,id} = current;
-    const items = kind==='glacon' ? MvpEngine.history() : kind==='game' ? allGames() : data[kind+'s'];
+    const items = kind==='game' ? allGames() : data[kind+'s'];
     const item = items.find(o => String(o.id)===id);
     // No Pages o sinal pode terminar antes de chegar a súmula.
     const finished = kind==='game' && current.wasLive && item?.score;
@@ -640,7 +636,7 @@
     const root = $('detailBody');
     const focused = root.contains(document.activeElement) ? focusKey(document.activeElement) : null;
     const previous = dialog.scrollTop;
-    root.innerHTML = item ? {player:playerDetail,game:gameDetail,team:teamDetail,glacon:mvp?.profile}[kind](item)
+    root.innerHTML = item ? {player:playerDetail,game:gameDetail,team:teamDetail}[kind](item)
       : '<h2 id="detailTitle">Registro indisponível</h2><p>Confira os dados mais recentes na página do campeonato.</p>';
     $('back').hidden = !stack.length;
     if (!restore) {
@@ -675,22 +671,20 @@
   }
 
   function readLink() {
+    if (/^#(?:mvp\/(?:draft|glacon)|glacon\/\d+)$/.test(location.hash)) history.replaceState(null,'','#mvp');
     const [,slug,id] = location.hash.match(/^#([a-z]+)\/([\w-]+)$/) || [];
     const kind = Object.keys(labels).find(k => labels[k]===slug);
     const previous = stack.at(-1);
     stack = history.state?.draft ? history.state.stack : [];
-    const board = mvp && location.hash.match(/^#mvp(?:\/(draft|glacon))?$/);
-    const directProfile = kind==='glacon' && !history.state?.draft;
-    if ((board && (!dialog.open || view!=='mvp')) || directProfile) {
+    if (mvp && location.hash==='#mvp' && (!dialog.open || view!=='mvp')) {
       view = 'mvp';
-      mvp.source = directProfile ? 'glacon' : board[1];
       $('search').value = '';
       render();
       $('mvp')?.scrollIntoView();
     }
     if (kind) {
       const direct = !history.state?.draft;
-      if (direct) history.replaceState(null,'',directProfile ? '#mvp/glacon' : location.pathname+location.search);
+      if (direct) history.replaceState(null,'',location.pathname+location.search);
       openDetail({kind,id},!direct);
       if (previous?.kind===kind && previous.id===id) {
         dialog.scrollTop = previous.top;
@@ -746,15 +740,9 @@
       follow(followed===current.id ? null : current.id);
       button.textContent = followed ? 'Deixar de acompanhar' : 'Acompanhar';
       render();
-    } else if (d.source && button.closest('#mvp')) {
-      mvp.source = d.source;
-      history.replaceState(null,'','#mvp/'+d.source);
-      render();
     } else if (d.view || button.id==='clear') {
-      if (d.view==='mvp') {
-        mvp.source = undefined;
-        history.replaceState(null,'','#mvp');
-      } else if (d.view && view==='mvp') history.replaceState(null,'',location.pathname+location.search);
+      if (d.view==='mvp') history.replaceState(null,'','#mvp');
+      else if (d.view && view==='mvp') history.replaceState(null,'',location.pathname+location.search);
       if (d.view) view = d.view;
       if (d.view==='live') selectedRound = undefined;
       $('search').value = '';
@@ -778,11 +766,9 @@
     const query = normalize($('search').value);
     if (event.key!=='Enter' || !query || !data) return;
     const player = data.players.find(p => normalize(p.nick)===query);
-    const historical = view==='mvp' && MvpEngine.history().find(p => normalize(p.nick)===query);
     const exactTeam = data.teams.find(t => normalize(teamName(t))===query || normalize(t.name)===query);
-    const target = historical && (!player || mvp.board==='glacon') ? '[data-glacon="'+historical.id+'"]'
-      : player ? '[data-player="'+CSS.escape(player.id)+'"]'
-      : exactTeam ? '[data-team="'+exactTeam.id+'"]' : '[data-team],[data-player],[data-glacon]';
+    const target = player ? '[data-player="'+CSS.escape(player.id)+'"]'
+      : exactTeam ? '[data-team="'+exactTeam.id+'"]' : '[data-team],[data-player]';
     $('content').querySelector(target)?.click();
   };
   $('close').onclick = closeDetails;
