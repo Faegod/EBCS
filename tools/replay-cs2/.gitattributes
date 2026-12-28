@@ -1,0 +1,2 @@
+# O formato de patch usa um espaço para cada linha de contexto vazia.
+*.patch -text whitespace=-blank-at-eol

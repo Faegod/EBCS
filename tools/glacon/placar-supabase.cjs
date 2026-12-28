@@ -62,9 +62,16 @@ function sincronizador({enviar,ler=lerPainel,agora=Date.now,log=console.log}) {
       try {
         await enviar(atual===publicado?null:draft,live)
       } catch(e) {
-        if(e.codigo!=='P0002' || atual!==publicado) throw e
-        publicado=undefined
-        await enviar(draft,live)
+        if(e.codigo==='P0002' && atual===publicado) {
+          publicado=undefined
+          await enviar(draft,live)
+        } else if(e.codigo==='22023' && publicado===undefined && atual.includes('"replay":')) {
+          // Uma edição anterior ao recurso pode já estar publicada com esta
+          // versão. O servidor ainda compara a íntegra das súmulas no reenvio.
+          const anterior=JSON.parse(atual,(k,v)=>k==='replay'?undefined:v)
+          await enviar(anterior,live)
+          log('Súmulas confirmadas. Os replays serão enviados na próxima revisão.')
+        } else throw e
       }
       publicado=atual
       parcial=assinatura

@@ -18,7 +18,7 @@ test('Glacon • configuração, DPAPI fora da base, cópias rotativas, restaura
   for(const file of ['backup','restaurar','iniciar','desktop'])
     fs.copyFileSync(path.resolve('tools/glacon/'+file+'.cjs'),path.join(app,file+'.cjs'))
   fs.cpSync(path.resolve('live'),path.join(app,'live'),{recursive:true,filter:f=>!path.extname(f)||f.endsWith('.cjs')})
-  for(const f of ['central-dados.js','ranking-data.js','central-maps.js']) fs.copyFileSync(path.resolve(f),path.join(app,f))
+  for(const f of ['central-dados.js','ranking-data.js','central-maps.js','replay-data.js']) fs.copyFileSync(path.resolve(f),path.join(app,f))
   const file=path.join(dir,'ebcs.sqlite.original.sqlite')
   const store=new Store(file,90000,true)
   const draft=new Draft(store,true)

@@ -21,6 +21,23 @@ test('Código privado vai apenas no corpo da RPC fixa, sem redirecionamento',asy
   await enviar(agenda,vazio)
 })
 
+test('A primeira publicação de uma edição antiga preserva a versão e envia os replays na próxima revisão',async()=>{
+  const draft=structuredClone(agenda),live=structuredClone(vazio),pedidos=[]
+  draft.games[0].replay='gz:teste'
+  const tick=sincronizador({
+    ler:async parcial=>parcial?live:draft,log:()=>{},
+    enviar:async d=>{
+      pedidos.push(structuredClone(d))
+      if(pedidos.length===1) throw Object.assign(Error(),{codigo:'22023'})
+    }
+  })
+  await tick()
+  assert.deepEqual(pedidos[1],agenda)
+  live.version=++draft.version
+  await tick()
+  assert.deepEqual(pedidos[2],draft)
+})
+
 test('Falhas de versão, rede ou autorização não mostram o código nem a resposta privada',async()=>{
   for(const code of ['42501','22023','P0002','outro']){
     const enviar=supabase(codigo,async()=>Response.json({code,message:codigo},{status:400}))

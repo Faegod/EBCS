@@ -629,6 +629,7 @@
       <div class="score-summary"><button data-team="${g.a}">${identity(g.a)}</button>
         ${g.score ? pair(g) : '<span class="versus">VS</span>'}
         <button data-team="${g.b}">${identity(g.b)}</button></div>
+      ${g.score ? EBCSAcervo.replayButtons(g.id,EBCSAcervo.match(data,g)) : ''}
       ${g.score ? '<p class="note stat-key"><span><strong>K</strong> · Abates</span><span>D · Mortes</span><span>A · Assistências</span><span>HS · Headshots</span><span>ADR · Dano médio por round</span></p>'
         +boxscore(g,g.a)+boxscore(g,g.b)+'<p class="note">O traço indica um dado ainda não informado.</p>'
         : rosters(g)+'<p class="note">A súmula ainda não foi publicada.</p>'}`;
@@ -790,6 +791,11 @@
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
+    if ((d.replay || d.replay3d) && button.closest('#detailBody')) {
+      const game=allGames().find(g=>String(g.id)===(d.replay || d.replay3d));
+      if (game?.score) EBCSAcervo.watch(EBCSAcervo.match(data,game),null,null,!!d.replay3d);
+      return;
+    }
     if (button.id==='viewGames') {
       const target = data.games.every(g => g.score) ? 'playoffs' : 'games';
       const gamesTab = document.querySelector('nav [data-view="'+target+'"]');

@@ -3,6 +3,7 @@ const {check,clean}=require('./input.cjs')
 const {fixtures}=require('./draft-round.cjs')
 const {mapsOf}=require('./draft-playoffs.cjs')
 const {title}=require('./draft-event.cjs')
+const {attach}=require('./draft-replay.cjs')
 
 function schema(store) {
   store.db.exec(`
@@ -41,6 +42,10 @@ function current(store,owner) {
   const snapshot=require('./draft.cjs').publicDraft(store,owner,false)
   const row=store.get('SELECT data FROM draft_revisions WHERE owner=? AND version=?',owner,snapshot.version)
   const files=row && JSON.parse(row.data).files
+  return {snapshot,sources:sourcesFor(store,owner,snapshot,files)}
+}
+
+function sourcesFor(store,owner,snapshot,files) {
   const matches=fixtures(store,owner)
   const sources={}
   for(const game of snapshot.games.concat(mapsOf(snapshot.playoffs))) {
@@ -50,7 +55,11 @@ function current(store,owner) {
     else if(m && store.get('SELECT 1 FROM events WHERE game=? AND server=? LIMIT 1',m.id,m.draft.serverId))
       sources[game.id]={match:m.id,server:m.draft.serverId}
   }
-  return {snapshot,sources}
+  return sources
+}
+
+function replays(store,owner,snapshot,files) {
+  attach(store,owner,snapshot,sourcesFor(store,owner,snapshot,files),read)
 }
 
 function archive(store,owner) {
@@ -83,6 +92,7 @@ function editions(store,owner,privateView=false,includeCurrent=true) {
   function append({snapshot,sources}) {
     const games=snapshot.games.concat(mapsOf(snapshot.playoffs))
     if(!games.some(g=>g.score)) return
+    attach(store,owner,snapshot,sources,read)
     for(const game of games) game.log=privateView && !!sources[game.id]
     editions.push({...snapshot,id:snapshot.version,title:snapshot.title || title,
       date:snapshot.date || '2026-12-27',kind:snapshot.kind || 'campeonato'})
@@ -107,6 +117,10 @@ function download(store,owner,version,game) {
     store.get('SELECT max(version) AS v FROM draft_revisions WHERE owner=?',owner).v===version &&
     current(store,owner).sources[game]
   check(source,'Log indisponível. Atualize o acervo.',404)
+  return read(store,owner,source)
+}
+
+function read(store,owner,source) {
   const text=source.file ? store.get('SELECT content FROM draft_files WHERE owner=? AND digest=?',owner,source.file)?.content :
     store.db.prepare('SELECT message FROM events WHERE game=? AND server=? ORDER BY id')
       .all(source.match,source.server).map(r=>r.message).join('\n')
@@ -114,4 +128,4 @@ function download(store,owner,version,game) {
   return clean(text)
 }
 
-module.exports={schema,directory,archive,editions,download}
+module.exports={schema,directory,archive,editions,download,replays}

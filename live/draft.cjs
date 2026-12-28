@@ -150,8 +150,10 @@ function publicDraft(store,owner,includeArchive=true) {
     if(!player.avatar && photo) player.avatar=photo
   }
   const past=includeArchive ? archive.editions(store,owner,false,false) : null
-  return {...(past?.editions.length && {archive:past}),...eventFields(state),version:row?.version??0,updatedAt:row?.at??null,teams,games,standings:ordered(rows,playoffs),playoffs,
+  const snapshot={...(past?.editions.length && {archive:past}),...eventFields(state),version:row?.version??0,updatedAt:row?.at??null,teams,games,standings:ordered(rows,playoffs),playoffs,
     ranking:ranks,players}
+  if(includeArchive && finished.length) archive.replays(store,owner,snapshot,state.files)
+  return snapshot
 }
 
 function label(value,field,max=40,optional=false) {

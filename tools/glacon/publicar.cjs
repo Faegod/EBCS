@@ -21,7 +21,9 @@ function github(token,request=fetch) {
   if(!tokenValido(token)) throw new Aviso('Cole o token refinado inteiro, começando por github_pat_.',401)
   return async (args,body)=>{
     const caminho=body ? args[2] : args[0]
-    const permitido=['draft.json','draft-live.json'].some(nome=>
+    const replay=body ? caminho : caminho?.replace(/\?ref=draft-dados$/,'')
+    const permitido=(replay?.startsWith(destino) && /^replays\/[a-f0-9]{64}\.json$/.test(replay.slice(destino.length)) &&
+      (body || caminho===replay+'?ref=draft-dados')) || ['draft.json','draft-live.json'].some(nome=>
       caminho===destino+nome+(body?'':'?ref=draft-dados'))
     if(!permitido || (body && (args[1]!=='PUT' || body.branch!=='draft-dados')))
       throw new Aviso('Destino de publicação inválido.')

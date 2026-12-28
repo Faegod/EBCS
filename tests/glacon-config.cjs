@@ -19,7 +19,7 @@ function instalar(t) {
   fs.cpSync(path.join(__dirname,'../live'),path.join(app,'live'),{
     recursive:true,filter:arquivo=>arquivo.endsWith('.cjs') || path.basename(arquivo)==='live'
   })
-  for(const nome of ['central-maps.js','central-dados.js','ranking-data.js'])
+  for(const nome of ['central-maps.js','central-dados.js','ranking-data.js','replay-data.js'])
     fs.copyFileSync(path.join(__dirname,'..',nome),path.join(app,nome))
   fs.writeFileSync(path.join(dados,'ebcs.sqlite.original.sqlite'),'')
   return {dados,...require(path.join(app,'iniciar.cjs'))}

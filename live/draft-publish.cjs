@@ -1,7 +1,9 @@
 'use strict'
-// O site estático lê um único JSON de uma branch só de dados.
+// O site estático lê a agenda e baixa cada replay somente ao abrir o mapa.
 // Nenhum arquivo do diretório de trabalho participa dessa publicação.
 const {execFile}=require('node:child_process')
+const {gunzipSync}=require('node:zlib')
+const {hash}=require('./input.cjs')
 const {publicDraft}=require('./draft.cjs')
 const {draftLive}=require('./draft-live.cjs')
 const {title}=require('./draft-event.cjs')
@@ -21,13 +23,29 @@ function github(args,body) {
     proc.stdin.end(body ? JSON.stringify(body) : undefined)
   })
 }
-async function upload(snapshot,api=github) {
+function games(data) {
+  return [data,...(data.archive?.editions || [])].flatMap(e=>
+    e.games.concat((e.playoffs?.series || []).flatMap(s=>s.games)))
+}
+
+async function upload(data,api=github) {
+  const snapshot=structuredClone(data)
+  const assets=new Map()
+  for(const game of games(snapshot)) {
+    if(!game.replay?.startsWith('gz:')) continue
+    const text=gunzipSync(Buffer.from(game.replay.slice(3),'base64'),{maxOutputLength:8*1024*1024}).toString()+'\n'
+    const id=hash(text)
+    assets.set(id,text)
+    game.replay='gh:'+id
+  }
   const current=await api([route+'?ref='+branch])
   const json=JSON.stringify(snapshot)+'\n'
   if(current) {
     const before=Buffer.from(current.content,'base64').toString('utf8')
     if(before===json) return
     const prior=JSON.parse(before)
+    const oldGames=games(prior)
+    for(const game of oldGames) if(game.replay?.startsWith('gh:')) assets.delete(game.replay.slice(3))
     // O painel anterior publicou a mesma revisão sem as duas colunas derivadas.
     const addRounds=prior.standings?.every(r=>!('roundsFor' in r) && !('roundsAgainst' in r)) &&
       snapshot.standings.every(r=>Number.isInteger(r.roundsFor) && Number.isInteger(r.roundsAgainst))
@@ -37,8 +55,21 @@ async function upload(snapshot,api=github) {
     const upgrade=playoffs && !prior.playoffs && JSON.stringify(legacy)===JSON.stringify(prior)
     // As fotos de capitães mudam independentemente da versão das súmulas.
     const withoutPhotos=data=>JSON.stringify({...data,players:data.players.map(({avatar,...p})=>p)})
-    const equivalent=prior.version===snapshot.version && withoutPhotos(prior)===withoutPhotos(comparable)
+    const comparableCopy=structuredClone(comparable)
+    games(comparableCopy).forEach((g,i)=>{if(!oldGames[i]?.replay) delete g.replay})
+    const equivalent=prior.version===snapshot.version && withoutPhotos(prior)===withoutPhotos(comparableCopy)
     if(!upgrade && !equivalent && prior.version>=snapshot.version) throw Error('A versão do GitHub está mais avançada ou diverge da versão local.')
+  }
+  for(const [id,text] of assets) {
+    const file='repos/Faegod/EBCS/contents/replays/'+id+'.json'
+    const saved=await api([file+'?ref='+branch])
+    if(saved) {
+      if(hash(Buffer.from(saved.content,'base64'))!==id) throw Error('Replay divergente no GitHub.')
+      continue
+    }
+    await api(['--method','PUT',file,'--input','-'],{
+      branch,message:'Adiciona replay público da EBCS',content:Buffer.from(text).toString('base64')
+    })
   }
   await api(['--method','PUT',route,'--input','-'],{
     branch,sha:current?.sha,message:'Atualiza dados públicos do '+title+' · '+snapshot.version,

@@ -1,0 +1,111 @@
+.rp-actions,.rp-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-actions .btn,.rp-options .btn{min-height:44px}
+.ac-list .rp-actions{margin:16px 4px 0}
+#detailBody .rp-actions{justify-content:center}
+.rp-actions svg{color:var(--gold)}
+.rp-options{gap:8px 16px}
+.rp-loading{display:flex;align-items:center;justify-content:center;gap:16px}
+.rp-loading{min-height:96px}
+.rp-loading svg{width:36px;height:36px;stroke:var(--gold);stroke-width:1.5}
+.rp-loading circle{opacity:.48}
+.rp-loading path{stroke-width:3;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+  .rp-loading path{animation:rp-scan 1.2s linear infinite}
+}
+@keyframes rp-scan{to{transform:rotate(1turn)}}
+.rp.rp-3d{width:100%;max-height:100dvh;height:100dvh;border:0;border-radius:0}
+.rp-3d[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.rp-3d .rp-body{padding:0;gap:0;grid-template-rows:minmax(0,1fr)}
+.rp-3d iframe{display:block;width:100%;height:100%;border:0}
+.ac-tools .rp-local,.rp button,.rp select{min-height:44px}
+.rp{
+  width:min(1080px,96vw);max-height:96dvh;overscroll-behavior:contain;
+  background:var(--paper);padding:0;border-color:var(--edge);
+  font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.rp:not(.rp-3d):not(:has(canvas)){width:min(440px,96vw)}
+.rp::backdrop{background:#050709e0}
+.rp p{margin:0;font-size:13px;color:var(--muted)}
+.rp :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.rp :is(button,select){padding:0 12px;border-radius:4px}
+.rp button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.rp button:hover:not(:disabled){background:#ffffff10}
+.rp button:disabled{opacity:.4;cursor:default}
+.rp-head,.rp-score,.rp-track,.rp-controls,.rp-floor{display:flex;align-items:center;gap:8px}
+.rp-head{position:sticky;top:0;z-index:1;padding:8px 12px 8px 20px;border-bottom:1px solid var(--edge);background:var(--surface)}
+.rp-head h2{margin:0 auto 0 0;font:600 22px/1.1 Barlow,sans-serif}
+.rp-head button:last-child{width:44px}
+.rp-head [aria-expanded],.rp-floor button{font-size:13px;font-weight:500;white-space:nowrap}
+.rp-head [aria-expanded=true],.rp-floor [aria-pressed=true]{background:#ffffff0d;color:var(--gold)}
+.rp-body{display:grid;grid-template-columns:minmax(0,1fr);padding:20px;gap:16px}
+.rp-body:has(canvas){padding:0;gap:0}
+.rp-body:has(.rp-stats:not([hidden])){grid-template-columns:minmax(0,1fr) 344px}
+.rp-stage{min-width:0;padding:12px 20px 16px;display:flex;flex-direction:column;align-items:center}
+.rp-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;width:100%;min-height:40px}
+.rp-score bdi{font-weight:600}
+.rp-score bdi:first-child{text-align:right}
+.rp-score strong{font:600 28px/1 Barlow,sans-serif;white-space:nowrap}
+.rp [data-side=CT]{--team:#70d6ff}
+.rp [data-side=TR]{--team:#ffbe63}
+.rp-score bdi,.rp-line strong{color:var(--team)}
+.rp-floor{justify-content:center;gap:4px;margin:4px 0}
+.rp-floor [data-current]{border-bottom:2px solid var(--gold)}
+.rp canvas{width:min(100%,max(320px,96dvh - 312px));height:auto;aspect-ratio:1;cursor:crosshair}
+.rp-stage:has(.rp-floor:not([hidden])) canvas{
+  width:min(100%,max(320px,130dvh - 400px));clip-path:inset(16% 0);
+  margin-block:calc(min(100%,max(320px,130dvh - 400px)) * -.16)
+}
+.rp-event,.rp-player{display:grid;place-items:center;min-height:32px;text-align:center;font-size:13px}
+.rp-event{display:flex;flex-wrap:wrap;justify-content:center;font-weight:500;min-height:44px}
+.rp-event .rp-jump{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.rp-player{color:var(--gold);margin-top:4px}
+.rp-track{width:100%;gap:12px;font-size:13px;color:var(--muted);white-space:nowrap}
+.rp-track input{padding:0;margin:0;min-height:40px;accent-color:var(--gold);cursor:pointer}
+.rp-controls{justify-content:center;width:100%}
+.rp .rp-controls button{width:44px;flex-shrink:0}
+.rp .rp-controls select{padding:0 8px;background:var(--surface)}
+.rp .rp-play,.rp .rp-play:hover:not(:disabled){background:var(--gold);color:var(--paper)}
+.rp .rp-play:hover:not(:disabled){background:#f0d8a8}
+.rp .rp-play svg{stroke-width:2.5}
+.rp-stage p{margin:12px 0 0;text-align:center;max-width:64ch}
+.rp-stats{padding:16px;background:var(--surface);border-left:1px solid var(--edge)}
+.rp-roster{display:grid;gap:16px}
+.rp .rp-line{
+  width:100%;display:grid;grid-template-columns:minmax(0,1fr) 36px repeat(3,26px);gap:4px;
+  min-height:44px;align-items:center;text-align:right;border-radius:0;padding:0 4px;
+  border-bottom:1px solid var(--edge);font-size:13px
+}
+.rp div.rp-line{font-size:12px;color:var(--muted)}
+.rp-line strong{font-size:14px;text-align:left}
+.rp-line[aria-pressed=true]{background:#ffffff10;box-shadow:inset 2px 0 var(--team)}
+.rp-line[data-dead]{color:var(--muted)}
+.rp-id{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.rp-id bdi{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rp-id b{display:grid;place-items:center;flex:none;width:24px;height:24px;color:#09131e;background:var(--team);border-radius:4px}
+.rp [data-side=TR] .rp-id b{border-radius:50%}
+.rp [data-dead] b{background:#35393d;color:var(--muted)}
+.rp-line:not([data-blind]) svg{display:none}
+.rp-line[data-c4] b{border:2px solid #ff6852}
+.rp-line .rp-id::after{content:attr(data-level);margin-left:auto}
+.rp-stats p{margin:16px 4px 0}
+@media(max-width:840px){
+  .rp{width:100%;max-height:100dvh;border:0;border-radius:0}
+  .rp .rp-body:has(.rp-stats:not([hidden])){grid-template-columns:minmax(0,1fr)}
+  .rp-head{padding:4px 8px 4px 12px;gap:4px}
+  .rp-head h2{font-size:20px}
+  .rp-head button[aria-expanded]{padding-inline:8px}
+  .rp-stage,.rp-stats{padding:8px 12px 16px}
+  .rp-stats{border:0}
+  .rp-roster{grid-template-columns:repeat(auto-fit,minmax(min(100%,304px),1fr))}
+  .rp-score{gap:8px;font-size:13px}
+  .rp-score strong{font-size:24px}
+  .rp-controls{gap:4px}
+  .rp .rp-controls select,.rp .rp-floor button{padding-inline:4px;font-size:13px}
+  .rp-stage p{text-align:left;font-size:12px}
+  .rp-track{gap:8px}
+  .rp .rp-line{grid-template-columns:minmax(0,1fr) 32px repeat(3,24px)}
+}
+@media(max-width:400px){
+  .rp-actions .btn{padding-inline:8px;font-size:12px;gap:4px}
+  .rp-actions svg{width:16px}
+}

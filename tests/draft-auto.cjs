@@ -357,7 +357,7 @@ if(process.env.EBCS_LOG_DIR) test('Reprodução privada da Glacon por lotes, ord
   assert.equal(files.length,12)
   let completed=0,draws=0
   for(const [i,file] of files.entries()) {
-    const {read,save,send}=setup(t)
+    const {store,read,save,send}=setup(t)
     const lines=clean(fs.readFileSync(path.join(dir,file),'utf8')).split('\n')
     // Simula o cadastro prévio a partir da primeira tabela de jogadores do log.
     // O receptor recebe os mesmos eventos em lotes, sem o confronto nem o mapa.
@@ -378,6 +378,13 @@ if(process.env.EBCS_LOG_DIR) test('Reprodução privada da Glacon por lotes, ord
     const [g]=state.games
     assert.equal(g.arena,'Arena '+(i%3+1))
     assert.equal(state.bindings[0].ct,1)
+    // Estes lotes são de uma LAN anterior à data padrão do BootCamp.
+    const snapshot=publicDraft(store,owner)
+    const archive=require('../live/draft-archive.cjs').download(store,owner,snapshot.version,g.id)
+    const replay=require('../live/draft-replay.cjs').build({...snapshot,date:'2026-12-13'},g,archive)
+    assert.equal(replay.rounds.length,g.score[0]+g.score[1])
+    assert.equal(replay.rounds[0].ct,1)
+    assert.equal(replay.rounds[12].ct,0)
     if(reference.status==='finished') {
       assert.deepEqual(g.score,[...reference.score].reverse(),file+' · '+state.bindings[0].resultIssue)
       completed++
