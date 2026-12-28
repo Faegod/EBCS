@@ -22,7 +22,7 @@ test('Replay do Acervo e da súmula • Nuke, estatísticas, busca e teclado',as
   await once(lan,'listening')
   t.after(()=>lan.close())
   const url='http://127.0.0.1:'+lan.address().port+'/EBCS/draft.html'
-  const browser=await chromium.launch({channel:'chrome'})
+  const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--ignore-gpu-blocklist']})
   t.after(()=>browser.close())
   const page=await browser.newPage({reducedMotion:'reduce'})
   page.setDefaultTimeout(6000)
@@ -79,11 +79,44 @@ test('Replay do Acervo e da súmula • Nuke, estatísticas, busca e teclado',as
   await page.waitForSelector('.rp',{state:'detached'})
   assert.ok(await page.isVisible('#detail'))
   assert.ok(!requests.some(s=>s.endsWith('/log')))
-  // O fluxo 3D só conversa com o player de demos. Nenhum arquivo do 2D é solicitado.
+  // A Mirage no navegador deve funcionar mesmo sem serviço auxiliar.
+  const local=[]
+  page.on('request',r=>{if(new URL(r.url()).port==='3217')local.push(r.url())})
+  await page.route('http://127.0.0.1:3217/**',route=>route.abort())
+  await enter('#detail .rp-watch3d')
+  assert.equal(await page.getAttribute('.rp input[type=file]','accept'),'.dem')
+  await page.locator('.rp input[type=file]').setInputFiles({
+    name:'invalida.dem',mimeType:'application/octet-stream',buffer:Buffer.from('log do servidor '.repeat(4))})
+  await page.waitForSelector('.rp-error')
+  assert.match(await page.innerText('.rp-error'),/demo .*válida/)
+  await enter('.rp .rp-preview')
+  await page.waitForSelector('.rp-play:enabled',{timeout:18000})
+  assert.ok(await page.isVisible('.rp-scene'))
+  assert.equal(await page.locator('.rp-round option').count(),23)
+  assert.equal(await page.locator('.rp-camera option').count(),4)
+  for(const width of [320,390,768,1440]) {
+    await page.setViewportSize({width,height:844})
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())))
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.rp,.rp-mode,.rp-head,.rp-controls,.rp-cameras')]
+      .every(el=>el.scrollWidth<=el.clientWidth+1)),width+' px no 3D')
+  }
+  await page.selectOption('.rp-camera','olhos')
+  const time=await page.inputValue('.rp-track input')
+  await enter('[data-mode="2d"]')
+  assert.ok(!await page.isVisible('.rp-scene'))
+  await enter('[data-mode="3d"]')
+  assert.equal(await page.inputValue('.rp-track input'),time)
+  await page.locator('.rp-track input').press('End')
+  assert.equal(await page.innerText('.rp-score strong'),'10 × 13')
+  assert.deepEqual(local,[])
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.rp',{state:'detached'})
+  await page.goto(url+'#jogo/13')
+  await page.waitForSelector('#detail .rp-watch3d')
+  // A Nuke ainda usa o player privado no computador.
   assert.ok(!requests.some(s=>s==='/api/estado'))
   const after2D=requests.length
   await page.setViewportSize({width:390,height:844})
-  await page.route('http://127.0.0.1:3217/**',route=>route.abort())
   await enter('#detail .rp-watch3d')
   assert.ok(await page.isVisible('.rp-loading'))
   await page.waitForSelector('.rp-options',{timeout:8500})
@@ -116,7 +149,7 @@ test('Replay do Acervo e da súmula • Nuke, estatísticas, busca e teclado',as
   assert.equal(address,'http://127.0.0.1:3217/')
   const iframe=page.frames().find(f=>f.url().startsWith(address))
   const params=new URLSearchParams(new URL(iframe.url()).hash.slice(1))
-  assert.equal(params.get('map'),'de_mirage')
+  assert.equal(params.get('map'),'de_nuke')
   assert.equal(params.get('score'),'12-12')
   assert.match(params.get('kd'),/^(?:\d+\.\d+,){4}\d+\.\d+~(?:\d+\.\d+,){4}\d+\.\d+$/)
   assert.equal(await iframe.evaluate(()=>window.replies),0)

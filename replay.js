@@ -12,15 +12,18 @@ function set(node,value) {
 
 // A busca reconstrói o round a partir do placar e dos K/D/A de entrada.
 // Os índices são sempre os do elenco, inclusive após a troca de lados.
-function timeline({rounds,players}) {
+function timeline(data) {
+  const {rounds,players}=data;
   const score=[0,0],stats=players.map(()=>({k:0,d:0,a:0}));
   let duration=0;
   const parts=rounds.map(round=>{
     const part={...round,start:duration,score:[...score],stats:stats.map(p=>({...p})),tracks:players.map(()=>[])};
     for (const event of round.events) {
       const {p,pos,target,v,t,type}=event;
-      if (pos && type!=='grenade') part.tracks[p]?.push({t,pos});
-      if (target) part.tracks[v]?.push({t,pos:target});
+      if (!data.sample) {
+        if (pos && type!=='grenade') part.tracks[p]?.push({t,pos});
+        if (target) part.tracks[v]?.push({t,pos:target});
+      }
       count(stats,event);
     }
     reconcile(stats,round);
@@ -63,6 +66,7 @@ function timeline({rounds,players}) {
     for (const row of rows) {
       row.c4=!!row.hp && row.i===carrier;
       if (!row.hp) row.blind=0;
+      if (data.sample) continue;
       const track=round.tracks[row.i],i=track.findLastIndex(pt=>pt.t<=t);
       const a=track[i],b=track[i+1];
       if (!a) continue;
@@ -74,6 +78,7 @@ function timeline({rounds,players}) {
         row.age=0;
       }
     }
+    data.sample?.(index,t,rows);
     return {index,round,t,rows,events,plant,score:at===duration?score:round.score};
   }
   return {parts,duration,sample};
@@ -82,6 +87,7 @@ function timeline({rounds,players}) {
 function describe({type,p,v,weapon:w,kind,site},rows) {
   const name=rows[p]?.nick || '';
   if (type==='kill') return name+'  ·  '+weapon(w)+'  ·  '+rows[v]?.nick;
+  if (type==='shot') return name+' disparou';
   if (type==='death') return name+' morreu';
   if (type==='blind') return name+' cegou '+rows[v]?.nick;
   if (type==='grenade') return name+'  ·  '+grenades[kind];
@@ -92,7 +98,7 @@ function describe({type,p,v,weapon:w,kind,site},rows) {
 
 // Escala da maquete original do Ângulo. Os efeitos recebem o mesmo relógio do placar.
 const K=600/5120;
-function paint(canvas,map,{rows,events,t,plant},floor,selected) {
+function paint(canvas,map,{rows,round,events,t,plant},floor,selected) {
   const ctx=canvas.getContext('2d'),size=canvas.clientWidth;
   if (!size) return [];
   const pixels=Math.round(size*Math.min(2,devicePixelRatio));
@@ -118,16 +124,31 @@ function paint(canvas,map,{rows,events,t,plant},floor,selected) {
     ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
     ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
   }
+  // Algumas demos incluem a trajetória antes da detonação. Um log só traz o destino.
+  for (const e of round.events) {
+    if (e.type!=='grenade' || !e.path?.length || t<e.path[0][0] || t>=e.t) continue;
+    const j=e.path.findLastIndex(p=>p[0]<=t),a=e.path[j],b=e.path[j+1] || [e.t,...e.pos];
+    const u=(t-a[0])/Math.max(.001,b[0]-a[0]);
+    const pos=[1,2,3].map(i=>a[i]+(b[i]-a[i])*u);
+    if (!onFloor(pos)) continue;
+    const color=sideColor[rows[e.p]?.side] || '#ffeb91';
+    const point=project(pos);
+    for (let i=j;i>=0 && e.path[i][0]>=t-.65;i--) {
+      const start=e.path[i].slice(1);
+      if (!onFloor(start)) break;
+      line(project(start),i===j?point:project(e.path[i+1].slice(1)),color,2);
+    }
+    dot(...point,5,'#0a1422');dot(...point,3,color);
+  }
   for (const e of events) {
     const age=t-e.t;
-    if (!onFloor(e.pos)) continue;
-    if ((e.type==='hit'||e.type==='kill') && age<.6 && onFloor(e.target)) {
+    if ((e.type==='hit'||e.type==='kill') && age<.6 && onFloor(e.pos) && onFloor(e.target)) {
       const a=project(e.pos),b=project(e.target);
       ctx.save();ctx.globalAlpha=1-age/.6;
       line(a,b,'#0a1422',4);line(a,b,sideColor[rows[e.p]?.side] || '#fff',2);
       ctx.restore();
     }
-    if (e.type==='grenade' && age<e.duration) {
+    if (e.type==='grenade' && age<e.duration && onFloor(e.pos)) {
       const [x,y]=project(e.pos);
       const g={kind:e.kind,land:e.t,expire:e.t+e.duration,path:[[e.t,...e.pos.map(n=>n*K)]]};
       if (g.kind==='decoy') {
@@ -151,6 +172,13 @@ function paint(canvas,map,{rows,events,t,plant},floor,selected) {
       dot(x,y,r,'#0a1422');
       for (const d of [-1,1]) line([x-r/2,y-d*r/2],[x+r/2,y+d*r/2],color,2);
     } else {
+      if (Number.isFinite(p.yaw)) {
+        ctx.save();
+        ctx.translate(x,y);ctx.rotate(-p.yaw*Math.PI/180);
+        ctx.beginPath();ctx.moveTo(r-1,-5);ctx.lineTo(r+9,0);ctx.lineTo(r-1,5);ctx.closePath();
+        ctx.strokeStyle='#0a1422';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=color;ctx.fill();
+        ctx.restore();
+      }
       if (p.side==='CT') {
         ctx.beginPath();ctx.roundRect(x-r,y-r,2*r,2*r,4);
         ctx.strokeStyle='#0a1422';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=color;ctx.fill();
@@ -211,18 +239,42 @@ function roster(node,{teams,players}) {
   };
 }
 
-export function start(body,data,map) {
+export function start(body,data,map,{signal,threeD=false,preview=false}={}) {
   const dialog=body.closest('dialog');
   const {parts,duration,sample}=timeline(data);
   const nuke=data.map==='nuke';
+  const demo=typeof data.sample==='function',mirage=demo && data.map==='mirage';
+  const compact=matchMedia('(max-width:840px)');
+  const showRoster=!(demo && compact.matches);
+  dialog.classList.toggle('rp-demo',mirage);
   body.innerHTML=`<div class="rp-stage">
     <div class="rp-score"><bdi></bdi><strong></strong><bdi></bdi></div>
     <div class="rp-floor" ${nuke?'':'hidden'}>
       <button data-floor="auto">Automático</button><button data-floor="0">Superior</button><button data-floor="1">Inferior</button>
     </div>
-    <canvas role="img" aria-label="Posições registradas no radar. Selecione um jogador nas estatísticas."></canvas>
+    ${mirage?`<div class="rp-toolbar">
+      <div class="rp-mode" role="group" aria-label="Visualização">
+        <button data-mode="2d" aria-pressed="true">2D</button>
+        <button data-mode="3d" aria-pressed="false">3D</button>
+      </div>
+      <div class="rp-cameras" hidden>
+        <select class="rp-camera" aria-label="Câmera">
+          <option value="diretor">Diretor</option><option value="livre">Livre</option>
+          <option value="seguir">Seguir</option><option value="olhos">Olhos</option>
+        </select>
+        <button class="rp-reset" aria-label="Redefinir câmera" title="Redefinir câmera">${icon('M3 12a9 9 0 1 0 3-6L3 9 M3 3v6h6')}</button>
+      </div>
+      <select class="rp-follow" aria-label="Selecionar jogador"><option value="-1">Todos os jogadores</option></select>
+    </div>
+    <div class="rp-screen" hidden>
+      <canvas class="rp-scene" tabindex="0" aria-label="Mirage em 3D. Selecione a câmera e o jogador nos controles."></canvas>
+      <p class="rp-loading" role="status"><svg aria-hidden="true" viewBox="0 0 32 32">
+        <circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 26 6"/></svg><span></span></p>
+    </div>
+    <p class="rp-error" role="alert" hidden></p>`:''}
+    <canvas class="rp-radar" role="img" aria-label="Posições registradas no radar. Selecione um jogador nas estatísticas."></canvas>
     <div class="rp-event"><span></span><button class="rp-jump" hidden>Ir à primeira ação</button></div>
-    <div class="rp-track"><span></span><input type="range" aria-label="Tempo da partida" min="0" max="${duration}" step="0.1"><span>${clock(duration)}</span></div>
+    <div class="rp-track"><span></span><input type="range" aria-label="Tempo da partida" min="0" max="${duration}" step="any"><span>${clock(duration)}</span></div>
     <div class="rp-controls">
       <button class="rp-prev" title="Round anterior" aria-label="Round anterior">${icon('M5 5V19M19 5 8 12 19 19Z')}</button>
       <button class="rp-play"></button>
@@ -233,9 +285,10 @@ export function start(body,data,map) {
       </select>
     </div>
     <div class="rp-player"></div>
-    <p>O radar usa a última posição registrada. Trajetos e duração dos efeitos são estimativas.</p>
+    ${!demo?'<p>O radar usa a última posição registrada. Trajetos e duração dos efeitos são estimativas.</p>':
+      preview?'<p>Prévia com jogadores anônimos, sem vínculo com a classificação da EBCS.</p>':''}
     </div>
-    <aside class="rp-stats" id="rp-stats" aria-label="Estatísticas durante o replay">
+    <aside class="rp-stats" id="rp-stats" aria-label="Estatísticas durante o replay" ${showRoster?'':'hidden'}>
       <div class="rp-roster"></div>
       <p>Selecione um jogador para ver os detalhes. K, D e A são abates, mortes e assistências.${nuke?' ↑ Superior · ↓ Inferior':''}</p>
     </aside>`;
@@ -243,22 +296,27 @@ export function start(body,data,map) {
   const toggle=document.createElement('button');
   toggle.textContent='Estatísticas';
   toggle.setAttribute('aria-controls','rp-stats');
-  toggle.setAttribute('aria-expanded','true');
+  toggle.setAttribute('aria-expanded',String(showRoster));
   $('.rp-head').insertBefore(toggle,$('.rp-head button'));
   const showStats=roster($('.rp-roster'),data);
-  const canvas=$('canvas'),range=$('input'),round=$('.rp-round'),rate=$('.rp-rate'),btn=$('.rp-play');
+  const canvas=$('.rp-radar'),range=$('input'),round=$('.rp-round'),rate=$('.rp-rate'),btn=$('.rp-play');
   const score=$('.rp-score'),floorButtons=[...body.querySelectorAll('[data-floor]')];
   const jump=$('.rp-jump');
-  let at=0,selected=-1,level='auto',playing=false,last=0,frame,markers=[],prevInfo='';
+  const sceneCanvas=$('.rp-scene'),camera=$('.rp-camera'),follow=$('.rp-follow');
+  let at=Math.min(duration,Math.max(0,data.startAt || 0)),selected=-1,level='auto',playing=false,last=0,frame,markers=[],prevInfo='';
+  let scene,in3D=false;
   function render() {
     const state=sample(at);
     const {index,rows,events,t}=state,player=rows[selected];
     const lastPos=events.findLast(e=>e.pos)?.pos;
     const current=player?.pos || lastPos;
     const floor=level!=='auto'?Number(level):current?map.floor(current[2]):0;
-    markers=paint(canvas,map,state,floor,selected);
+    if (in3D) {
+      try { scene?.render(state,selected); }
+      catch { return fallback2D(playing); }
+    } else markers=paint(canvas,map,state,floor,selected);
     const info=[index,events.length,selected,floor,level,Math.floor(t),at===duration,
-      ...rows.map(p=>[!!p.blind,p.pos && map.floor(p.pos[2])])].join('|');
+      ...rows.map(p=>[!!p.blind,p.pos && map.floor(p.pos[2]),p.hp,p.weapon,p.c4])].join('|');
     range.value=at;
     if (info===prevInfo) return;
     prevInfo=info;
@@ -278,22 +336,25 @@ export function start(body,data,map) {
       b.setAttribute('aria-pressed',String(level===b.dataset.floor));
       b.toggleAttribute('data-current',i===floor+1);
     }
-    const latest=events.findLast(e=>describe(e,rows));
+    const action=events.findLast(e=>e.type!=='shot' && describe(e,rows));
+    const latest=demo && (!action || t-action.t>3) ? events.findLast(e=>e.type==='shot' && t-e.t<2) || action : action;
     const first=state.round.events.find(e=>e.pos && e.type!=='grenade');
-    jump.hidden=!first || first.t<=t;
+    jump.hidden=demo || !first || first.t<=t;
     if (!jump.hidden) jump.onclick=()=>seek(state.round.start+first.t);
     set($('.rp-event span'),at===duration?'Fim da partida':latest ? clock(state.round.start+latest.t)+' · '+describe(latest,rows) :
-      lastPos?'Round '+(index+1):'Sem posições até aqui');
+      demo || lastPos?'Round '+(index+1):'Sem posições até aqui');
     const detail=$('.rp-player');
     detail.hidden=!player;
     if (player) set(detail,[player.nick,player.hp?player.hp+' HP':'Eliminado',player.c4?'C4':'',
-      player.blind?'Cego':'',player.weapon?'Última arma · '+weapon(player.weapon):'',
-      player.pos ? [nuke?areas[map.floor(player.pos[2])]:'',player.age>=1?'Posição há '+Math.floor(player.age)+' s':''].filter(Boolean).join(' · ') :
+      player.hp && Number.isFinite(player.armor)?'Colete '+player.armor:'',
+      player.blind?'Cego':'',player.weapon?(demo?'':'Última arma · ')+weapon(player.weapon):'',
+      player.pos ? [nuke?areas[map.floor(player.pos[2])]:'',!demo && player.age>=1?'Posição há '+Math.floor(player.age)+' s':''].filter(Boolean).join(' · ') :
         'Sem posição registrada'].filter(Boolean).join(' · '));
     showStats(state,selected,nuke,map);
   }
   function seek(value) {
-    at=Math.max(0,Math.min(duration,value));
+    // O controle range pode arredondar a soma das frações de segundo no último tick.
+    at=duration-value<.000001 ? duration : Math.max(0,value);
     if (at===duration && playing) playback(false);
     render();
   }
@@ -319,6 +380,16 @@ export function start(body,data,map) {
   }
   function select(i) {
     selected=selected===i?-1:i;
+    if (mirage) {
+      follow.value=selected;
+      if (selected<0 && ['seguir','olhos'].includes(camera.value)) {
+        camera.value='diretor';
+        scene?.camera(camera.value);
+      } else if (selected>=0 && camera.value==='diretor') {
+        camera.value='seguir';
+        scene?.camera(camera.value);
+      }
+    }
     level='auto';
     render();
   }
@@ -327,18 +398,84 @@ export function start(body,data,map) {
     stats.hidden=!stats.hidden;
     toggle.setAttribute('aria-expanded',String(!stats.hidden));
     render();
+    if (demo && !stats.hidden && compact.matches)
+      stats.scrollIntoView({block:'nearest'});
   };
   $('.rp-roster').onclick=e=>{
     const button=e.target.closest('button');
     if (!button) return;
     select(Number(button.dataset.slot));
-    if (selected>=0 && matchMedia('(max-width: 840px)').matches && e.detail)
+    if (selected>=0 && compact.matches && e.detail)
       dialog.scrollTop=0;
   };
   canvas.onclick=e=>{
     const marker=markers.findLast(p=>Math.hypot(e.offsetX-p.x,e.offsetY-p.y)<18);
     if (marker) select(marker.i);
   };
+  // Os dois canvas usam o mesmo relógio e o mesmo jogador em foco.
+  function fallback2D(resume) {
+    scene?.destroy();
+    scene=null;
+    switchMode(false,resume);
+    const error=$('.rp-error');
+    error.textContent='A cena 3D não carregou. Você pode continuar em 2D ou tentar o 3D novamente.';
+    error.hidden=false;
+  }
+  async function switchMode(next,resume=playing) {
+    const screen=$('.rp-screen'),status=$('.rp-loading'),error=$('.rp-error');
+    const flat=$('[data-mode="2d"]'),spatial=$('[data-mode="3d"]');
+    playback(false);
+    in3D=next;
+    flat.setAttribute('aria-pressed',String(!next));
+    spatial.setAttribute('aria-pressed',String(next));
+    canvas.hidden=next;
+    sceneCanvas.hidden=screen.hidden=$('.rp-cameras').hidden=!next;
+    dialog.classList.toggle('rp-spatial',next);
+    error.hidden=true;
+    btn.disabled=false;
+    if (next && !scene) {
+      const progress=label=>set(status.querySelector('span'),label);
+      spatial.disabled=btn.disabled=camera.disabled=$('.rp-reset').disabled=true;
+      status.hidden=false;
+      progress('Carregando a Mirage…');
+      try {
+        const {createScene}=await import('./replay-3d.js');
+        if (!dialog.open) return;
+        scene=await createScene(sceneCanvas,signal,progress,select);
+        if (!dialog.open) {scene.destroy();return;}
+        scene.camera(camera.value);
+      } catch {
+        if (!dialog.open || !in3D) return;
+        return fallback2D(resume);
+      } finally {
+        spatial.disabled=btn.disabled=camera.disabled=$('.rp-reset').disabled=false;
+        status.hidden=true;
+      }
+      if (!in3D) return;
+    }
+    render();
+    playback(resume && !document.hidden);
+  }
+  if (mirage) {
+    data.players.forEach((p,i)=>follow.add(new Option((i+1)+' · '+p.nick,i)));
+    follow.onchange=()=>select(Number(follow.value));
+    camera.onchange=()=>{
+      if (camera.value==='diretor') {
+        selected=-1;
+        follow.value=selected;
+      } else if (selected<0 && ['seguir','olhos'].includes(camera.value)) {
+        selected=sample(at).rows.find(p=>p.hp && p.pos)?.i ?? 0;
+        follow.value=selected;
+      }
+      scene.camera(camera.value);
+      render();
+    };
+    $('.rp-reset').onclick=()=>{scene.reset();render();};
+    for (const b of body.querySelectorAll('[data-mode]')) b.onclick=()=>{
+      const next=b.dataset.mode==='3d';
+      if (next!==in3D) switchMode(next);
+    };
+  }
   for (const b of floorButtons) b.onclick=()=>{level=b.dataset.floor;render();};
   btn.onclick=()=>playback(!playing);
   $('.rp-prev').onclick=()=>seek(parts[Number(round.value)-1].start);
@@ -355,14 +492,23 @@ export function start(body,data,map) {
   };
   const observer=new ResizeObserver(render);
   observer.observe(canvas);
+  if (sceneCanvas) observer.observe(sceneCanvas);
   const hide=()=>{if(document.hidden) playback(false);};
   document.addEventListener('visibilitychange',hide);
   dialog.addEventListener('close',()=>{
     cancelAnimationFrame(frame);
     observer.disconnect();
+    scene?.destroy();
     document.removeEventListener('visibilitychange',hide);
-  });
-  render();
-  playback(!matchMedia('(prefers-reduced-motion: reduce)').matches);
-  btn.focus({preventScroll:true});
+  },{once:true});
+  const autoplay=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (mirage && threeD) {
+    switchMode(true,autoplay);
+    render();
+    $('.rp-head button:last-child').focus({preventScroll:true});
+  } else {
+    render();
+    playback(autoplay);
+    btn.focus({preventScroll:true});
+  }
 }

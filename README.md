@@ -22,7 +22,21 @@ Para operar jogos reais, use o [EBCS Glacon para Windows](tools/glacon/LEIA-ME.t
 
 Para montar o instalador em Windows x64 com Node 26, compilador do .NET Framework e GitHub CLI portátil, use `node tools/gerar-glacon.cjs` com a base inicial em `%USERPROFILE%\.ebcs\draft`. A pasta e o ZIP ficam fora da raiz pública. Confira o ZIP com `node tools/testar-glacon.cjs caminho-do-zip`. Para incluir logs privados antigos, use `node tools/gerar-glacon.cjs pasta-de-saida pasta-dos-logs`. O segundo argumento é opcional e aceita arquivos de uma partida no padrão `AAAA_MM_DD_HHMMSS.log`. Eles ficam disponíveis apenas no acervo local autenticado. Uma atualização preserva o banco instalado. Não use o pacote para distribuir o banco de um evento em andamento.
 
-## Replay em 3D com demo
+## Mirage em 3D no navegador
+
+Abra a [prévia da Mirage](draft.html?mirage=1#acervo) ou selecione **Ver Mirage em 3D** no Acervo. O celular e o computador carregam uma partida real de 23 rounds, com jogadores numerados e equipes anônimas, separada da classificação. A prévia começa no sexto round. Escolha o round 1 para assistir desde o início.
+
+O visualizador usa a maquete do Ângulo simplificada (1,90 MB), personagens geométricos e poses recriadas. As câmeras Diretor, Seguir, Olhos e Livre compartilham o relógio e as estatísticas com o 2D. Toque no número de um jogador para segui-lo, arraste para girar a câmera e use a pinça para ajustar a distância. Na câmera Livre, arraste para deslocar a vista. Se o navegador não conseguir iniciar o WebGL, a partida continua disponível em 2D.
+
+Em **Assistir em 3D** na súmula da Mirage, selecione a demo daquela partida. O leitor confere mapa, placar e os dez pares de abates e mortes agrupados por equipe. A prévia anônima é independente das súmulas. Esta versão do site não hospeda as demos originais nem os arquivos extraídos do CS2.
+
+### Preparação da versão web
+
+- `tools/otimizar-mirage.mjs` usa `meshoptimizer@1.3.0` no Node para reduzir a malha do GLB da Mirage do projeto Ângulo, quantizar e comprimir o mapa.
+- `node tools/previa-mirage.mjs "D:\Replay CS2" "pasta da partida importada"` lê o Replay local, recorta a fase de compra e gera apenas os campos de jogo necessários em `assets/mirage/preview.bin` (1,79 MB). Selecione uma partida autorizada para demonstração e confira o conteúdo antes de publicar.
+- A pasta `assets/mirage` contém um pacote reduzido de Three.js 0.188.0 e o leitor WebAssembly de `@counterstrat/demoparser@0.2.0`, com suas licenças. O WebAssembly só é carregado ao escolher uma demo local. A prévia usa amostras a 16 Hz e o leitor local a 8 Hz, com interpolação entre posições próximas.
+
+## Replay em 3D nos outros mapas
 
 O [patch de integração do Replay CS2](tools/replay-cs2/integracao.patch) contém as mudanças no código do player local, incluindo os testes e o utilitário de compactação. Ele se aplica à versão anterior à integração com a EBCS. Quem já tem o player atualizado pode pular esta etapa. Para atualizar outra cópia da mesma versão, faça um backup, abra o PowerShell na pasta do player e substitua o caminho abaixo pelo local do patch. Execute a aplicação somente se a conferência passar.
 
@@ -39,11 +53,13 @@ O 3D usa exclusivamente gravações `.dem` do CS2. Se a demo ainda não estiver 
 
 As câmeras Livre, Seguir, Olhos e Diretor usam o mesmo relógio do radar 2D do player. As posições e os eventos vêm da demo. As poses são recriadas a partir dos movimentos e ações. **P** abre o placar no player incorporado e **Tab** navega pelos controles.
 
-O site estático não hospeda as demos ou os arquivos da Valve. No celular, o 3D exibe orientações para usar o computador que contém o player. **Assistir em 2D** continua disponível separadamente.
+Nos outros mapas, o celular exibe orientações para usar o computador que contém o player. **Assistir em 2D** continua disponível separadamente.
 
 ## Replay em 2D
 
-Abra o [Acervo](draft.html#acervo), escolha uma partida encerrada e selecione **Assistir em 2D**. A mesma opção aparece na súmula do mapa no histórico. Os jogos 5, 11, 12 e 13 do BootCamp Natalino têm replays estáticos conferidos com as súmulas. Para arquivos que ainda estão no computador, use **Assistir em 2D com .log**. A leitura é local, aceita até 12 MB e não muda a classificação. Quando você abre um arquivo pela súmula, o leitor também verifica a data, o mapa, os dois elencos e o placar.
+Abra o [Acervo](draft.html#acervo), escolha uma partida encerrada e selecione **Assistir em 2D**. A mesma opção aparece na súmula do mapa no histórico. Os jogos 5, 11, 12 e 13 do BootCamp Natalino têm replays estáticos conferidos com as súmulas. Para arquivos avulsos, use **Abrir .log ou .dem em 2D**. A leitura acontece no dispositivo, sem upload e sem mudar a classificação. Logs da Glacon têm limite de 12 MB. Ao abrir um log pela súmula com os dados de referência, o leitor verifica a data, o mapa, os elencos e o placar.
+
+O leitor de demos aceita arquivos de CS2 descompactados de até 768 MB em Ancient, Anubis, Cache, Dust II, Inferno, Mirage e Nuke. O processamento de uma demo grande pode exigir mais de 1 GB de memória disponível. Em celulares com pouca memória, prefira a prévia processada ou abra o arquivo em um computador. Uma demo da Mirage também habilita a troca para 3D.
 
 Use a barra de tempo, as setas, a velocidade ou a lista de rounds. **Ir à primeira ação** avança até a primeira posição de combate. **Estatísticas** alterna os dois times. Selecione um jogador para acompanhar vida, última arma conhecida, C4 e cegueira. Na Nuke, as setas junto aos nicks identificam o andar da última posição. O modo automático segue o jogador selecionado ou a ação mais recente. Também é possível fixar um piso.
 

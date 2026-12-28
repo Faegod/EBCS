@@ -158,16 +158,16 @@
   }
   function replayButtons(id,game,admin=false) {
     const replay=game.replay || (admin && game.kind==='lan' && game.log && scoreOf(game));
-    const local=playerURL(game);
-    if (!replay && !local) return '';
+    const hasMap=supported.includes(radar(game.map)) && scoreOf(game);
+    if (!replay && !hasMap) return '';
     const button=(mode,path,label)=>`<button class="btn rp-watch${mode}" type="button" data-replay${mode}="${text(id)}" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`;
     return '<div class="rp-actions">'+
-      (replay ? button('','M6 4 20 12 6 20Z','Assistir em 2D'+(typeof game.replay==='object'?' com .log':'')) : '')+
-      (local ? button('3d','M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22','Assistir em 3D') : '')+'</div>';
+      button('','M6 4 20 12 6 20Z','Assistir em 2D')+
+      (hasMap ? button('3d','M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22','Assistir em 3D') : '')+'</div>';
   }
   const loading=label=>`<p class="rp-loading" role="status"><svg aria-hidden="true" viewBox="0 0 32 32">
-    <circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 26 6"/></svg>${label}</p>`;
+    <circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 26 6"/></svg><span>${label}</span></p>`;
   async function readReplay(game,key,file) {
     if (!window.EBCSReplayData) await script('replay-data.js');
     if (!file) return EBCSReplayData.load(game,key);
@@ -175,15 +175,9 @@
     return EBCSReplayData.local(await file.text(),game.replay);
   }
   // O Acervo e a súmula compartilham o mesmo visualizador. O log bruto continua restrito à LAN.
-  function watch(game,key,file,threeD=false) {
-    if (!threeD && game.replay && typeof game.replay==='object' && !file) {
-      const picker=document.createElement('input');
-      picker.type='file';
-      picker.accept='.log';
-      picker.onchange=()=>{if(picker.files[0]) watch(game,null,picker.files[0]);};
-      picker.click();
-      return;
-    }
+  function watch(game,key,file,threeD=false,preview=false) {
+    const controller=new AbortController();
+    const {signal}=controller;
     const dialog=document.createElement('dialog');
     dialog.className='rp';
     dialog.setAttribute('aria-labelledby','rp-title');
@@ -192,48 +186,108 @@
       <div class="rp-body"></div>`;
     const title=dialog.querySelector('h2');
     title.id='rp-title';
-    title.textContent=(game.map || 'Partida')+' · Replay em '+(threeD?'3D':'2D');
+    title.textContent=preview?'Prévia da Mirage':(game.map || 'Partida')+' · Replay em '+(threeD?'3D':'2D');
     dialog.querySelector('button').onclick=()=>dialog.close();
     document.body.append(dialog);
     const body=dialog.querySelector('.rp-body');
     const leave=()=>dialog.close();
     window.addEventListener('hashchange',leave);
     dialog.onclose=()=>{
+      controller.abort();
       window.removeEventListener('hashchange',leave);
       dialog.remove();
+      if (preview) {
+        const url=new URL(location.href);
+        if (url.searchParams.get('mirage')==='1') {
+          url.searchParams.delete('mirage');
+          history.replaceState(history.state,'',url);
+          document.querySelector('.ac-tools .rp-preview')?.focus({preventScroll:true});
+        }
+      }
     };
     dialog.showModal();
-    if (threeD) return open3D(dialog,body,playerURL(game));
+    if (threeD && !preview && radar(game.map)!=='mirage') return open3D(dialog,body,playerURL(game));
+    const direct=typeof game.replay==='string' || (key && game.kind==='lan' && game.log);
+    const acceptsLog=!threeD && (!game.map || typeof game.replay==='object');
+    function choose(target) {
+      const picker=document.createElement('input');
+      picker.type='file';
+      picker.accept=acceptsLog?'.log,.dem':'.dem';
+      picker.hidden=true;
+      const pick=document.createElement('button');
+      pick.className='btn rp-pick-demo';
+      pick.textContent=acceptsLog?'Escolher .log ou .dem':'Escolher demo .dem';
+      pick.onclick=()=>picker.click();
+      picker.onchange=()=>{
+        if (!picker.files[0]) return;
+        file=picker.files[0];
+        if (target===body) load();
+        else {
+          dialog.addEventListener('close',()=>watch(game,key,file),{once:true});
+          dialog.close();
+        }
+      };
+      target.append(pick,picker);
+    }
+    function promptFile(message) {
+      body.innerHTML='<p></p>';
+      const note=body.querySelector('p');
+      note.textContent=message || (threeD?'Selecione a demo desta partida. Vamos conferir o mapa, o placar, os abates e as mortes com a súmula.':
+        'Selecione o arquivo da partida neste dispositivo.');
+      if (message) {
+        note.className='rp-error';
+        note.setAttribute('role','alert');
+      }
+      choose(body);
+      if (threeD) {
+        const other=document.createElement('button');
+        other.className='text-btn rp-preview';
+        other.textContent='Ver prévia anônima da Mirage';
+        other.onclick=()=>{
+          preview=true;
+          game={};
+          file=null;
+          title.textContent='Prévia da Mirage';
+          load();
+        };
+        body.append(other);
+      }
+    }
+    if (!preview && !file && (threeD || !direct)) return promptFile();
     async function load() {
-      body.innerHTML=loading('Carregando partida…');
+      body.innerHTML=loading(preview?'Carregando prévia da Mirage…':'Carregando partida…');
+      const progress=body.querySelector('.rp-loading span');
+      const onProgress=label=>{progress.textContent=label;};
+      const isDemo=preview || /\.dem$/i.test(file?.name);
       try {
-        const [player,data]=await Promise.all([import('./replay.js'),readReplay(game,key,file),
+        if (file && !isDemo && (!acceptsLog || !/\.log$/i.test(file.name)))
+          throw Error(acceptsLog?'Use uma demo .dem ou um log .log.':'Use uma demo .dem desta partida.');
+        const source=isDemo ? import('./replay-demo.js').then(m=>m.demo(file,game,signal,onProgress)) :
+          readReplay(game,key,file);
+        const [player,data]=await Promise.all([import('./replay.js?v=mirage1'),source,
           window.EBCSReplayMaps || script('replay-maps.js')]);
+        if (!dialog.open) return;
+        if (!data?.rounds?.length) throw Error('O arquivo não tem rounds para reproduzir.');
+        if (threeD && data.map!=='mirage') throw Error('Selecione uma demo da Mirage.');
         if (file && data) {
           const mapName=data.map==='dust2'?'Dust II':data.map[0].toUpperCase()+data.map.slice(1);
-          title.textContent=mapName+' · Replay em 2D';
-        }
-        if (!dialog.open) return;
-        if (!data?.rounds?.length) {
-          body.innerHTML='<p role="status">O log deste mapa não tem rounds para reproduzir.</p>';
-          return;
+          title.textContent=mapName+(isDemo?' · Demo':' · Replay em 2D');
         }
         const map=await EBCSReplayMaps.load(data.map);
-        if (dialog.open) player.start(body,data,map);
+        if (!dialog.open) return;
+        player.start(body,data,map,{signal,threeD,preview});
+        if (!file && !isDemo) choose(body.querySelector('.rp-stage'));
       } catch (error) {
         if (!dialog.open) return;
-        if (file) {
-          body.innerHTML='<p role="alert"></p>';
-          body.querySelector('p').textContent=error.message;
-          return;
-        }
-        body.innerHTML='<p role="alert">Não foi possível carregar o replay deste mapa.</p><button class="btn">Tentar novamente</button>';
+        if (file) return promptFile(error instanceof TypeError ? 'Não foi possível abrir o arquivo. Confira a conexão e tente novamente.' : error.message);
+        body.innerHTML='<p class="rp-error" role="alert">Não foi possível carregar o replay deste mapa.</p><button class="btn">Tentar novamente</button>';
         body.querySelector('button').onclick=load;
+        if (!preview) choose(body);
       }
     }
     load();
   }
-  // Apenas o player local abre demos. O site acompanha o estado da janela.
+  // Para os demais mapas, o aplicativo de computador abre a demo.
   function open3D(dialog,body,url) {
     if (!url || matchMedia('(max-width:1024px) and (pointer:coarse)').matches) {
       body.innerHTML='<p role="status">Para assistir em 3D, use um computador com a demo <strong>.dem</strong> da partida. Execute <strong>Abrir Replay CS2.cmd</strong> e abra este mapa no histórico da EBCS.</p>';
@@ -330,8 +384,11 @@
     root.innerHTML=`<section class="acervo" aria-label="Acervo de partidas">
       <div class="ac-tools">
         <h2>Campeonatos e mixes</h2>
-        <button type="button" class="btn rp-local" title="O log fica neste dispositivo">Assistir em 2D com .log</button>
-        <input type="file" accept=".log" hidden>
+        <button type="button" class="btn rp-preview" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22"/></svg>
+          Ver Mirage em 3D</button>
+        <button type="button" class="btn rp-local" title="O arquivo fica neste dispositivo">Abrir .log ou .dem em 2D</button>
+        <input type="file" accept=".log,.dem" hidden>
         ${search?'':'<input id="archiveSearch" type="search" aria-label="Buscar no acervo" placeholder="Evento, data, mapa, time ou nick">'}
         <select aria-label="Tipo de registro" id="archiveType">
           <option value="">Todos os registros</option>
@@ -348,6 +405,8 @@
     const section=root.querySelector('.acervo');
     const field=search || section.querySelector('#archiveSearch');
     const file=section.querySelector('[type=file]');
+    const preview=section.querySelector('.rp-preview');
+    preview.onclick=()=>watch({},null,null,true,true);
     section.querySelector('.rp-local').onclick=()=>file.click();
     file.onchange=()=>{
       if (file.files[0]) watch({},null,file.files[0]);
@@ -411,4 +470,7 @@
     return update;
   }
   globalThis.EBCSAcervo={mount,ranked,sortOptions,watch,replayButtons,replayFor,match};
+  // A prévia independente não precisa esperar a atualização da classificação.
+  if (location.pathname.endsWith('/draft.html') && location.hash==='#acervo' &&
+      new URLSearchParams(location.search).get('mirage')==='1') watch({},null,null,true,true);
 })();
