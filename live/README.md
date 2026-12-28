@@ -2,6 +2,50 @@
 
 O serviço recebe somente logs. Não acessa o console remoto, não muda regras, portas, senhas ou aliases do CS2 e não precisa de plugins. O servidor da LAN inicia as requisições HTTP. O perfil Organizador da demonstração continua local. O Live Control exige uma chave que o backend reconhece.
 
+## Painel local do BootCamp Natalino
+
+Em um computador privado da organização, rode `node tools/draft-local.cjs` na raiz com Node 26. Abra o [painel da organização](http://127.0.0.1:8770/EBCS/draft-admin.html) e entre com o PIN de quatro dígitos. A sessão dura até oito horas, termina ao sair e precisa ser renovada após recarregar. A chave do Live Control continua separada. Mantenha o processo aberto durante o evento. Ctrl+C encerra os dois servidores locais.
+
+O administrador escuta apenas em 127.0.0.1 e usa a organização `glacon`. O SQLite Original fica em `~/.ebcs/draft/ebcs.sqlite.original.sqlite`. O inicializador guarda a verificação do PIN em `~/.ebcs/draft/pin.json`, fora do site. Em uma máquina nova ou para trocar o PIN, forneça a variável de ambiente `EBCS_DRAFT_PIN` apenas na inicialização desejada. Remova a variável depois. Para uma instalação independente do Live, configure `EBCS_DRAFT_OWNER` e `EBCS_DRAFT_PIN` no serviço. O login da simulação não autoriza o Draft.
+
+1. Confira os seis elencos em **Equipes**. Corrigir o nick preserva o histórico do jogador. Para trocar de pessoa, remova o participante antes de preencher a vaga. Um participante com estatísticas registradas não pode ser excluído.
+2. Antes do primeiro lançamento, é possível trocar as posições de dois times na agenda inteira. Também é possível trocar duas rodadas que ainda estejam sem placares e estatísticas. Os 15 confrontos permanecem únicos.
+3. Em **Jogos → Mapas das rodadas**, escolha um mapa para os três jogos de cada rodada. Use as setas para trocar a ordem dos mapas sem mover confrontos ou arenas. É possível repetir um mapa ou deixar a rodada sem mapa. Se houver mapas individuais diferentes, mantenha a configuração ou selecione um mapa para substituir os três. Salve a sequência de uma vez. Rodadas com placar ou estatísticas só aceitam correções de mapa no próprio jogo.
+4. Em **Jogos**, escolha uma rodada e um confronto. Confira o mapa, a arena e os lados. Registre o placar final e, quando disponíveis, abates, mortes, assistências, dano e abates na cabeça. Deixe vazios os valores desconhecidos. Limpar o placar conserva os dados individuais na súmula, fora dos totais.
+5. A fase de pontos usa 3 por vitória, 1 por empate e 0 por derrota. Depois do saldo de rounds, contam os pontos nos confrontos diretos entre os empatados, desde que todos no grupo já tenham se enfrentado. Um empate persistente fica sinalizado. Em **Abates**, jogadores com o mesmo total dividem posição.
+6. Use **Histórico** para revisar e desfazer alterações. A tela lista as últimas 50 revisões. Se outra aba salvar antes, atualize a tela e confira a mudança antes de editar de novo.
+
+O painel usa `POST /api/original/draft/session` e um token exclusivo para o Draft. Jogos vinculados podem receber a súmula automaticamente ao fim da partida. O placar parcial fica separado dos resultados oficiais e do ranking anual.
+
+### Conectar o Draft ao CS2 no dia do evento
+
+1. Na rede privada da Glacon, confirme o IPv4 do computador que roda o CS2 e as portas de jogo. Na máquina da organização, encerre o processo anterior do Draft com Ctrl+C. No PowerShell da pasta EBCS, defina `$env:EBCS_DRAFT_INGEST='1'` e rode `node tools/draft-local.cjs`. Confira o endereço privado do receptor na porta 8772. Sem essa opção o receptor fica desligado. Se necessário, limite a regra de entrada de TCP 8772 ao IP da máquina de jogos. Mantenha o painel 8770 em loopback.
+2. No [painel da organização](http://127.0.0.1:8770/EBCS/draft-admin.html), entre com o PIN e associe os perfis Steam em **Equipes**. A identificação precisa de pelo menos três jogadores reconhecidos por lado. O capitão é opcional.
+3. Em **Ao vivo → Servidores**, confira o endereço do receptor e cadastre uma arena ativa por instância com nome público único, IPv4 da máquina do CS2 e porta do jogo. Gere e baixe um CFG por arena. Guarde o comando de remoção em **Ver comandos privados**. O arquivo contém a credencial. Se o IP da organização mudar, gere novos arquivos. Uma nova emissão invalida a anterior.
+4. Instale cada CFG em `game/csgo/cfg/` e rode `exec NOME_DO_ARQUIVO.cfg` no console correspondente antes da faca. Confira o sinal em **Servidores**. Após a faca, use `!live` e confira o [início da contagem](#início-da-contagem). O receptor descobre os dois elencos e o mapa real, preserva os primeiros rounds, vincula o confronto pendente e salva a súmula ao fim. Cada arena volta a aguardar outro jogo. Veja o [passo a passo da Glacon](GLACON.md).
+5. Abra uma partida em **Ao vivo** para ver os jogadores por equipe e o lado atual (CT/TR). Abates, mortes e assistências acompanham os eventos do servidor. O ADR usa os rounds encerrados e prioriza a média informada pelo CS2 em `round_stats`. Um traço indica dado indisponível.
+6. A LAN lê `/api/original/draft/live`. No Pages, o publicador mantém `draft-live.json` na branch `draft-dados` com a versão da agenda, IDs de confrontos, parciais, mapas, rounds, estados e tempos do sinal. As parciais incluem também nicks do servidor, equipe, lado, conexão e estatísticas individuais. Esses dados ficam no histórico da branch. O sinal usa o ID público do participante vinculado. As contas extraídas do log, os arquivos brutos e as credenciais continuam locais. A publicação de parciais tem intervalo mínimo de 15 segundos e a consulta do site é a cada 10 segundos. Pode haver atraso adicional de rede e cache.
+7. Ao terminar, remova os receptores no CS2, revogue as credenciais e desative a opção com `Remove-Item Env:EBCS_DRAFT_INGEST` antes da próxima inicialização.
+
+### Perfis Steam e estatísticas individuais
+
+Em **Equipes**, salve o perfil de cada jogador conforme o [guia da Glacon](GLACON.md#vincular-o-elenco-à-steam). A ação autenticada `team` aceita `players[].steamUrl`. O serviço converte links personalizados em SteamID64, busca a foto na Steam Community e salva o vínculo com o ID estável do participante. Se houver uma chave em `STEAM_WEB_API_KEY` no servidor, o serviço também usa GetPlayerSummaries para consultar fotos em lote. O navegador recebe apenas o link público e o endereço da imagem. Quando a conta consta apenas em **Capitães**, o serviço publica a foto sem divulgar o link ou o ID. A consulta acontece ao iniciar o serviço e ao salvar capitães. Atualizações exclusivas de fotos preservam a versão da agenda.
+
+A consulta `GET /api/original/draft` entrega os jogadores e os totais dos mapas com placar, inclusive os do mata-mata. A parcial fica em `GET /api/original/draft/live`. A súmula usa a conta e a equipe do jogador. Se um vínculo for feito depois da partida, é possível importar os dados do mapa encerrado pelo painel. A ação `game` ou `playoff` com `importStats: true` consulta os valores no próprio servidor e preserva os campos básicos editados. A API rejeita a importação se o placar divergir.
+
+- K, D, A, dano, HS, FK e OpenDeaths somam os valores conhecidos de cada mapa. FK e OpenDeaths medem o primeiro abate entre adversários e a morte correspondente.
+- 2K a 5K contam rounds com exatamente esse número de abates. Clutch conta vitórias do último sobrevivente contra um ou mais adversários. O campo `clutchk` do CS2 conta abates e fica fora desse cálculo.
+- K/D divide os abates pelas mortes. HS% pondera os headshots pelos abates. ADR usa o dano por round. KAST considera abate, assistência, sobrevivência ou troca em até cinco segundos. As médias exigem dados para todos os mapas. O traço indica valor desconhecido ou divisão por zero.
+- Rating usa a média dos ratings do servidor ponderada por rounds. Quando falta Rating e há K, D e A para todos os jogos, a tabela marca com asterisco a estimativa da EBCS, `1 + (K − D + A ÷ 4) ÷ rounds`. A estimativa só vale para a exibição no Draft.
+
+### Página pública e sincronização
+
+Compartilhe [BootCamp Natalino](https://faegod.github.io/EBCS/draft.html). A página consulta a cada dez segundos o arquivo público `draft.json` da branch `draft-dados` de Faegod/EBCS. A cópia de abertura em `main` só é usada quando a primeira consulta falha. A aba visível preserva os últimos dados em caso de desconexão. Cada perfil, equipe e partida tem link próprio. A opção **Acompanhar** guarda no dispositivo apenas o ID do participante escolhido.
+
+O arquivo sinalizador `~/.ebcs/draft/publicar-pages` ativa o envio automático desta edição ao iniciar o serviço local. O processo usa o GitHub CLI autenticado e verifica novas revisões a cada cinco segundos. Somente o JSON filtrado é enviado, sem PIN, tokens, justificativas ou histórico administrativo. Nicks, nomes dos times, mapas, arenas e súmulas encerradas ficam públicos no histórico da branch. Use nomes de arena, sem informações privadas. O painel mostra o estado da publicação. Se a conexão falhar, ele tenta de novo em 30 segundos. Uma versão remota mais nova ou divergente exige conferir qual banco foi iniciado. Para desativar o envio, retire o sinalizador e reinicie. A última versão publicada continua disponível.
+
+Para consulta na mesma rede, o terminal indica o endereço privado na porta 8771. Ele só serve a página pública, seus recursos e `GET /api/original/draft`. Para mudar de placa de rede, defina `EBCS_DRAFT_LAN` com o IP privado correto antes de iniciar. Use `off` para desativar a LAN. Em rede com isolamento entre clientes, use o link do GitHub Pages.
+
 ## Testar o Original no GitHub Pages
 
 Na raiz do projeto em um computador privado com Node.js 26, execute em PowerShell:
@@ -63,6 +107,19 @@ Para retirar apenas a EBCS, execute `logaddress_del_http "URL_EXATA_ANTERIOR"` e
 
 A instalação local 1.42.0.1 contém os comandos de inclusão, remoção por URL e listagem. O [catálogo de cvars](https://github.com/ArmynC/ArminC-CS2-Cvars/blob/main/cvars/cvarlist.md?plain=1) também descreve `logaddress_token_secret`. A presença dessa variável e do cabeçalho `X-Server-Instance-Token` não comprova como validar uma assinatura. Sem protocolo confirmado, a API não usa essa variável nem trata cabeçalhos de metadados como autenticação.
 
+## Início da contagem
+
+No Live Control geral, vincule cada mapa antes de usar `!live`. Nas arenas configuradas pelo painel do Draft, esse vínculo é automático, inclusive no mata-mata. O receptor precisa receber uma das linhas do console abaixo e, em seguida, um evento `World triggered "Match_Start"`. Os reinícios intermediários são esperados.
+
+```text
+"Console<0>" say ">>> LIVE LIVE LIVE <<<"
+"Console<0>" say ">>> BOA SORTE!!!!! <<<"
+```
+
+Até esse início, o serviço acompanha conexões e trocas de lado, mas ignora abates, dano, placares, `round_stats` e encerramentos. Nem o chat dos jogadores nem a escolha manual do CT substituem o anúncio. Mensagens repetidas do console não zeram a partida. Ao voltar ao aquecimento ou à faca, é preciso um novo anúncio.
+
+Se a configuração do servidor não emitir nenhum dos anúncios, o modo ao vivo continuará aguardando. Confira o log antes do evento. Sandbox e replay aceitam também logs genéricos sem os marcadores da Glacon.
+
 ## Frags do dia
 
 No placar público, abra **Frags do dia** para ver os abates da edição selecionada. Use o mesmo nome de campeonato para todas as arenas da edição. Cada mapa pertence ao dia em que o serviço recebeu o início da partida ou a primeira atividade válida, no horário de Brasília. Se o jogo atravessar a meia-noite, os abates continuam no dia de início do mapa.
@@ -92,7 +149,7 @@ Cada replay mostra só seus próprios frags. A simulação da Central soma por t
 
 Ambas as rotas administrativas usam `Authorization: Bearer <chave>`. Limites por janela de dez segundos por IP são 300 leituras públicas, 120 requisições administrativas e 3000 envios. Cada arena tem limite adicional de 600 lotes. HTTP 401 indica credencial ausente, inválida ou inativa, 403 exige HTTPS no proxy, 409 indica vínculo incompatível, 413 indica corpo excessivo e 429 indica limite de tráfego. Ao diagnosticar, nunca registre o caminho completo de ingestão.
 
-A migração inicial automática cria `servers`, `matches`, `events`, `versions` e `replay`, com `user_version=1`. As partidas guardam configuração, times, mapas, jogadores, rounds, estatísticas, checkpoints e o bloco JSON parcial. Cada lote é processado em ordem de chegada por servidor e confirmado após uma transação com estado e histórico. Quando disponíveis, instância e offsets nativos participam do hash do lote, inclusive entre partidas. Sem esses cabeçalhos a deduplicação cobre corpos idênticos na mesma partida. Não há garantia de recuperar lacunas, reordenar tráfego já recebido fora da sequência ou reconhecer linhas repartidas em lotes diferentes como reenvios. O snapshot seguinte pode corrigir totais. Dados ausentes aparecem como traço.
+A migração inicial automática cria `servers`, `matches`, `events`, `versions` e `replay`, com `user_version=1`. As partidas guardam configuração, times, mapas, jogadores, rounds, estatísticas, checkpoints e o bloco JSON parcial. Cada lote é processado em ordem de chegada por servidor e confirmado após uma transação com estado e histórico. Quando disponíveis, instância e offsets nativos participam do hash do lote, inclusive entre partidas. Sem esses cabeçalhos o receptor compara corpos idênticos na mesma partida. Em Live real, se também faltar o horário, a comparação vale por mapa e etapa do início. Assim, uma linha descartada na preparação pode aparecer de novo na partida. Preserve horários e offsets para distinguir reenvios de eventos legítimos. Não há garantia de recuperar lacunas, reordenar tráfego já recebido fora da sequência ou reconhecer linhas repartidas em lotes diferentes como reenvios. O snapshot seguinte pode corrigir totais. Dados ausentes aparecem como traço.
 
 O último round usa eventos individuais e `Game Over`. Uma volta ao aquecimento nas prorrogações observadas sem encerramento fica como interrompida. Não deduza um vencedor do silêncio. Restauração exige marcador identificável ou recuo de placar com checkpoint disponível. Pausa, faca e reinício dependem dos marcadores recebidos. MVP ou outras estatísticas não informadas após o último snapshot podem ficar incompletas. Confira a súmula antes da consolidação oficial.
 

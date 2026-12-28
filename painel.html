@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Painel da Glacon · EBCS</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="painel.css">
+  <script src="acesso.js" data-requer="admin"></script>
+  <script defer src="central-dados.js"></script>
+  <script defer src="listas-api.js"></script>
+  <script defer src="painel.js"></script>
+</head>
+<body>
+  <noscript>Ative o JavaScript para acessar o painel.</noscript>
+  <div id="painel" hidden>
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    <header>
+      <div class="area linha">
+        <a class="marca" href="index.html" aria-label="EBCS, início"><img src="assets/ebcs-160.webp" alt="" width="44" height="49"> EBCS</a>
+        <nav aria-label="Gestão da EBCS">
+          <a href="original.html">API e partidas</a>
+          <a href="controle.html?modo=original">Transmissão</a>
+          <a href="jogador.html">Simulação</a>
+        </nav>
+        <button type="button" data-sair>Sair</button>
+      </div>
+    </header>
+    <main id="conteudo" class="area" tabindex="-1">
+      <div class="linha titulo">
+        <div>
+          <h1>Painel da Glacon</h1>
+          <p>Brasília, DF · Bot do WhatsApp em modo silencioso</p>
+          <p id="conector">Conexão ao grupo pendente</p>
+        </div>
+        <img src="brasilia.svg" width="168" height="132" alt="">
+      </div>
+      <details id="conexao" open>
+        <summary>API de listas <span id="estado">Consultando…</span></summary>
+        <form id="conectar" autocomplete="off">
+          <p>Use uma origem de confiança. Para testar no computador, rode <code>node agente/servidor.cjs</code> e abra o endereço exibido no terminal.</p>
+          <div class="dupla">
+            <label>Origem da API de listas<input id="origem" type="url" required maxlength="300" spellcheck="false"></label>
+            <label>Chave da API, se exigida<input id="chave" type="password" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="linha"><button class="principal">Conectar nesta aba</button><small id="aviso-chave"></small></div>
+        </form>
+      </details>
+      <p role="status" id="mensagem"></p>
+      <div id="gestao" hidden>
+        <details id="opcoes">
+          <summary>Bot do WhatsApp <span id="situacao"></span></summary>
+          <form id="configurar" autocomplete="off">
+            <p>O agente lê listas sem enviar mensagens. Cada grupo mantém seus próprios eventos.</p>
+            <div class="dupla">
+              <label>ID do grupo<input id="grupo" required spellcheck="false"></label>
+              <label>IDs dos organizadores, um por linha<textarea id="organizadores" rows="2" required spellcheck="false"></textarea></label>
+            </div>
+            <label class="linha"><input type="checkbox" id="pausado"> Pausar leitura das listas</label>
+            <fieldset>
+              <legend>Apelidos dos jogadores</legend>
+              <p>Associe cada apelido ao perfil correto. O vínculo vale a partir da próxima importação.</p>
+              <div id="apelidos"></div>
+              <button id="adicionar" type="button">Adicionar apelido</button>
+            </fieldset>
+            <div><button class="principal">Salvar configurações</button></div>
+          </form>
+        </details>
+        <div class="colunas">
+          <section aria-labelledby="lista-titulo">
+            <div class="linha">
+              <h2 id="lista-titulo">Eventos</h2>
+              <button type="button" id="atualizar">Atualizar</button>
+            </div>
+            <p id="destino"></p>
+            <div id="eventos"></div>
+          </section>
+          <section aria-labelledby="importar-titulo">
+            <h2 id="importar-titulo">Importar lista</h2>
+            <form id="importar">
+              <label>Mensagem do grupo<textarea id="texto" required maxlength="16000" rows="9" spellcheck="false" placeholder="Cole a lista completa, do título até as reservas"></textarea></label>
+              <label>Ação<select id="modo">
+                <option value="abrir">Abrir ou atualizar como organizador</option>
+                <option value="copiar">Adicionar como participante</option>
+                <option value="corrigir">Corrigir e substituir a lista</option>
+              </select></label>
+              <label>Envio da mensagem em Brasília (opcional)<input type="datetime-local" id="instante"></label>
+              <small>Deixe em branco para usar a hora atual. Em listas antigas sem ano, informe a data original do envio.</small>
+              <button class="principal" id="enviar">Importar lista</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

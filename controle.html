@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>Live Control — EBCS</title>
+  <script src="acesso.js" data-requer="admin"></script>
   <link rel="icon" href="assets/ebcs-160.webp">
   <link rel="stylesheet" href="central.css?v=live">
   <link rel="stylesheet" href="transmissao.css">
@@ -16,20 +17,22 @@
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-  <main id="conteudo" tabindex="-1">
+  <noscript>Ative o JavaScript para acessar as transmissões.</noscript>
+  <main id="conteudo" tabindex="-1" hidden>
     <header>
       <a class="wordmark" href="index.html"><img src="assets/ebcs-160.webp" alt="" width="36" height="40">EBCS</a>
       <h1>Live Control</h1>
       <div class="buttons">
-        <a class="text-btn" href="jogador.html#live">Central do mix</a>
-        <a class="btn" href="placar.html" target="_blank" rel="noopener">Placar público</a><button class="btn" id="exit" hidden>Sair</button>
+        <a class="text-btn" href="painel.html">Painel</a>
+        <a class="btn" href="placar.html" target="_blank" rel="noopener">Placar público</a>
+        <button class="btn" id="exit" hidden>Desconectar API</button>
+        <a class="text-btn" href="login.html" data-sair>Sair</a>
       </div>
     </header>
-    <noscript>Ative o JavaScript para acessar as transmissões.</noscript>
     <section id="missing-api" class="quiet" hidden>
       <h2>Conecte a API para entrar</h2>
-      <p>O GitHub Pages exibe a interface. Para receber logs, inicie o serviço Live e informe o endereço na Central original.</p>
-      <a href="original.html" class="btn gold">Configurar API no Original</a>
+      <p>Para receber logs, inicie o serviço Live e informe o endereço da API de partidas.</p>
+      <a href="original.html" class="btn gold">Configurar API</a>
     </section>
     <form id="login" class="quiet" autocomplete="off" hidden>
       <div>

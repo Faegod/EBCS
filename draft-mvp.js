@@ -117,7 +117,7 @@
       </table>`;
     }
 
-    function render(players,previousLeaderId) {
+    function render(players,previousLeaderId,title) {
       const rows = MvpEngine.draft(players);
       const leaderId = String(rows[0]?.id ?? '');
       const reveal = previousLeaderId===leaderId ? '' : 'mvp-reveal';
@@ -125,7 +125,7 @@
       if (!rows.length) return `${section}
         <div class="mvp-empty">
           <span class="mvp-portrait" aria-hidden="true">${medal}${star}</span>
-          <h2 id="mvpTitle">MVP do BootCamp Natalino</h2>
+          <h2 id="mvpTitle">${title ? 'MVP · '+text(title) : 'MVP do BootCamp Natalino'}</h2>
           <p>A classificação começa com a súmula do primeiro mapa encerrado.</p>
         </div>
       </section>`;
@@ -135,7 +135,7 @@
       const intro = byKills ? 'Classificação provisória por abates. Ainda não há ratings nas súmulas.'
         : 'Rating dos mapas encerrados, ponderado pelos rounds.' + (rows.some(p => p.ratingEstimated) ? ' * Estimativa da EBCS.' : '');
       return `${section}
-        <div class="section-head"><h2 id="mvpTitle">MVP do BootCamp Natalino</h2></div>
+        <div class="section-head"><h2 id="mvpTitle">${title ? 'MVP · '+text(title) : 'MVP do BootCamp Natalino'}</h2></div>
         ${tied ? '<p class="mvp-tie">Empate na liderança · '+rows.filter(p => p.rank===1).map(nick).join(', ')+'</p>' : ''}
         <div class="mvp-stage">
           ${spotlight(rows[0],byKills,tied)}${leaders(rows)}

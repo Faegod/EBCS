@@ -86,7 +86,7 @@
 
   function score(player, rows, rules) {
     const {goal, minMatches, minEvents, confidence} = rules;
-    const {played, wins, winRate, rating, attendance, kd, adr, hs_pct, kast} = aggregate(rows);
+    const {played, wins, winRate, rating, attendance, kd, adr, hs_pct, kast, kills, first_kills, clutches} = aggregate(rows);
     const missingMatches = Math.max(0, minMatches - played);
     const missingEvents = Math.max(0, minEvents - attendance);
     const eligible = player.provisional === false && !missingMatches && !missingEvents && goal > 0;
@@ -98,7 +98,7 @@
     return {
       id: player.id, position: null, eligible, points, rating, adjustedRating,
       individual, collective, regularity, played, wins, winRate, attendance,
-      missingMatches, missingEvents, goal, minEvents, minMatches, kd, adr, hs_pct, kast
+      missingMatches, missingEvents, goal, minEvents, minMatches, kd, adr, hs_pct, kast, kills, first_kills, clutches
     };
   }
 

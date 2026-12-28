@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="robots" content="noindex">
+  <title>Entrar — EBCS</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="central.css">
+  <link rel="stylesheet" href="login.css">
+  <script src="acesso.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="assets/ebcs-160.webp" alt="" width="48" height="54"><strong>EBCS</strong></a>
+    <a class="text-btn" href="index.html">Voltar ao site</a>
+  </header>
+  <main>
+    <section aria-labelledby="titulo">
+      <h1 id="titulo">Central do mix</h1>
+      <noscript>Ative o JavaScript para entrar.</noscript>
+      <form id="acesso" method="post">
+        <label>Usuário<input id="usuario" name="usuario" autocomplete="username" required autocapitalize="none" spellcheck="false"></label>
+        <label>Senha<input id="senha" name="senha" type="password" autocomplete="current-password" required></label>
+        <p id="erro-acesso" role="alert"></p>
+        <button class="btn gold" type="submit">Entrar</button>
+      </form>
+      <div class="visita">
+        <p>Explore uma simulação do mix sem precisar de conta.</p>
+        <button class="btn wide" type="button" data-visitante>Continuar como visitante</button>
+      </div>
+    </section>
+    <figure>
+      <img src="brasilia.svg" alt="" width="480" height="379">
+      <figcaption>Glacon · Brasília, DF</figcaption>
+    </figure>
+  </main>
+</body>
+</html>

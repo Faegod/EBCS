@@ -432,3 +432,20 @@ footer button{flex:none}
   #detailBody .live-match-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
   #detailBody .live-match-head strong{max-width:72px;text-align:right}
 }
+
+/* Edições cadastradas localmente usam o próprio nome e data. */
+.hero.custom-event #atmosfera{display:none}
+.hero.custom-event h1#event-title{
+  display:block;max-width:min(64%,18ch);margin:16px 0 24px;
+  font-size:clamp(40px,5.4vw,88px);line-height:1.12;text-transform:none;
+  letter-spacing:normal;overflow-wrap:anywhere;text-wrap:balance
+}
+#board .round-picker:has(:last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#cut:has(strong:only-child){overflow-wrap:anywhere}
+.overview:not(:has(.below)) #cut strong:before{background:var(--gold)}
+@media(min-width:701px){
+  #gamesView .match-grid:has(:last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .hero.custom-event h1#event-title{max-width:60%;font-size:clamp(32px,8.4vw,48px)}
+}

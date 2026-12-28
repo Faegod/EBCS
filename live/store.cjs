@@ -3,6 +3,10 @@ const {DatabaseSync} = require('node:sqlite')
 const {randomUUID, randomBytes} = require('node:crypto')
 const {check,hash,serverFields,matchFields,mapFields,timeline,clean} = require('./input.cjs')
 const engine = require('./engine.cjs')
+const sides = require('./draft-sides.cjs')
+const auto = require('./draft-auto.cjs')
+const {recover}=require('./draft-recovery.cjs')
+const {title:draftTitle,titles:draftTitles}=require('./draft-event.cjs')
 require('../central-dados.js')
 require('../ranking-data.js')
 
@@ -31,6 +35,7 @@ function dailyFrags(rows) {
   }
   for (const {owner,data} of rows) {
     const {pastFrags=[],...m}=parse(data)
+    if(draftTitles.includes(m.championship)) m.championship=draftTitle
     matches.push(m)
     m.fragsDay ??= day(m.updatedAt)
     group(owner,m,m.fragsDay).boards.push(m)
@@ -71,7 +76,7 @@ function rankFrags(entries) {
 }
 function results(m) {
   const maps = [...m.maps]
-  if (m.state.status === 'finished') maps.push(engine.project(m.state))
+  if (m.state.status === 'finished') maps.push(sides.orient(m,engine.project(m.state)))
   const series = [0,0]
   for (const {score:[a,b]} of maps) {
     if (a !== b) series[Number(b>a)]++
@@ -80,7 +85,9 @@ function results(m) {
 }
 function view(m) {
   const {id,config,updatedAt,replay} = m
-  const data = engine.project(m.state)
+  const draft=draftTitles.includes(config.championship)
+  const data = sides.orient(m,engine.project(m.state,{draft}))
+  if(draft) data.championship=draftTitle
   for (const p of data.players) identify(m,p)
   const {maps,series} = results(m)
   return {id,...config,updatedAt,replay,...data,series,maps:maps.map(({map,score})=>({map,score}))}
@@ -90,6 +97,11 @@ function stale(at,now,timeout) {
 }
 function replayState(total) {
   return {total,position:0,speed:1,playing:false,elapsed:0}
+}
+// Sem horário nem offsets, o mesmo texto pode ser legítimo após o anúncio.
+// Registrar o lote na fase que ele abriu também impede repetir o próprio início.
+function receipt(m,fingerprint,byPhase) {
+  return byPhase ? (m.maps?.length??0)+':'+(m.logPhase||0)+':'+fingerprint : fingerprint
 }
 class Store {
   constructor(path, timeout=90000, original=false) {
@@ -154,7 +166,12 @@ class Store {
         Object.values(m.state.players).some(p=>p.kills!=null)) m.mapDay ??= day(now)
     m.updatedAt=now
     this.save(m)
+    if(m.draft) this.draft?.schedule(m,now)
     if (m.config.mode==='sandbox') return
+    if (sides.initialCT(m)===null || m.draft?.rosterAuto && m.draft.resultIssue) {
+      this.run('DELETE FROM versions WHERE game=?',m.id)
+      return
+    }
     const version=view(m)
     version.fragsDay=m.mapDay ?? day(now)
     version.pastFrags=m.maps.map(map=>({
@@ -168,7 +185,7 @@ class Store {
   public(now=Date.now()) {
     const rows=this.db.prepare(`SELECT m.owner,v.data FROM matches m JOIN versions v ON v.id=(
       SELECT id FROM versions WHERE game=m.id AND publish<=? ORDER BY publish DESC,id DESC LIMIT 1)
-      ORDER BY v.id DESC`).all(now)
+      WHERE json_type(m.data,'$.draft') IS NULL ORDER BY v.id DESC`).all(now)
     const matches=dailyFrags(rows)
     for (const m of matches) {
       m.stale=m.mode==='live' && !['finished','interrupted'].includes(m.status) &&
@@ -180,6 +197,7 @@ class Store {
     const servers=this.db.prepare('SELECT data,digest IS NOT NULL AS hasToken FROM servers WHERE owner=?').all(owner).map(row=>{
       const s=parse(row.data)
       delete s.owner
+      delete s.scan
       const logs=this.db.prepare('SELECT at,substr(message,-4000) AS text,error FROM events WHERE server=? AND id>? ORDER BY id DESC LIMIT 30').all(s.id,s.historyFrom || 0)
       delete s.historyFrom
       return {...s,hasToken:!!row.hasToken,logs,stale:stale(s.lastAt,now,this.timeout)}
@@ -193,30 +211,149 @@ class Store {
   receive(digest,raw,offset,expected) {
     return this.tx(()=>{
       const s=this.authenticate(digest)
-      check(s.matchId===expected,'Vínculo alterado durante o envio',409)
       const m=s.matchId && this.owned('matches',s.owner,s.matchId)
+      // Um lote já na fila pode ter sido precedido pela identificação automática.
+      check(s.matchId===expected || (m?.draft?.rosterAuto && m.draft.previous===expected &&
+        m.draft.serverId===s.id),'Vínculo alterado durante o envio',409)
       check(m?.config.mode!=='replay','Este servidor está em replay',409)
-      const fingerprint=hash(offset+'\n'+raw)
-      const game=m?.id || ''
-      const native=/^[^|]+\|\d+\|\d+$/.test(offset)
-      if(this.get('SELECT id FROM events WHERE server=? AND fingerprint=? AND (? OR game=?)',s.id,fingerprint,Number(native),game))
-        return {duplicate:true}
-      this.process(s,m,clean(raw),fingerprint,Date.now())
-      return {ok:true}
+      const automatic=this.draft && s.draftArena && (!s.mode || s.mode==='live')
+      const parts=automatic ? engine.splitGames(raw,!!m?.state.regulation) : [raw]
+      let processed=false
+      for(const [i,part] of parts.entries()) {
+        const current=i ? s.matchId && this.owned('matches',s.owner,s.matchId) : m
+        const fingerprint=hash(offset+'\n'+part)
+        const native=/^[^|]+\|\d+\|\d+$/.test(offset)
+        const timed=engine.hasTimestamp(part)
+        const acrossGames=native || (automatic && timed)
+        if(acrossGames && this.get('SELECT 1 FROM events WHERE server=? AND fingerprint=?',s.id,fingerprint)) continue
+        if(automatic && current?.state.regulation && current.state.status!=='finished' && engine.hasPreparation(part)) {
+          engine.finish(current.state)
+          this.publish(current,current.updatedAt)
+          this.draft.finalize(current)
+        }
+        // Depois de um encerramento antecipado no painel, os últimos rounds
+        // ainda pertencem ao histórico antigo até a preparação seguinte.
+        const monitoring=automatic && (!current || current.state.status==='finished' &&
+          (s.scan || engine.hasPreparation(part)))
+        if(monitoring && (!s.scan || ['finished','interrupted'].includes(s.scan.state.status))) s.scan=auto.scan()
+        const target=monitoring ? s.scan : current
+        const byPhase=(monitoring || current?.config.mode==='live') && !native && !timed
+        if(!acrossGames && this.get('SELECT 1 FROM events WHERE server=? AND fingerprint=? AND game=?',
+          s.id,receipt(target,fingerprint,byPhase),target?.id || '')) continue
+        this.process(s,target,clean(part),fingerprint,Date.now(),byPhase)
+        processed=true
+      }
+      return processed ? {ok:true} : {duplicate:true}
     })
   }
-  process(s,m,text,fingerprint,now) {
+  process(s,m,text,fingerprint,now,byPhase=false) {
     s.lastAt=now
     s.error=null
-    if (m && !['finished','interrupted'].includes(m.state.status)) {
+    if (m && m===s.scan) {
+      const gate=m.state.liveGate
+      // As semifinais são liberadas apenas após as 15 súmulas. Um único
+      // lote pode conter o jogo inteiro antes da identificação dos elencos.
+      if(gate!=='playing' || m.state.groupStage===undefined)
+        m.state.groupStage=this.draft.groupsPending(s.owner)
+      if(gate!=='playing' || !m.state.lineup) m.state.lineup=this.draft.roster(s.owner)
       const errors=engine.feed(m.state,text)
+      if(gate!==m.state.liveGate) m.logPhase++
       s.error=errors.join(' · ') || null
+      if(m.state.liveGate!=='playing') {
+        delete m.issue
+        s.autoStatus=m.state.liveGate==='match' ? 'Aguardando Match_Start' : 'Aguardando início oficial'
+      } else {
+        if(errors.length || m.state.status==='interrupted') m.issue='Log incompleto. Confira a partida.'
+        if(!m.issue && m.state.status==='finished') m.issue=auto.checkLog(this,s,m,text)
+        const result=m.issue ? {issue:m.issue} : this.draft.discover(s,now)
+        if(result.game) {
+          s.matchId=m.id
+          s.mode='live'
+          delete s.scan
+          delete s.autoStatus
+          if(m.state.status==='finished') {
+            this.draft.finalize(this.owned('matches',s.owner,m.id))
+          }
+        } else {
+          m.issue=result.issue
+          s.autoStatus=result.issue || result.waiting
+          if(m.state.status==='finished') s.autoStatus='Sem vínculo · '+s.autoStatus
+        }
+      }
+    } else if (m && !['finished','interrupted'].includes(m.state.status)) {
+      // Vínculos de versões anteriores ainda na preparação também aguardam
+      // o anúncio. Uma partida já em curso continua sem perder os rounds.
+      if (m.config.mode==='live' && m.state.liveGate===undefined) {
+        m.state.liveGate=['waiting','warmup','knife'].includes(m.state.status) ? 'announcement' : 'playing'
+      }
+      const previousGate=m.state.liveGate
+      if(m.draft) m.state.groupStage=!m.draft.playoff
+      const errors=engine.feed(m.state,text)
+      if(m.config.mode==='live' && previousGate!==m.state.liveGate) m.logPhase=(m.logPhase||0)+1
+      s.error=errors.join(' · ') || null
+      if(m.draft?.rosterAuto) {
+        m.draft.resultIssue ||= auto.verify(m) || (errors.length ? 'Log incompleto. Confira a partida.' : undefined)
+        if(m.state.status==='finished') m.draft.resultIssue ||= auto.checkLog(this,s,m,text)
+        if(m.state.status==='interrupted' || m.state.rosterReset) engine.finish(m.state)
+      }
       if(!m.replay) this.publish(m,now)
+      if(m.state.status==='finished') this.draft?.finalize(m)
     }
     if(m?.replay) this.publish(m,now)
     this.run('INSERT INTO events(server,game,at,fingerprint,message,error) VALUES(?,?,?,?,?,?)',
-      s.id,m?.id || '',now,fingerprint,text,s.error)
+      s.id,m?.id || '',now,receipt(m,fingerprint,byPhase),text,s.error)
     this.save(s)
+    if(this.draft && m && !m.state.regulation && ['finished','interrupted'].includes(m.state.status) &&
+      /JSON_END|round_stats|Game Over:/i.test(text)) {
+      // O reconhecimento e um encerramento prematuro podem chegar juntos.
+      const bound=m.draft ? m : s.matchId===m.id && this.owned('matches',s.owner,m.id)
+      if(bound?.draft) recover(this.draft,bound)
+    }
+  }
+  // Usado dentro da transação do Live Control ou da rodada completa do Draft.
+  bind(owner,b,now,draft,probe) {
+    const {id}=b
+    const s=this.owned('servers',owner,b.serverId)
+    const m=id ? this.owned('matches',owner,id) : {id:probe?.id??randomUUID(),owner,original:this.original,config:matchFields(b),maps:[],links:{},initial:mapFields(b)}
+    if (id) {
+      check(!m.serverId || m.serverId===s.id,'Partida já vinculada a outro servidor',409)
+      if(m.serverId===s.id) return {ok:true,id}
+    } else {
+      m.state=probe?.state??engine.create({...m.initial,requireLive:m.config.mode==='live'})
+      if(probe) {
+        m.logPhase=probe.logPhase
+        m.logDigest=probe.logDigest
+        m.state.rosterBound=true
+      }
+      if(draft) {
+        const {captains,...metadata}=draft
+        m.draft=metadata
+        if(!probe && this.draft) m.state.lineup=this.draft.roster(owner)
+        if(draft.autoSide) m.state.tracker=sides.tracker(captains)
+      }
+      if(m.config.mode==='replay') m.replay=replayState(0)
+      const {championship,reference}=m.config
+      const names=draftTitles.includes(championship) ? draftTitles : [championship,championship]
+      const duplicate=this.get(`SELECT id FROM matches WHERE owner=? AND json_extract(data,'$.archived') IS NULL AND json_extract(data,'$.config.championship') IN (?,?)
+        AND json_extract(data,'$.config.reference')=? AND json_extract(data,'$.config.mode')='live'`,owner,...names,reference)
+      check(m.config.mode!=='live' || !duplicate,'Confronto já cadastrado. Selecione a partida existente.',409)
+    }
+    this.detach(s,now)
+    if((s.mode && s.mode!==m.config.mode) || (!s.mode && m.config.mode==='replay')) {
+      this.run('UPDATE servers SET digest=NULL WHERE id=?',s.id)
+      s.lastAt=null
+      s.historyFrom=this.get('SELECT max(id) AS id FROM events WHERE server=?',s.id).id
+    }
+    s.mode=m.config.mode
+    s.matchId=m.id
+    delete s.scan
+    delete s.autoStatus
+    if(draft) s.lastAt=null
+    s.error=null
+    m.serverId=s.id
+    this.save(s)
+    this.publish(m,now)
+    return {ok:true,id:m.id}
   }
   action(owner,b,now=Date.now()) {
     check(b && typeof b==='object')
@@ -248,33 +385,7 @@ class Store {
         this.run('UPDATE servers SET digest=? WHERE id=?',token && hash(token),id)
         return {ok:true,token}
       }
-      if (action==='bind') {
-        const s=server(b.serverId)
-        const m=id ? match(id) : {id:randomUUID(),owner,original:this.original,config:matchFields(b),maps:[],links:{},initial:mapFields(b)}
-        if (id) {
-          check(!m.serverId || m.serverId===s.id,'Partida já vinculada a outro servidor',409)
-          if(m.serverId===s.id) return {ok:true,id}
-        } else {
-          m.state=engine.create(m.initial)
-          if(m.config.mode==='replay') m.replay=replayState(0)
-          const duplicate=this.get(`SELECT id FROM matches WHERE owner=? AND json_extract(data,'$.config.championship')=?
-            AND json_extract(data,'$.config.reference')=? AND json_extract(data,'$.config.mode')='live'`,owner,m.config.championship,m.config.reference)
-          check(m.config.mode!=='live' || !duplicate,'Confronto já cadastrado. Selecione a partida existente.',409)
-        }
-        this.detach(s,now)
-        if((s.mode && s.mode!==m.config.mode) || (!s.mode && m.config.mode==='replay')) {
-          this.run('UPDATE servers SET digest=NULL WHERE id=?',s.id)
-          s.lastAt=null
-          s.historyFrom=this.get('SELECT max(id) AS id FROM events WHERE server=?',s.id).id
-        }
-        s.mode=m.config.mode
-        s.matchId=m.id
-        s.error=null
-        m.serverId=s.id
-        this.save(s)
-        this.publish(m,now)
-        return {ok:true,id:m.id}
-      }
+      if (action==='bind') return this.bind(owner,b,now)
       const m=match(id)
       if (action==='link') {
         check(!this.original,'O modo Original não utiliza cadastros da demonstração')
@@ -290,7 +401,7 @@ class Store {
         m.maps=maps
         delete m.mapDay
         m.initial=mapFields(b)
-        m.state=engine.create(m.initial)
+        m.state=engine.create({...m.initial,requireLive:m.config.mode==='live'})
         if (m.replay) m.replay=replayState(0)
       } else if(action==='resume') {
         check(m.serverId && m.state.status==='interrupted','Vincule uma partida interrompida')
@@ -305,6 +416,7 @@ class Store {
         this.control(m,b,now)
       } else check(false,'Ação inválida')
       this.publish(m,now)
+      if(action==='finish') this.draft?.finalize(m)
       return {ok:true,id}
     })
   }
@@ -369,6 +481,7 @@ class Store {
     if(!r.playing) this.running.delete(m.id)
   }
   tick(now=Date.now()) {
+    this.draft?.tick(now)
     for(const id of this.running) {
       const m=parse(this.get('SELECT data FROM matches WHERE id=?',id).data)
       if(!m.replay.playing || !m.serverId) this.running.delete(id)

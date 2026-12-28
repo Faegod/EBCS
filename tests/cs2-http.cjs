@@ -11,7 +11,7 @@ const {service}=require('../live/server.cjs')
 const {Store}=require('../live/store.cjs')
 const {hash}=require('../live/input.cjs')
 const fixture=require('./helpers/cs2.cjs')
-const {fields,game,start,frag,win,over}=fixture
+const {fields,game,start,matchStart,announcement,frag,win,over}=fixture
 async function setup(t) {
   const dir=fs.mkdtempSync(path.join(tmpdir(),'ebcs-'))
   const admins={one:randomBytes(32).toString('hex'),two:randomBytes(32).toString('hex')}
@@ -100,6 +100,70 @@ test('POST HTTP, dois servidores simultâneos, deduplicação, isolamento, persi
   assert.equal((await live()).find(m=>m.id===a.match).status,'finished')
 })
 
+test('Ao vivo exige anúncio por mapa e mantém a espera entre lotes e ao reabrir o banco',async t=>{
+  const {admin,register,post,live,restart}=await setup(t)
+  const {token,match:id}=await register('live',{format:3})
+  const residual=[matchStart,frag,win,over].join('\n')
+  await post(token,residual)
+  const [before]=await live()
+  assert.equal(before.status,'waiting')
+  assert.deepEqual(before.score,[0,0])
+  assert.deepEqual(before.frags,[])
+  await post(token,announcement)
+  await restart()
+  await post(token,['World triggered "Restart_Round_(1_second)"',win,over].join('\n'))
+  assert.equal((await live())[0].status,'waiting')
+  await post(token,[matchStart,frag,win].join('\n'))
+  const [during]=await live()
+  assert.equal(during.status,'live')
+  assert.equal(during.frags[0].kills,1)
+  await post(token,over)
+  await admin({action:'next',id,map:'de_nuke',ct:0})
+  await post(token,residual.replace('mirage','nuke'))
+  const [next]=await live()
+  assert.equal(next.status,'waiting')
+  assert.deepEqual(next.score,[0,0])
+  assert.deepEqual(next.series,[1,0])
+})
+
+test('Lotes sem horário podem repetir o Match_Start da preparação depois do anúncio',async t=>{
+  const {register,post,live}=await setup(t)
+  const {token}=await register()
+  const timed='L 12/13/2026 - 10:20:09: '+matchStart
+  await post(token,timed)
+  await post(token,matchStart)
+  await post(token,frag)
+  assert.ok((await post(token,matchStart)).duplicate)
+  await post(token,announcement)
+  assert.ok((await post(token,timed)).duplicate)
+  assert.ok((await post(token,matchStart)).ok)
+  await post(token,frag)
+  assert.ok((await post(token,matchStart)).duplicate)
+  assert.ok((await post(token,frag)).duplicate)
+  const [during]=await live()
+  assert.equal(during.status,'live')
+  assert.equal(during.frags[0].kills,1)
+})
+
+test('Vínculo antigo aguarda LIVE na preparação e preserva a partida em curso',async t=>{
+  const {register,post,store,live}=await setup(t)
+  const {token,match}=await register()
+  function saveLegacyState() {
+    const m=store().owned('matches','one',match)
+    delete m.state.liveGate
+    store().save(m)
+  }
+  saveLegacyState()
+  await post(token,[matchStart,frag,win,over].join('\n'))
+  assert.equal((await live())[0].status,'waiting')
+  await post(token,[start,frag,win].join('\n'))
+  saveLegacyState()
+  await post(token,over)
+  const [after]=await live()
+  assert.equal(after.status,'finished')
+  assert.equal(after.frags[0].kills,1)
+})
+
 test('frags por edição somam arenas e mapas publicados uma vez e respeitam o atraso',async t=>{
   const {admin,register,post,live,store,restart}=await setup(t)
   const a=await register('live',{format:3})
@@ -175,7 +239,7 @@ test('sandbox, atraso, erro de bloco, retomada e séries',async t=>{
   await admin({action:'resume',id})
   await post(token,win+'\n'+over)
   await admin({action:'next',id,map:'de_nuke',ct:0})
-  await post(token,'L 12/13/2026 - 11:00:00: '+win+'\n'+over)
+  await post(token,start.replace('mirage','nuke')+'\nL 12/13/2026 - 11:00:00: '+win+'\n'+over)
   assert.deepEqual(await live(),[])
   const future=store().public(Date.now()+61000).matches[0]
   assert.deepEqual(future.series,[2,0])
@@ -189,7 +253,7 @@ test('replay HTTP com pausa, avanço, velocidade, reinício e persistência',asy
   const {admin,register,post,live,restart}=await setup(t)
   const {token,match:id}=await register('replay')
   await post(token,start,401)
-  const text=[start,frag,win,over,start].map((line,i)=>'L 12/13/2026 - 01:00:0'+i+': '+line).join('\n')
+  const text=[matchStart,frag,win,over,matchStart].map((line,i)=>'L 12/13/2026 - 01:00:0'+i+': '+line).join('\n')
   await admin({action:'import',id,text})
   const command=(command,speed)=>admin({action:'replay',id,command,speed})
   await command('step')
@@ -236,13 +300,15 @@ test('emissor HTTP em duas arenas, arquivos da manhã e proteção contra envio 
 })
 
 test('retransmissão nativa após novo vínculo não encerra a próxima partida',async t=>{
-  const {register,admin,store,live}=await setup(t)
+  const {register,admin,post,store,live}=await setup(t)
   const {id,token,match}=await register()
   const ingest=gameId=>store().receive(hash(token),over,'instancia|0|44',gameId)
+  await post(token,start)
   ingest(match)
   const next=await admin({...game,serverId:id})
+  await post(token,start)
   assert.ok(ingest(next.id).duplicate)
-  assert.equal((await live()).find(m=>m.id===next.id).status,'waiting')
+  assert.equal((await live()).find(m=>m.id===next.id).status,'live')
 })
 
 test('troca de arena, credencial por organização, bloco parcial persistido e comunicação vencida',async t=>{

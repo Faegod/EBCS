@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  if (!EBCSAcesso.admin()) return;
+  document.getElementById('conteudo').hidden = false;
   const {origin,configure,request,status,date} = EBCSLive;
   const $ = id => document.getElementById(id);
   const buttons = document.querySelectorAll('[data-view]');

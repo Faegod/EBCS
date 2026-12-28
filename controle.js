@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  if (!EBCSAcesso.admin()) return;
+  document.getElementById('conteudo').hidden = false;
   const {status, modes, date, request, origin, mapId, original, api} = EBCSLive;
   const $ = id => document.getElementById(id);
   const workspace = document.querySelector('.workspace');
@@ -213,7 +215,14 @@
     if (key) await refresh();
   };
   $('login').hidden = !origin;
-  $('exit').onclick = () => location.reload();
+  if (origin === location.origin && ['localhost','127.0.0.1'].includes(location.hostname)) {
+    key = sessionStorage.getItem('ebcs.controle.local');
+    if (key) refresh();
+  }
+  $('exit').onclick = () => {
+    sessionStorage.removeItem('ebcs.controle.local');
+    location.reload();
+  };
   $('new').onclick = () => choose();
   window.addEventListener('pagehide', () => {clearCommands(); key = '';});
   window.addEventListener('pageshow', e => {if (e.persisted) location.reload();});

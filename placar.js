@@ -142,7 +142,7 @@
       `<div class="quiet"><h2>${id ? 'Partida ainda indisponível' : 'Nenhuma transmissão publicada'}</h2>
       <p>As partidas aparecem automaticamente após o atraso de publicação.</p>
       ${id ? '<a class="text-btn" href="'+listURL+'">Ver todas</a>' : original
-        ? '<a class="text-btn" href="controle.html?modo=original">Vincular uma partida</a>'
+        ? (EBCSAcesso.admin() ? '<a class="text-btn" href="controle.html?modo=original">Vincular uma partida</a>' : '')
         : '<a class="text-btn" href="jogador.html#live">Abrir simulação local</a>'}</div>`;
     if (current) {
       const panel = board.querySelector('.day-frags');
@@ -204,7 +204,7 @@
   if (origin) poll();
   else {
     connection.textContent = '';
-    board.innerHTML = '<div class="quiet"><h2>Nenhuma API conectada</h2><p>O placar será atualizado quando o serviço Live estiver conectado.</p>' +
-      (original ? '<a class="btn" href="original.html">Configurar API</a>' : '<a class="btn" href="jogador.html#live">Abrir a demonstração</a>') + '</div>';
+    board.innerHTML = '<div class="quiet"><h2>Placar indisponível</h2><p>O placar será atualizado quando o serviço Live estiver conectado.</p>' +
+      (original && EBCSAcesso.admin() ? '<a class="btn" href="original.html">Configurar API</a>' : '<a class="btn" href="jogador.html#live">Abrir a simulação</a>') + '</div>';
   }
 })();

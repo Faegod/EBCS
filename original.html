@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#0d0f11">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
-  <title>Central do mix · Original — EBCS</title>
+  <title>Partidas ao vivo — EBCS</title>
+  <script src="acesso.js" data-requer="admin"></script>
   <link rel="icon" href="assets/ebcs-160.webp">
   <link rel="stylesheet" href="central.css?v=modos">
   <link rel="stylesheet" href="original.css">
@@ -15,20 +16,20 @@
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-  <main id="conteudo" tabindex="-1">
+  <noscript>Ative o JavaScript para conectar a Central à API.</noscript>
+  <main id="conteudo" tabindex="-1" hidden>
     <header>
       <a class="brand" href="index.html" aria-label="EBCS, início">
         <img src="assets/ebcs-160.webp" alt="" width="44" height="49"><strong>EBCS</strong>
       </a>
-      <div class="mode-links" role="group" aria-label="Modo da Central">
-        <a href="original.html" aria-current="page">Original</a>
-        <a href="jogador.html">Demonstração</a>
+      <div class="mode-links">
+        <a href="painel.html">Painel</a>
+        <a href="login.html" data-sair>Sair</a>
       </div>
     </header>
-    <noscript>Ative o JavaScript para conectar a Central à API.</noscript>
     <section class="intro">
       <div>
-        <h1>Central do mix</h1>
+        <h1>Partidas ao vivo</h1>
         <p id="connection" role="status">Consultando a API…</p>
       </div>
       <div class="buttons" id="actions" hidden>

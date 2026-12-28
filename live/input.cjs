@@ -44,7 +44,7 @@ function matchFields(body) {
   check(Array.isArray(body.teams) && body.teams.length === 2)
   const teams = body.teams.map(team => {
     const logo = label(team?.logo ?? '', 400, true)
-    check(!logo || /^(?:\.\/)?assets\/[\w/.-]+\.(?:png|webp|svg|jpe?g)$/i.test(logo) && !logo.includes('..') ||
+    check(!logo || /^times\/[1-6]\.jpg$/.test(logo) || /^(?:\.\/)?assets\/[\w/.-]+\.(?:png|webp|svg|jpe?g)$/i.test(logo) && !logo.includes('..') ||
       (/^https:\/\/[^\\\s]+$/i.test(logo) && URL.canParse(logo) && !new URL(logo).username &&
        !new URL(logo).password && !local(new URL(logo).hostname)), 'Use uma imagem de assets/ ou URL HTTPS pública')
     return {name:label(team?.name), logo:logo.replace(/^\.\//,'')}

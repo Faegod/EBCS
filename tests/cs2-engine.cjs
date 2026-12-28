@@ -12,6 +12,9 @@ const other = '"Outro<3><STEAM_1:1:120><CT>"';
 const kill = ct+' [0 0 0] killed '+tr+' [1 2 3] with "ak47" (headshot penetrated)';
 const assist = other+' assisted killing '+tr;
 const attack = ct+' attacked '+tr+' with "hegrenade" (damage "23")';
+const live = '"Console<0>" say ">>> LIVE LIVE LIVE <<<"';
+const goodLuck = '"Console<0>" say ">>> BOA SORTE!!!!! <<<"';
+const restart = 'World triggered "Restart_Round_(1_second)"';
 const won = (a,b) => 'Team "CT" triggered "SFUI_Notice_CTs_Win" (CT "'+a+'") (T "'+b+'")';
 const send = (s,...lines)=>assert.deepEqual(feed(s,lines.join('\n')),[]);
 const block = data=>'JSON_BEGIN'+JSON.stringify({name:'round_stats',score_ct:'1',score_t:'0',...data})+'JSON_END';
@@ -157,6 +160,66 @@ test('faca da LAN, reinícios, CSV sem vírgulas e placar residual',()=>{
   assert.equal(b.damage,0);
 });
 
+test('ao vivo ignora preparo e chat de jogador desde o vínculo, mesmo sem marcador de faca',()=>{
+  const s=create({requireLive:true,map:'de_mirage'});
+  const snapshot=block({map:'de_nuke',players:{player_1:{accountid:234,team:3,kills:8}}});
+  send(s,ct+' entered the game',tr+' entered the game',start,round,attack,kill,assist,won(1,0),snapshot,
+    ct+' say "!live"',tr+' say_team "!LIVE"',ct+' say ">>> LIVE LIVE LIVE <<<"',
+    '"Console<0><[U:1:234]><CT>" say ">>> BOA SORTE!!!!! <<<"',
+    'World triggered "Knife_Round_End"',restart,start,round,kill,won(1,0),snapshot,
+    'Match pause is enabled','World triggered "Halftime"','World triggered "Match_End"',
+    'Game Over: competitive de_nuke score 13:1 after 30 min');
+  assert.equal(s.status,'waiting');
+  assert.equal(s.round,0);
+  assert.deepEqual(s.score,[0,0]);
+  assert.equal(s.map,'de_mirage');
+  assert.deepEqual(project(s).players.map(p=>[p.connected,p.kills,p.damage,p.deaths]),
+    [[true,null,null,null],[true,null,null,null]]);
+  send(s,live,live,goodLuck,restart,round,kill,snapshot,won(1,0),'Game Over');
+  assert.equal(s.status,'waiting');
+  assert.equal(s.round,0);
+  assert.deepEqual(s.score,[0,0]);
+  send(s,start,round,kill,won(1,0),live,goodLuck);
+  assert.equal(s.status,'live');
+  assert.deepEqual(s.rounds,[0]);
+  assert.equal(project(s).players[0].kills,1);
+});
+
+test('ambos os anúncios sobrevivem a lotes, reinícios consecutivos e blocos truncados',()=>{
+  for (const [marker,broken] of [[live,'JSON_BEGIN{'],[goodLuck,'JSON_B']]) {
+    let s=create({requireLive:true});
+    assert.deepEqual(feed(s,broken+'\nL 12/13/2026 - 10:20:11: '+marker),['Bloco incompleto']);
+    s=JSON.parse(JSON.stringify(s));
+    send(s,restart,'Team "TERRORIST" scored "1"','Team "CT" scored "0"',round,block({}),start);
+    assert.equal(s.status,'live');
+    send(s,restart,round,kill,block({}),'Game Over');
+    assert.equal(s.status,'waiting');
+    assert.deepEqual(s.score,[0,0]);
+    assert.equal(project(s).players.length,0);
+    send(s,start,attack,kill,won(1,0),'Game Over');
+    assert.equal(s.status,'finished');
+    assert.deepEqual(s.score,[1,0]);
+    assert.equal(project(s).players[0].damage,23);
+  }
+});
+
+test('voltar ao aquecimento ou à faca exige novo anúncio, inclusive em replay da Glacon',()=>{
+  for (const marker of ['"Console<0>" say ">>> WARMUP <<<"','"Console<0>" say ">>> --ROUND FACA-- <<<"']) {
+    const s=create();
+    send(s,marker,start,round,kill,won(1,0),restart,start,block({}));
+    assert.deepEqual(s.score,[0,0]);
+    send(s,live,start,kill,won(1,0));
+    assert.deepEqual(s.score,[1,0]);
+    send(s,marker,'World triggered "Warmup_End"','World triggered "Game_Commencing"',
+      'World triggered "Knife_Round_End"',restart,start,round,kill,won(1,0),block({}),'Game Over');
+    assert.equal(s.round,0);
+    assert.deepEqual(s.score,[0,0]);
+    assert.equal(project(s).players[0].kills,null);
+    send(s,goodLuck,start,kill,won(1,0));
+    assert.equal(project(s).players[0].kills,1);
+  }
+});
+
 test('quem saiu no aquecimento não é reativado por suicídio, snapshot ou troca de lado',()=>{
   const s=create();
   send(s,ct+' disconnected (reason "quit")',ct+' [0 0 0] committed suicide with "world"',start,
@@ -178,8 +241,16 @@ if (process.env.EBCS_LOG_DIR) {
   ];
   for (const [file,a,b] of games) test('Arena · '+file,()=>{
     const raw = fs.readFileSync(path.join(process.env.EBCS_LOG_DIR,'2026_12_13_'+file+'.log'),'utf8');
-    const s=create();
-    for (const line of clean(raw).split('\n')) assert.deepEqual(feed(s,line),[]);
+    const s=create({requireLive:true});
+    let announced=false;
+    for (const line of clean(raw).split('\n')) {
+      assert.deepEqual(feed(s,line),[]);
+      if (line.endsWith(live)) announced=true;
+      if (!announced) {
+        assert.ok(['waiting','warmup','knife'].includes(s.status));
+        assert.equal(s.round,0);
+      }
+    }
     const v=project(s);
     assert.deepEqual(v.score,[a,b]);
     assert.equal(v.rounds.length,a+b);

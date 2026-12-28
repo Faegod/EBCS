@@ -1,5 +1,5 @@
 -- EBCS Glacon | Executar inteiro no SQL Editor do projeto da EBCS.
--- O resultado final é privado. Cole o código somente em SUPABASE.cmd.
+-- O resultado final é privado. Guarde o código em Chaves e publicação no EBCS Glacon.
 -- Uma nova execução troca o código e preserva os placares.
 begin;
 
@@ -66,7 +66,7 @@ begin
   else
     if jsonb_typeof(p_draft) is distinct from 'object'
       or p_draft->'version' is distinct from p_live->'version'
-      or p_draft - array['version','updatedAt','teams','games','standings','playoffs','ranking','players'] <> '{}'::jsonb
+      or p_draft - array['version','title','kind','date','archive','updatedAt','teams','games','standings','playoffs','ranking','players'] <> '{}'::jsonb
       or exists (select from unnest(array['teams','games','standings','ranking','players']) as k
                  where jsonb_typeof(p_draft->k) is distinct from 'array') then
       raise exception 'Dados oficiais inválidos.' using errcode='22023';

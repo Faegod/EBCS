@@ -11,6 +11,10 @@
   <link rel="stylesheet" href="style.css?v=modos">
   <link rel="stylesheet" href="mix.css">
   <link rel="stylesheet" href="journey.css">
+  <link rel="stylesheet" href="eventos-glacon.css">
+  <script src="listas-api.js" defer></script>
+  <script src="eventos-glacon.js" defer></script>
+  <script src="acesso.js"></script>
   <script src="main.js" defer></script>
   <script src="mix.js" defer></script>
   <script src="tournament.js" defer></script>
@@ -29,17 +33,15 @@
   <div class="wrap bar">
     <a href="#inicio" class="crest" aria-label="EBCS, início"><img src="assets/ebcs-160.webp" alt="EBCS" width="160" height="179"></a>
     <nav id="links" aria-label="Navegação principal">
-      <a href="draft.html">Draft EBCS</a>
+      <a href="draft.html">BootCamp Natalino</a>
       <a href="draft.html#mvp">MVP</a>
+      <a href="draft.html#acervo">Acervo</a>
       <a href="#sobre">A EBCS</a>
       <a href="#mix">Como funciona</a>
       <a href="#formatos">Formatos</a>
       <a href="#encontros">Onde jogar</a>
     </nav>
-    <div class="player-modes" role="group" aria-label="Modo da Central do mix">
-      <a href="original.html">Original</a>
-      <a class="action player-link" href="jogador.html">Demonstração <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
-    </div>
+    <a class="action player-link" href="login.html" data-entrada><span>Entrar</span> <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
     <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
   </div>
 </header>
@@ -59,6 +61,7 @@
       <a href="#sobre"><span class="mouse"></span> Role para explorar</a>
     </div>
   </section>
+  <section id="eventos-glacon" hidden></section>
   <section id="sobre" class="section wrap split">
     <div class="story reveal">
       <div class="eyebrow">A comunidade</div>
@@ -260,7 +263,7 @@
   <div class="wrap end">
     <img loading="lazy" class="logo" src="assets/ebcs-480.webp" alt="Elite Brasiliense de Counter-Strike" width="480" height="536">
     <h2>A gente se vê na segunda.<br>Ou na quinta.</h2>
-    <a class="action primary" href="jogador.html">Já sou jogador <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+    <a class="action primary" href="login.html" data-entrada><span>Entrar na Central</span> <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
   </div>
   <div class="wrap baseline"><span>EBCS · Brasília, DF</span><a href="#inicio">Voltar ao início ↑</a></div>
 </footer>

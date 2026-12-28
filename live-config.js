@@ -30,17 +30,19 @@ globalThis.EBCSLive = (() => {
   }
   const origin = selected || EBCS_API.replace(/\/+$/, '') ||
     (location.hostname.endsWith('.github.io') || location.protocol === 'file:' ? '' : location.origin);
+  const admin = globalThis.EBCSAcesso?.admin();
+  const controle = document.querySelector('header a[href="controle.html"]');
+  if (admin && controle) controle.hidden = false;
   if (original && !location.pathname.endsWith('/original.html')) {
     for (const link of document.querySelectorAll('header a[href]')) {
-      if (link.pathname.endsWith('/jogador.html')) {
+      if (admin && link.pathname.endsWith('/jogador.html')) {
         link.href = 'original.html';
-        link.textContent = 'Central original';
+        link.textContent = 'Partidas ao vivo';
       } else if (/\/(placar|controle)\.html$/.test(link.pathname)) {
         link.search = '?modo=original';
         link.removeAttribute('target');
       }
     }
-    document.querySelector('header h1').append(' · Original');
   }
   async function request(key, data) {
     if (!origin || location.protocol === 'file:')

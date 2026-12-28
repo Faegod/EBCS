@@ -1,0 +1,28 @@
+EBCS Glacon
+Computador da organização • Windows x64
+
+Primeiro uso
+
+1. Extraia o ZIP inteiro e abra Instalar EBCS.exe. Use uma conta Windows da organização. O instalador usa %LOCALAPPDATA%\EBCS-Glacon e preserva o banco existente nas atualizações.
+2. Abra EBCS Glacon na área de trabalho. Crie um PIN de quatro números e selecione o IPv4 da rede privada dos servidores. O modo “Somente neste computador” serve para preparar o evento, sem receber logs.
+3. Em Chaves e publicação, salve as chaves que for usar. São opcionais para partidas locais. As chaves são protegidas pela conta do Windows. A publicação começa desligada a cada abertura. Salvar chaves também interrompe o envio.
+4. Em Operação, abra o painel da organização e entre com o PIN. Abra Ao vivo e cadastre cada arena em Servidores. O técnico deve colocar o CFG de cada instância em game/csgo/cfg e executá-lo no console do CS2. Confira o sinal. Se o IP, o servidor ou o token mudar, atualize o CFG. Use apenas a rede privada de confiança e limite a porta TCP 8772 aos servidores do CS2.
+5. Nas próximas aberturas o programa carrega a rede e o banco sozinho. Ele volta a verificar a rede salva se ela estiver indisponível. Minimize a janela durante o evento. O computador deve permanecer ligado e sem suspensão. Os jogadores podem consultar o endereço da rede na tela Operação.
+
+Preparar uma edição
+
+Em Nova competição, escolha nome, dia, campeonato ou mix e o formato. São 20 jogadores em quatro equipes ou 30 em seis. Escolha os escudos e procure cada nick na base. Para uma nova inscrição, preencha nick e perfil Steam. Com internet, vale o link personalizado. Sem internet, use o SteamID64. Os rascunhos ficam no mesmo navegador e perfil, fora do backup.
+
+Escolha os mapas ou clique em Sortear mapas. Você pode alterar a sequência nas rodadas livres. Confirme a troca de competição somente quando tiver acabado a anterior. O acervo conserva partidas encerradas. Crie uma cópia manual antes de trocar se quiser poder voltar a operar a edição antiga.
+
+Durante o jogo
+
+Após a faca, use o procedimento habitual de início oficial do CS2. O receptor aguarda o anúncio LIVE ou BOA SORTE seguido de Match_Start. Com cadastros completos, ele procura os cinco titulares de cada lado pelo SteamID. O mapa do servidor prevalece. Confira Ao vivo se o log estiver incompleto ou se persistirem dúvidas de identificação.
+
+A fase de pontos termina com 6 ou 15 resultados. No sextangular o 5º e o 6º saem. Nas duas modalidades o 1º enfrenta o 4º e o 2º enfrenta o 3º. Empate sem solução pelos critérios automáticos exige a decisão da organização. O padrão é semifinal MD1 e final MD3.
+
+Acervo e cópias
+
+Acervo permite pesquisar por competição, data, mapa, time ou jogador e abrir os frags. Só o painel local com PIN oferece download de logs disponíveis. O filtro Logs da LAN mostra os arquivos históricos incluídos no pacote. Não contam para a competição. Registros interrompidos têm frags parciais e ficam sem resultado oficial. As tabelas antigas podem reunir várias partidas. Guarde cópias e logs em local privado.
+
+O programa mantém 12 cópias automáticas, ao abrir e a cada 30 minutos. Em Backups, use Salvar cópia para guardar um arquivo .sqlite fora do computador. Para restaurar, encerre as partidas, informe o PIN e escolha Carregar backup. O aplicativo verifica o arquivo e guarda o banco anterior. Reabra o painel e atualize as páginas nos celulares. A restauração preserva a rede, o PIN e as chaves do computador atual. Confira se as credenciais das arenas ainda correspondem aos CFGs.

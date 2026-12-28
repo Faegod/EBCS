@@ -108,10 +108,24 @@ function compile(input,base,previous={},today=new Intl.DateTimeFormat('sv-SE',{t
   return {fingerprint:base.fingerprint,links,config,matches,closed,medals,audit};
 }
 
-if(require.main===module){
+async function publish(input){
   require('../central-dados.js');
   require('../ranking-data.js');
-  const result=compile(JSON.parse(fs.readFileSync(process.argv[2],'utf8')),ebcsPublic,EBCSSeason);
+  const refresh = input==='--avatares';
+  const result=refresh ? EBCSSeason : compile(JSON.parse(fs.readFileSync(input,'utf8')),ebcsPublic,EBCSSeason);
+  if(refresh || process.env.STEAM_WEB_API_KEY){
+    assert(result.fingerprint===ebcsPublic.fingerprint,'Confira a versão da base antes de sincronizar.');
+    const {avatars}=require('../live/draft-steam.cjs');
+    const photos=await avatars(result.links.map(link=>link.steamId));
+    for(const link of result.links){
+      if(photos.has(link.steamId)) link.avatar=photos.get(link.steamId);
+    }
+    console.log('Avatares da Steam recebidos: %d de %d',photos.size,result.links.length);
+  }
   fs.writeFileSync(path.join(__dirname,'../ranking-data.js'),'globalThis.EBCSSeason = '+JSON.stringify(result)+';\n');
 }
+if(require.main===module) publish(process.argv[2]).catch(error=>{
+  console.error(error.message);
+  process.exitCode=1;
+});
 module.exports=compile;

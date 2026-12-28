@@ -29,8 +29,10 @@ test('Original vazio, API em outra origem e isolamento da vitrine',async t=>{
   const url=site.url+'/EBCS/'
   await p.goto(url+'jogador.html#live')
   await p.waitForSelector('[data-live-size]')
+  assert.equal(await p.locator('a[href="original.html"], [data-do="mode"]').count(),0)
+  await require('../helpers/login.cjs')(p,url)
   requests.length=0
-  await p.click('.mode-links a[href="original.html"]')
+  await p.click('a[href="original.html"]')
   await p.waitForSelector('#connection[data-state=success]')
   await p.click('#settings summary')
   await p.fill('#api','https://example.org/path')
@@ -70,7 +72,8 @@ test('Original vazio, API em outra origem e isolamento da vitrine',async t=>{
   await p.click('header a[href="original.html"]')
   await p.waitForSelector('#results a.record')
   assert.ok(!requests.some(path=>/central-(dados|engine|local|state)|ranking-data|live-engine/.test(path)))
-  await p.click('.mode-links a[href="jogador.html"]')
+  await p.click('a[href="painel.html"]')
+  await p.click('a[href="jogador.html"]')
   await p.waitForSelector('#rail a[href="#live"]')
   assert.deepEqual(errors,[])
 })

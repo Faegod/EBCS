@@ -1,0 +1,25 @@
+body{width:min(100% - 40px,1040px);margin:auto}
+header{justify-content:space-between;border-bottom:1px solid var(--edge)}
+.brand{display:flex;padding:0}
+.brand strong{display:block;font-size:28px}
+main{margin:0;padding:48px 0;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:8%;align-items:center;min-height:calc(100svh - 96px)}
+main>*{margin:0}
+h1{font-size:clamp(40px,5vw,60px);margin-bottom:28px}
+form{display:grid;gap:16px}
+label{display:grid;gap:8px;min-width:0;font-weight:500}
+input{background:var(--surface);font-size:16px;font-weight:400}
+.btn,input{min-height:48px;border-radius:8px}
+.btn{font-size:14px}
+.btn:disabled{cursor:wait}
+#erro-acesso{color:#ffac9f}
+#erro-acesso:empty{display:none}
+.visita{margin-top:24px;border-top:1px solid var(--edge);padding-top:20px}
+.visita p{margin-bottom:16px}
+figure{text-align:center;color:var(--muted)}
+figure img{margin:auto}
+@media(max-width:680px){
+  main{grid-template-columns:minmax(0,380px);justify-content:center;gap:32px;padding-block:32px;min-height:0}
+  figure img{width:180px}
+  header{padding-block:8px;min-height:72px}
+  .brand img{width:36px}
+}

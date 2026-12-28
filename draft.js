@@ -33,11 +33,12 @@
   const team = id => data.teams.find(t => t.id===id);
   function teamName(t) {
     const first = t.players[0]?.nick?.trim();
-    return first ? 'Time '+first.toUpperCase() : t.name;
+    return data.title ? t.name : first ? 'Time '+first.toUpperCase() : t.name;
   }
   const name = id => `<bdi>${text(teamName(team(id)))}</bdi>`;
+  const logo = id => /^(?:times|assets\/draft)\/([1-6])\.jpg$/.exec(team(id)?.logo)?.[1] || id;
   const emblem = id => Number.isInteger(id) && id>=1 && id<=6
-    ? `<img class="team-emblem" src="times/${id}.jpg" alt="" width="64" height="64">` : '';
+    ? `<img class="team-emblem" src="times/${logo(id)}.jpg" alt="" width="64" height="64">` : '';
   const identity = id => `<span class="team-identity">${emblem(id)}${name(id)}</span>`;
   const standing = id => data.standings.find(s => s.id===id);
   const place = row => data.games.some(g => g.score) ? row.rank+'º' : '—';
@@ -49,7 +50,8 @@
   const teamGames = id => groupGames(id).concat(playoffGames().filter(g => g.a===id || g.b===id));
   const seriesTitle = id => id===3 ? 'Final' : 'Semifinal '+id;
   const stage = g => g.series ? seriesTitle(g.series)+' · Mapa '+g.index : g.round+'ª rodada';
-  const nextRound = games => Math.min(...games.filter(g => !g.score).map(g => g.round),5);
+  const roundsList = () => Array.from({length:data.teams.length-1},(_,i)=>i+1);
+  const nextRound = games => Math.min(...games.filter(g => !g.score).map(g => g.round),data.teams.length-1);
   const nick = p => `<bdi>${text(p.nick)}</bdi>`;
   const pair = g => `<span class="score-pair">${g.score?.[0] ?? '—'}<span>×</span>${g.score?.[1] ?? '—'}</span>`;
   let data, view = 'live', selectedRound, current, stack = [], opener;
@@ -146,7 +148,7 @@
 
   function picker(round) {
     return `<div class="round-picker" role="group" aria-label="Rodadas">
-      ${[1,2,3,4,5].map(n => `<button data-round="${n}" aria-label="${n}ª rodada" aria-pressed="${n===round}">${n}ª</button>`).join('')}
+      ${roundsList().map(n => `<button data-round="${n}" aria-label="${n}ª rodada" aria-pressed="${n===round}">${n}ª</button>`).join('')}
     </div>`;
   }
 
@@ -186,7 +188,7 @@
     const finished = data.games.length>0 && data.games.every(g => g.score);
     const champion = team(data.playoffs?.champion);
     const [state,heading,note] = champion
-      ? ['finished','BootCamp encerrado',text(teamName(champion))+' conquistou o título.']
+      ? ['finished',data.title ? 'Competição encerrada' : 'BootCamp encerrado',text(teamName(champion))+' conquistou o título.']
       : finished && !liveUnavailable
       ? ['finished','Fase de pontos encerrada',data.playoffs?.tied ? 'Aguardando o desempate da classificação.' : 'Confira as séries e os placares do mata-mata.']
       : liveUnavailable
@@ -263,7 +265,7 @@
     const rows = data.standings;
     const compact = compactTable.matches;
     const games = data.games.filter(g => g.score).length;
-    const note = !games ? 'Posições ainda indefinidas. Ao fim da 5ª rodada, o 5º e o 6º são eliminados.'
+    const note = rows.length===4 ? 'Todos avançam. A ordem ao fim da 3ª rodada define as semifinais.' : !games ? 'Posições ainda indefinidas. Ao fim da 5ª rodada, o 5º e o 6º são eliminados.'
       : rows[3].rank===rows[4].rank ? 'Empate no corte. As equipes empatadas ainda disputam a classificação.'
       : games===data.games.length ? 'Fase encerrada. O 5º e o 6º colocados estão eliminados.'
       : 'Corte provisório. O 5º e o 6º colocados ao fim da 5ª rodada serão eliminados.';
@@ -291,12 +293,12 @@
       </div>
       <p id="roundLegend"><span>RP · Rounds pró</span><span>RC · Rounds contra</span><span>SR · Saldo de rounds</span></p>
       <div id="formLegend">
-        <span>1ª → 5ª rodada</span>
+        <span>1ª → ${rows.length-1}ª rodada</span>
         <span><b data-result="win" aria-hidden="true">✓</b> Vitória</span>
         <span><b data-result="draw" aria-hidden="true">−</b> Empate</span>
         <span><b data-result="loss" aria-hidden="true">×</b> Derrota</span>
       </div>
-      <p class="cut-note" id="cut"><strong>Zona de rebaixamento</strong> ${note}</p>
+      <p class="cut-note" id="cut"><strong>${rows.length===4?'Quadrangular':'Zona de rebaixamento'}</strong> ${note}</p>
       ${data.playoffs?.resolved ? '<p class="note">Ordem das equipes empatadas definida pela organização.</p>' : ''}
       <details class="rules">
         <summary>Como funciona a pontuação?</summary>
@@ -333,7 +335,7 @@
     </section>`;
     const map = list[0]?.map && list.every(g => g.map===list[0].map) ? list[0].map : '';
     return `<section class="game-list">
-      <div class="section-head"><h2>Jogos</h2><span>${round}ª rodada de 5</span></div>
+      <div class="section-head"><h2>Jogos</h2><span>${round}ª rodada de ${data.teams.length-1}</span></div>
       ${picker(round)}
       ${map ? `<div class="round-banner">${mixMaps.art(map)}<strong>${text(map)}</strong></div>` : ''}
       ${list.map(g => fixture(g,false,Boolean(map))).join('')}
@@ -382,7 +384,7 @@
     const winner = playoffs.champion;
     const state = winner ? 'Campeonato encerrado'
       : playoffs.tied ? 'Aguardando o desempate da fase de pontos.'
-      : !playoffs.ready ? 'As quatro vagas serão definidas ao fim da fase de pontos.'
+      : !playoffs.ready ? 'A classificação ao fim da fase de pontos define as semifinais.'
       : playoffs.resolved ? 'Desempate definido pela organização.' : 'Os placares das séries indicam vitórias em mapas.';
     return `<section id="playoffsView">
       <div class="section-head"><h2>Mata-mata</h2><span id="playoffState">${state}</span></div>
@@ -390,7 +392,7 @@
         ${list.map(seriesCard).join('')}
         <section class="title-slot">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v8a8 8 0 0 1-16 0ZM8 7H3v2c0 4 2 7 6 7M24 7h5v2c0 4-2 7-6 7M16 20v7m-6 1h12"/></svg>
-          <h3>Campeão do BootCamp Natalino</h3>
+          <h3>${data.title?'Campeão · '+text(data.title):'Campeão do BootCamp Natalino'}</h3>
           ${winner ? `<button id="champion" data-team="${winner}" aria-haspopup="dialog">${identity(winner)}</button>`
             : '<p>Vencedor da final</p>'}
         </section>
@@ -404,7 +406,7 @@
       const maps = finished.filter(g => g.series===id).reverse();
       return maps.length ? `<section><h3>${seriesTitle(id)}</h3>${maps.map(g => fixture(g,true)).join('')}</section>` : '';
     });
-    const rounds = [5,4,3,2,1].map(n => {
+    const rounds = roundsList().reverse().map(n => {
       const games = finished.filter(g => !g.series && g.round===n);
       return games.length ? `<section><h3>${n}ª rodada</h3>${games.map(g => fixture(g)).join('')}</section>` : '';
     });
@@ -439,29 +441,28 @@
     return `<td data-stat="${key}" class="${style}">${stat(p,key)}</td>`;
   }
 
-  function players() {
-    const byRating = data.players.some(p => Number.isFinite(p.rating));
-    const order = byRating ? 'rating' : 'kills';
-    const rows = [...data.players].sort((a,b) => (b[order]??-1)-(a[order]??-1) || a.nick.localeCompare(b.nick,'pt-BR'));
-    if (!rows.length) return '<p class="empty">Nenhum jogador cadastrado</p>';
-    const ranked = rows[0][order]!=null;
-    const label = byRating ? 'rating' : 'abates';
-    let rank;
-    return `<section class="ranking">
-      <div class="section-head"><h2>Jogadores</h2><span>${rows.length} inscritos</span></div>
-      <p class="note">${ranked ? 'Ranking por '+label+' em jogos encerrados. O traço indica dado indisponível.'
-        : 'Aguardando as estatísticas dos jogos encerrados.'}
-        ${rows.some(p => p.ratingEstimated) ? '* Rating estimado pela EBCS.' : ''}
+  let playerOrder,filterArchive;
+  function players(query) {
+    const order=playerOrder || (data.players.some(p=>Number.isFinite(p.rating))?'rating':'kills');
+    const rows=EBCSAcervo.ranked(data.players,order,query,id=>teamName(team(id))+' '+team(id).name);
+    const ranked=rows.some(({player:p})=>Number.isFinite(p[order]));
+    const label=columns.find(([k])=>k===order)[2].toLowerCase();
+    return `<section class="ranking" data-order="${order}">
+      <div class="section-head"><h2>Jogadores</h2>${EBCSAcervo.sortOptions(order)}</div>
+      <p class="note" role="status">${rows.length} de ${data.players.length} inscritos.
+        ${!rows.length ? 'Nenhum jogador encontrado. Confira o nick ou a equipe.' :
+          ranked ? 'Ranking por '+label+' em jogos encerrados. O traço indica dado indisponível.' :
+          'Sem dados de '+label+' nos jogos encerrados.'}
+        ${rows.some(({player:p}) => p.ratingEstimated) ? '* Rating estimado pela EBCS.' : ''}
         <span class="profile-hint">Abra o jogador para ver todas as estatísticas.</span></p>
-      <table aria-label="${ranked?'Ranking por '+label:'Jogadores inscritos'}">
+      <table aria-label="${ranked?'Ranking por '+label:'Jogadores inscritos'}" ${rows.length?'':'hidden'}>
         <thead><tr><th scope="col" aria-label="Posição">#</th><th scope="col">Jogador</th>
         ${columns.map(([key,short,title]) => `<th scope="col" data-stat="${key}" title="${title}" aria-label="${title}"
           ${ranked && key===order ? 'aria-sort="descending"' : ''}>${short}</th>`).join('')}
-      </tr></thead><tbody>${rows.map((p,index) => {
-        if (p[order]!==rows[index-1]?.[order]) rank=index+1;
-        return `<tr><td>${p[order]!=null ? rank+'º' : '—'}</td><th scope="row">${playerButton(p)}</th>
-          ${columns.map(([key])=>statCell(p,key)).join('')}</tr>`;
-      }).join('')}</tbody></table>
+      </tr></thead><tbody>${rows.map(({player:p,place}) =>
+        `<tr><td>${place}</td><th scope="row">${playerButton(p)}</th>
+          ${columns.map(([key])=>statCell(p,key)).join('')}</tr>`
+      ).join('')}</tbody></table>
     </section>`;
   }
 
@@ -487,7 +488,8 @@
   }
 
   function teamStatus(id) {
-    if (data.playoffs?.champion===id) return 'Equipe campeã do BootCamp Natalino';
+    if (data.playoffs?.champion===id) return data.title ? 'Equipe campeã' : 'Equipe campeã do BootCamp Natalino';
+    if (data.playoffs?.seeds?.length && !data.playoffs.seeds.includes(id)) return 'Eliminada na fase de pontos';
     const series = data.playoffs?.series?.find(s => s.id===3 && [s.a,s.b].includes(id));
     if (series && (!series.a || !series.b)) return 'Na final, aguardando adversário';
     return 'Nenhum jogo previsto para a equipe';
@@ -655,11 +657,20 @@
     const query = normalize($('search').value);
     updateSignal();
     $('seriesFormat').textContent = 'Semifinais em MD'+(data.playoffs?.semis ?? 1)+' e final em MD'+(data.playoffs?.final ?? 3)+'.';
-    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(!query && b.dataset.view===view)));
-    root.innerHTML = query ? results(query)
-      : view==='mvp' ? mvp.render(data.players,root.querySelector('#mvp')?.dataset.leader)
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String((!query || ['players','archive'].includes(view)) && b.dataset.view===view)));
+    const search=$('search');
+    search.placeholder=view==='archive' ? 'Evento, mapa, time ou nick' : 'Buscar nick ou equipe';
+    search.setAttribute('aria-label',view==='archive' ? 'Buscar no acervo' : 'Buscar nick ou equipe');
+    if (view==='archive') {
+      if (!root.querySelector('.acervo')) filterArchive=EBCSAcervo.mount(root,{search,current:data});
+      return;
+    }
+    filterArchive=null;
+    root.innerHTML = view==='players' ? players(query) : query ? results(query)
+      : view==='mvp' ? mvp.render(data.players,root.querySelector('#mvp')?.dataset.leader,data.title)
       : view==='live' ? shortcut()+liveView() : view==='standings' ? shortcut()+'<div class="overview">'+standings()+games(true)+'</div>'
-      : view==='playoffs' ? playoffsView() : view==='games' ? shortcut()+games() : view==='history' ? gameHistory() : players();
+      : view==='playoffs' ? playoffsView() : view==='games' ? shortcut()+games() : gameHistory();
+    if (view==='players') $('playerSort').onchange=e=>{ playerOrder=e.target.value;render(); };
     if (view==='mvp' && !query) mvp.celebrate(root);
     if (roundsLeft && $('standingsScroll')) $('standingsScroll').scrollLeft = roundsLeft;
     if (rulesOpen && root.querySelector('.rules')) root.querySelector('.rules').open = true;
@@ -718,6 +729,12 @@
     const kind = Object.keys(labels).find(k => labels[k]===slug);
     const previous = stack.at(-1);
     stack = history.state?.draft ? history.state.stack : [];
+    if (location.hash==='#acervo' && view!=='archive') {
+      view='archive';
+      $('search').value='';
+      render();
+      $('content').scrollIntoView();
+    }
     if (mvp && location.hash==='#mvp' && (!dialog.open || view!=='mvp')) {
       view = 'mvp';
       $('search').value = '';
@@ -784,7 +801,9 @@
       render();
     } else if (d.view || button.id==='clear') {
       if (d.view==='mvp') history.replaceState(null,'','#mvp');
-      else if (d.view && view==='mvp') history.replaceState(null,'',location.pathname+location.search);
+      else if (d.view==='archive') history.replaceState(null,'','#acervo');
+      else if (d.view && ['mvp','archive'].includes(view)) history.replaceState(null,'',location.pathname+location.search);
+      if (d.view==='archive' && view==='archive') $('content').replaceChildren();
       if (d.view) view = d.view;
       if (d.view==='live') selectedRound = undefined;
       $('search').value = '';
@@ -802,15 +821,16 @@
       openDetail({kind,id:d[kind]});
     }
   });
-  $('search').oninput = render;
+  $('search').oninput = ()=>filterArchive ? filterArchive() : render();
   compactTable.addEventListener('change',render);
   $('search').onkeydown = event => {
     const query = normalize($('search').value);
     if (event.key!=='Enter' || !query || !data) return;
+    if (view==='archive') return $('content').querySelector('summary')?.focus();
     const player = data.players.find(p => normalize(p.nick)===query);
     const exactTeam = data.teams.find(t => normalize(teamName(t))===query || normalize(t.name)===query);
     const target = player ? '[data-player="'+CSS.escape(player.id)+'"]'
-      : exactTeam ? '[data-team="'+exactTeam.id+'"]' : '[data-team],[data-player]';
+      : view==='players' ? '[data-player]' : exactTeam ? '[data-team="'+exactTeam.id+'"]' : '[data-team],[data-player]';
     $('content').querySelector(target)?.click();
   };
   $('close').onclick = closeDetails;
@@ -841,6 +861,31 @@
     if (previous!==liveUnavailable && data && view==='live' && !normalize($('search').value)) render();
   }
 
+  function eventInfo() {
+    if(!data.title) return;
+    const teams=data.teams.length;
+    const title=$('event-title');
+    const date=document.querySelector('.hero-meta time');
+    const day=new Date(data.date+'T12:00:00Z');
+    if(Number.isFinite(day.getTime())) {
+      date.dateTime=data.date;
+      date.replaceChildren(date.querySelector('svg'),day.toLocaleDateString('pt-BR',{dateStyle:'long',timeZone:'America/Sao_Paulo'}));
+    }
+    title.textContent=data.title;
+    title.setAttribute('aria-label',data.title);
+    document.querySelector('.hero').classList.add('custom-event');
+    document.title=data.title+' · EBCS · Glacon Brasília';
+    $('share').title='Copiar link da competição';
+    $('share').setAttribute('aria-label',$('share').title);
+    $('shareURL').setAttribute('aria-label','Link da competição');
+    const facts=[teams+' equipes',teams*5+' jogadores',(teams-1)+' rodadas'];
+    document.querySelectorAll('.hero-facts span').forEach((node,i)=>node.textContent=facts[i]);
+    $('editionAbout').textContent=data.title+' · '+date.textContent+' · Glacon, Brasília';
+    $('editionRules').textContent=(teams===4?'Quadrangular':'Sextangular')+' com '+teams+
+      ' equipes de cinco jogadores. Todos se enfrentam uma vez em '+(teams-1)+' rodadas, num total de '+data.games.length+
+      ' jogos. '+(teams===4?'Todas as equipes avançam às semifinais.':'O 5º e o 6º colocados são eliminados.');
+  }
+
   function validDraft(d) {
     return Number.isInteger(d?.version) && ['games','teams','players','standings','ranking'].every(k=>Array.isArray(d[k]));
   }
@@ -857,7 +902,9 @@
       if (next!==signature) {
         const first = !data;
         const top = window.scrollY;
+        if(data?.title!==result.title || data?.date!==result.date || data?.teams.length!==result.teams.length) selectedRound=undefined;
         data = result;
+        eventInfo();
         render();
         if (first) readLink();
         else if (current) drawDetail(true);
@@ -865,7 +912,7 @@
         signature = next;
       }
     }
-    $('connection').textContent = fallback ? 'Cópia local do BootCamp Natalino. Aguardando conexão com o painel…' : '';
+    $('connection').textContent = fallback ? 'Cópia local da competição. Aguardando conexão com o painel…' : '';
     $('retry').hidden = !fallback;
     $('updated').textContent = data.updatedAt ? 'Atualizado em '+clock.format(data.updatedAt)+' · Brasília'
       : 'Consulta em '+clock.format(Date.now())+' · Brasília';

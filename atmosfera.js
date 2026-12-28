@@ -25,19 +25,31 @@
     ctx.fillStyle = '#eff8ff';
     interval = 1000 / (mobile ? 18 : 24);
 
+    const contentTop = hero.querySelector('.wrap').getBoundingClientRect().top - box.top;
     clearZone = Array.from(labels, label => {
       const rect = label.getBoundingClientRect();
-      return {right:rect.right - box.left + 20, top:rect.top - box.top - 12, bottom:rect.bottom - box.top + 12};
-    });
-    const start = width * (mobile ? .5 : .38);
-    const count = Math.min(mobile ? 18 : 64, Math.ceil(width / 22));
-    flakes = Array.from({length:count}, (_, i) => {
-      const depth = Math.random();
+      // offsetTop ignora a translação de entrada e protege a posição final do texto.
+      const top = contentTop + label.offsetTop;
       return {
-        x:start + (width - start) * (i + Math.random()) / count,
-        y:Math.random() * height,
+        title:label.id === 'event-title',
+        left:rect.left - box.left, right:rect.right - box.left,
+        top, bottom:Math.max(top + rect.height, rect.bottom - box.top)
+      };
+    });
+    const count = Math.min(mobile ? 18 : 64, Math.ceil(width / 22));
+    // Dois flocos alternados cabem até na margem de 16 px do celular.
+    const edgeDepth = Math.random();
+    const edgeY = Math.random() * height;
+    flakes = Array.from({length:count}, (_, i) => {
+      const edge = i < 2;
+      const depth = edge ? edgeDepth : Math.random();
+      const speed = (mobile ? 9 : 12) * (1 + 1.6 * depth);
+      return {
+        x:edge ? 8 : 16 + (width - 16) * (i - 2 + Math.random()) / (count - 2),
+        y:edge ? (edgeY + i * height / 2) % height : Math.random() * height,
+        drift:edge ? 3 : speed * .5,
         phase:Math.random() * Math.PI * 2,
-        speed:(mobile ? 9 : 12) * (1 + 1.6 * depth),
+        speed,
         radius:.9 + depth * (mobile ? 1.2 : 1.6),
         opacity:.4 + .38 * depth
       };
@@ -52,12 +64,13 @@
     for (const flake of flakes) {
       flake.y = (flake.y + dt * flake.speed) % height;
       flake.phase += dt * .85;
-      const x = flake.x + Math.sin(flake.phase) * flake.speed * .5;
+      const x = flake.x + Math.sin(flake.phase) * flake.drift;
       const y = flake.y;
       let fade = Math.min(1, y / 12, (height - y) / 12);
       for (const area of clearZone) {
-        const distance = Math.max(x - area.right, area.top - y, y - area.bottom);
-        fade = Math.min(fade, distance / 24);
+        const distance = Math.max(area.left - x, x - area.right, area.top - y, y - area.bottom);
+        // As letras opacas já encobrem a neve. Deixe-a aparecer nos vãos.
+        fade = Math.min(fade, area.title ? Math.max(.65, 1 + distance / 24) : (distance - 3) / 6);
       }
       if (fade <= 0) continue;
       ctx.globalAlpha = fade * flake.opacity;

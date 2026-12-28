@@ -1,0 +1,13 @@
+EBCS Glacon Teste • versão portátil
+
+Extraia a pasta inteira. Abra “EBCS Glacon Teste.exe” dentro de app.
+Crie um PIN de teste e escolha “Abrir painel da organização”.
+O painel local usa http://127.0.0.1:18770/EBCS/draft-admin.html
+
+A edição inicial usa cadastros públicos e começa sem resultados.
+Você pode editar a agenda, criar competições e lançar súmulas à vontade.
+Para testar um log, use a importação no confronto da data correspondente.
+A recepção da LAN e o envio de placares estão bloqueados nesta cópia.
+Use apenas chaves de teste. Os dados ficam nas pastas dados e backups.
+Mantenha o pacote separado da instalação oficial. Não copie arquivos
+entre as duas instalações e não publique backups, chaves ou logs.

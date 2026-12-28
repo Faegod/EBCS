@@ -10,6 +10,10 @@ EBCS-mix-v*.png
 .qa/
 *.log
 *.rar
-ebcs_live.cfg
+ebcs_*.cfg
 .env
 .env.*
+*.dpapi
+*.dpapi.tmp
+*.exe
+*.zip

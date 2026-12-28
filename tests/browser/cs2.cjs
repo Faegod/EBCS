@@ -29,6 +29,7 @@ test('Live Control e transmissão, teclado, reconexão e layout',async t=>{
     assert.ok(overflow<=0,p.url()+' em '+p.viewportSize().width+'px excedeu a tela por '+overflow+'px')
   }
   const admin=await page(1440)
+  await require('../helpers/login.cjs')(admin,base+'/EBCS/')
   admin.on('dialog',dialog=>dialog.accept())
   await admin.goto(base+'/EBCS/controle.html?size=4&maps=Mirage,Anubis,Nuke')
   await admin.fill('#secret','teste')
@@ -97,6 +98,7 @@ test('Live Control e transmissão, teclado, reconexão e layout',async t=>{
     await p.waitForSelector('.mode:has-text("Finalizada")')
     await p.reload()
     await p.waitForSelector('.mode:has-text("Finalizada")')
+    await require('../helpers/login.cjs')(p,base+'/EBCS/')
     await p.goto(base+'/EBCS/controle.html')
     await check(p)
     await p.fill('#secret',key)

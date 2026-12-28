@@ -26,5 +26,7 @@
     });
   }
 
-  window.mixMaps = {pool:[...photos.keys()], art, rounds};
+  const pool = [...photos.keys()];
+  if (typeof module !== 'undefined' && module.exports) module.exports = {rounds, pool};
+  if (typeof window !== 'undefined') window.mixMaps = {pool, art, rounds};
 })();

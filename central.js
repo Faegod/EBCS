@@ -11,6 +11,7 @@
     sorteio:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3',
     live:'M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5 4a10.6 10.6 0 0 0 0 16M19 4a10.6 10.6 0 0 1 0 16',
     jogadores:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2m10-14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0m4-3q6 3 0 6m1 4q5 1 5 7',
+    acervo:'M3 4h18v4H3zM5 8v12h14V8m-9 4h4',
     historico:'M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l3 2',
     draft:'M6 3h12v6a6 6 0 0 1-12 0zM6 6H2q0 7 5 7m11-7h4q0 7-5 7m-5 2v6m-4 0h8',
     user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2q0-5 8-5t8 5v2',
@@ -41,7 +42,8 @@
   const pct = n=>n.toFixed(1).replace('.',',')+'%';
   const grade = n=>n>=97?'Excelente':n>=94?'Muito bom':n>=90?'Bom':n>=85?'Regular':'Revisão recomendada';
   const pad = n=>String(n).padStart(2,'0');
-  const pages = {central:'Central do mix',sorteio:'Sorteio',live:'LIVE',jogadores:'Jogadores',historico:'Histórico',draft:'Draft'};
+  const pages = {central:'Central do mix',sorteio:'Sorteio',live:'LIVE',jogadores:'Jogadores',historico:'Histórico',draft:'BootCamp'};
+  if (window.EBCSAcervo) pages.acervo='Acervo';
   const steps = ['Confirmações','Caixas','Sorteio dos times','Arenas','Mapas'];
   const actions = ['Simular confirmações','Gerar caixas','Aprovar e sortear times','Sortear arenas','Sortear mapas',archive?'Gerar imagem':'Compartilhar resultado'];
   const descriptions = [
@@ -61,7 +63,8 @@
     return {size:20,events:{20:M.start(20),30:M.start(30)}, me:null};
   }
   let db = read(), s = db.events[db.size];
-  let admin = false, page = 'central', tab = 'lista', view = null, tv = false;
+  const admin = globalThis.EBCSAcesso?.admin() ?? false;
+  let page = 'central', tab = 'lista', view = null, tv = false;
   let posterUrl, query='', filter='all', toastTimer;
   const stage = ()=>s.maps.length?5:s.arenas.length?4:s.teams.length?3:s.boxes.length?2:s.pending.length?0:1;
   const current = ()=>s.log.at(-1).snapshot;
@@ -89,9 +92,9 @@
     try { storage().setItem(storageKey,JSON.stringify(db)); memoryOnly=false; }
     catch { memoryOnly=true; }
   }
-  function controls() {
-    return `<div class="switch" aria-label="Visão da demonstração" role="group">${['Jogador','Organizador'].map((label,i)=>
-      `<button aria-pressed="${admin===!!i}" data-do="mode" data-id="${i}">${icon(i?'control':'user')}${label}</button>`).join('')}</div>`;
+  function edition() {
+    return `<select id="edition" aria-label="Edição do mix">
+      ${[20,30].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${M.title(n)}${admin?' · '+n+' jogadores':''}</option>`).join('')}</select>`;
   }
   function header() {
     const title = view?'Resultado do mix':pages[page];
@@ -99,7 +102,7 @@
     const active=document.activeElement;
     const oldNav=active.closest('#rail') && active.getAttribute('href');
     rail.innerHTML=`<a href="index.html" class="brand">${logo}<strong>EBCS</strong></a>
-      <nav aria-label="Área do jogador">${Object.keys(pages).map(k=>`<a href="#${k}" ${page===k&&!view?'aria-current="page"':''}>${icon(k)}<span>${k==='central'?'Central':pages[k]}</span></a>`).join('')}</nav>
+      <nav aria-label="Central do mix">${Object.keys(pages).map(k=>`<a href="#${k}" ${page===k&&!view?'aria-current="page"':''}>${icon(k)}<span>${k==='central'?'Central':pages[k]}</span></a>`).join('')}</nav>
       <div class="rail-bottom">
         ${btn('tv',icon('tv')+'Modo TV')}
         <a href="index.html">${icon('back')}Voltar ao site</a>
@@ -109,17 +112,17 @@
     return `<header>
       <a class="mini" aria-label="Voltar ao site" href="index.html">${logo}</a>
       <h1>${title}</h1>
-      <div class="mode-links" role="group" aria-label="Modo da Central">
-        <a href="original.html">Original</a>
-        <a href="jogador.html" aria-current="page">Demonstração</a>
-      </div>
-      <div class="tools">${view?'<a href="#central" class="btn">Voltar à central</a>':controls()}
+      <div class="tools">
+        ${view?'<a href="#central" class="btn">Voltar à central</a>':''}
+        ${!view && !admin && page==='central'?edition():''}
+        ${admin?'<a class="btn" href="painel.html">Painel</a>':''}
+        <a href="login.html" class="text-btn" data-sair>Sair</a>
         <button class="mini" data-do="tv" aria-label="Modo TV">${icon('tv')}</button>
       </div>
-      </header>${archive && page!=='live'?`<div class="local-history">
+      </header>${archive && !['live','acervo'].includes(page)?`<div class="local-history">
         <span>${published?'Estatísticas da Glacon':'Histórico local'} · Presenças e sorteios simulados</span>
         ${page!=='jogadores'?'<a href="#jogadores" class="text-btn">Ver estatísticas</a>':''}
-        ${published?(page==='jogadores'?btn('open-history','Abrir histórico local','text-btn'):''):
+        ${!admin?'':published?(page==='jogadores'?btn('open-history','Abrir histórico local','text-btn'):''):
           embedded?'':btn('remove-history','Fechar histórico local','text-btn')}
       </div>`:''}
       ${memoryOnly?'<p role="alert">Armazenamento indisponível. As mudanças ficam só nesta aba até recarregar.</p>':''}`;
@@ -136,9 +139,8 @@
   function director() {
     const i=stage();
     return `<section class="director panel">
-      <div class="between"><h2>Conduzir demonstração</h2>${btn('reset',icon('historico')+'Reiniciar','text-btn')}</div>
-      <div class="row"><select id="edition" aria-label="Edição do mix">
-      ${[20,30].map(n=>`<option value="${n}" ${s.size===n?'selected':''}>${M.title(n)} · ${n} jogadores</option>`).join('')}</select>
+      <div class="between"><h2>Conduzir simulação</h2>${btn('reset',icon('historico')+'Reiniciar','text-btn')}</div>
+      <div class="row">${edition()}
       <p>${descriptions[i]}</p>${btn(i===5?'share':'advance',actions[i]+icon(i===5?'share':'go'),'btn gold')}</div>
       <div class="buttons">
       ${i===0?btn('reminder',icon('chat')+'Simular lembrete das 18h','text-btn'):''}
@@ -240,7 +242,8 @@
   }
   function draft() {
     return `<section class="panel draft"><img src="assets/taca-poster.webp" alt="Equipe da EBCS erguendo a taça"><div>
-      <span class="demo">Prévia</span><h2>Draft mensal</h2>
+      <h2>BootCamp Natalino</h2>
+      <a class="btn gold" href="draft.html">Acompanhar campeonato</a>
       <p>No fim do mês, os capitães montam os times da EBCS.</p>
       <ol><li>Os organizadores confirmam os jogadores aptos.</li>
       <li>Uma caixa é sorteada. Os jogadores dela serão os capitães.</li>
@@ -301,7 +304,7 @@
        ${rooms(snap,animate==='arenas')}${rounds(snap,animate==='maps')}`;
   }
   const simulations = new Map();
-  const livePage = () => `${tv ? '' : `<div class="buttons live-access">
+  const livePage = () => `${tv || !admin ? '' : `<div class="buttons live-access">
     <a href="placar.html" class="btn">Placares, frags ao vivo e replays ${icon('go')}</a>
     <a href="controle.html" class="text-btn">Live Control</a>
   </div>`}<div id="live-panel"></div>`;
@@ -355,10 +358,11 @@
     const id=document.activeElement.dataset.id;
     rail.hidden=tv;
     document.body.classList.toggle('tv',tv);
-    const regular={central:home,sorteio:()=>drawPage(animate),live:livePage,historico:historyPage,jogadores:playersPage,draft};
+    const regular={central:home,sorteio:()=>drawPage(animate),live:livePage,historico:historyPage,jogadores:playersPage,draft,acervo:()=>'<div id="archivePage"></div>'};
     main.innerHTML = tv?tvPage(animate):header()+(admin&&page==='sorteio'&&!view?director():'')+
       (view?drawPage(animate):regular[page]());
     syncLive();
+    if (!tv && !view && page==='acervo') EBCSAcervo.mount($('#archivePage'),{context:directoryContext});
     if (archive && !tv && !view && page==='jogadores') {
       if (selectedPlayer) PerfilUI.mount(directoryContext, selectedPlayer);
       else RankingUI.mount(directoryContext);
@@ -621,11 +625,6 @@
         modal('Fechar histórico local?',`<p>O histórico importado e as simulações desta aba serão removidos. O arquivo original continua no seu dispositivo.</p>
           <div class="buttons">${btn('close','Cancelar','btn')}${btn('forget','Fechar histórico','btn gold')}</div>`);break;
       case 'forget':mixLocal.remove();break;
-      case 'mode':
-        admin=!!id;
-        if(!['central','sorteio','live'].includes(page))navigate('central');
-        else render();
-        break;
       case 'tab':tab=key;query='';render();break;
       case 'close':dialog.close();break;
       case 'rules':rules();break;

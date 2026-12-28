@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0f11">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>EBCS Glacon — Organização</title>
+  <link rel="icon" href="assets/ebcs-160.webp">
+  <link rel="stylesheet" href="central.css">
+  <link rel="stylesheet" href="draft-admin.css?v=competicao">
+  <link rel="stylesheet" href="acervo.css">
+  <script src="acervo.js" defer></script>
+  <script src="central-maps.js" defer></script>
+  <script src="draft-control.js?v=competicao" defer></script>
+  <script src="draft-builder.js" defer></script>
+  <script src="draft-admin.js?v=competicao" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <main id="conteudo" tabindex="-1">
+    <header>
+      <img src="assets/ebcs-160.webp" alt="" width="48" height="52">
+      <div>
+        <h1 id="edition">EBCS Glacon</h1>
+        <p id="editionInfo">Glacon · Brasília</p>
+      </div>
+      <div id="session" hidden>
+        <button class="btn" id="newCompetition">Nova competição</button>
+        <button class="btn" id="refresh">Atualizar</button>
+        <button class="btn" id="exit">Sair</button>
+      </div>
+    </header>
+    <noscript>Ative o JavaScript para acessar o painel.</noscript>
+    <section id="access">
+      <form id="login" autocomplete="off">
+        <h2>Acesso da organização</h2>
+        <p id="destination"></p>
+        <label>PIN de 4 dígitos
+          <input id="secret" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" aria-describedby="privacy">
+        </label>
+        <p id="privacy">O acesso vale apenas nesta aba até você sair ou recarregar a página.</p>
+        <button class="btn gold" id="enter">Entrar</button>
+        <p id="loginError" role="alert"></p>
+      </form>
+      <img src="brasilia.svg" alt="" width="360" height="284">
+    </section>
+    <div id="workspace" hidden>
+      <nav aria-label="Organização da competição">
+        <button data-view="games" aria-pressed="true">Jogos</button>
+        <button data-view="live" aria-pressed="false">Ao vivo</button>
+        <button data-view="playoffs" aria-pressed="false">Mata-mata</button>
+        <button data-view="teams" aria-pressed="false">Equipes</button>
+        <button data-view="ranking" aria-pressed="false">Jogadores</button>
+        <button data-view="history" aria-pressed="false">Histórico</button>
+        <button data-view="archive" aria-pressed="false">Acervo</button>
+      </nav>
+      <a class="draft-public" href="draft.html" target="_blank" rel="noopener">Ver página dos jogadores ↗</a>
+      <p id="sync" role="status" hidden></p>
+      <p id="message" role="status" tabindex="-1"></p>
+      <p id="error" role="alert" tabindex="-1"></p>
+      <div id="view"></div>
+      <footer><img src="brasilia.svg" alt="" width="96" height="76"><p id="stamp"></p></footer>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="title">
+    <h2 id="title" tabindex="-1"></h2>
+    <section id="logImport" hidden></section>
+    <form id="editForm" autocomplete="off">
+      <div id="fields"></div>
+      <label><span id="reasonLabel">Motivo da alteração (opcional)</span><input name="reason" maxlength="200"></label>
+      <p id="editError" role="alert" tabindex="-1"></p>
+      <div class="buttons">
+        <button class="btn gold" id="save">Salvar</button>
+        <button class="btn" type="button" id="cancel">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="controlDialog" aria-labelledby="controlTitle">
+    <h2 id="controlTitle" tabindex="-1"></h2>
+    <form id="controlForm" autocomplete="off">
+      <div id="controlFields"></div>
+      <p id="controlError" role="alert" tabindex="-1"></p>
+      <div class="buttons">
+        <button class="btn gold" id="controlSave" hidden>Salvar</button>
+        <button class="btn" type="button" id="controlBack" hidden>Voltar</button>
+        <button class="btn" type="button" id="controlClose">Fechar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

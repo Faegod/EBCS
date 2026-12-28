@@ -15,7 +15,8 @@
   const metrics = {
     position:['Posição',0,'º'], played:['Partidas'], tabelas:['Tabelas'],
     kd:['K/D',2], adr:['ADR',1], hs_pct:['HS%',1,'%'], winRate:['Vitórias',1,'%'],
-    rating:['Rating',2], points:['Pontos'], kast:['KAST',1,'%'], kills:['Kills']
+    rating:['Rating',2], points:['Pontos'], kast:['KAST',1,'%'], kills:['Abates'],
+    first_kills:['FK'], clutches:['Clutches']
   };
   const print = (row,k) => num(row[k],metrics[k][1],metrics[k][2]);
 
@@ -83,15 +84,16 @@
     const list=rows.filter(({id})=>{
       const p=ctx.players[id];
       return (state.tier==='all'||ctx.category(id)===Number(state.tier))
-        && (!term || [p.name,...p.aliases].some(name=>norm(name).includes(term)));
+        && (!term || [p.name,...p.aliases,p.steamId || ''].some(name=>norm(name).includes(term)));
     });
     const sort = state.sort;
     if (sort==='name') list.sort((a,b)=>ctx.players[a.id].name.localeCompare(ctx.players[b.id].name,'pt-BR'));
     else if (sort!=='position') list.sort((a,b)=>(b[sort]??-Infinity)-(a[sort]??-Infinity));
     const selected=sort==='position'?'points':sort==='name'?'rating':sort;
+    if (!keys.includes(selected)) keys=[...keys.filter(k=>k!=='rating'),selected];
     const column=k=>`class="rk-${k}${k===selected?' rk-selected':''}"`;
     const table=`<table aria-label="Estatísticas dos jogadores">
-      <thead><tr>${keys.map(k=>`<th scope="col" ${column(k)}>${k==='name'?'Jogador':k==='position'?'#':metrics[k][0]}</th>`).join('')}</tr></thead>
+      <thead><tr>${keys.map(k=>`<th scope="col" ${column(k)} ${k===sort?'aria-sort="'+(['position','name'].includes(sort)?'ascending':'descending')+'"':''}>${k==='name'?'Jogador':k==='position'?'#':metrics[k][0]}</th>`).join('')}</tr></thead>
       <tbody>${list.map(r=>{
         const p=ctx.players[r.id];
         return `<tr>${keys.map(k=>k==='name'?
@@ -114,7 +116,9 @@
     const rows=archive?players.map(p=>({...p.summary,id:p.id})):official;
     const keys=archive?['name','tabelas','kd','adr','hs_pct','rating']:
       ['position','name','played','kd','adr','hs_pct','winRate','rating','points'];
-    if (state.archive!==archive || !keys.includes(state.sort)) state.sort=archive?'rating':'position';
+    const choices=[...keys,'kills','first_kills','clutches'];
+    const labels={first_kills:'Mais first kills',clutches:'Mais clutches',kills:'Mais abates',rating:'Maior rating'};
+    if (state.archive!==archive || !choices.includes(state.sort)) state.sort=archive?'rating':'position';
     state.archive=archive;
     directory=()=>results(ctx,rows,keys);
     return `<section id="rk">
@@ -124,12 +128,7 @@
         ${periods.length>1?`<select id="rk-period" aria-label="Consultar período">
           ${periods.map(key=>option(key,periodLabel(key),period)).join('')}</select>`:''}
       </div>
-      ${podium(players,official,period,archive && period===book[state.mode]?book.previewIds:null)}
-      ${rules(official[0],book.config?.confidence??4)}
-      <section class="panel rk-list">
-        <h2>${archive?'Todos os jogadores':'Classificação completa'}</h2>
-        ${archive?'<p>Histórico geral da Glacon. As tabelas podem reunir várias partidas e ficam fora do ranking.</p>':''}
-        <div class="rk-filters">
+      <div class="rk-filters">
           <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <input type="search" id="rk-search" aria-label="Buscar nick ou variação" placeholder="Buscar nick ou variação" value="${escape(state.query)}"></label>
           <select id="rk-tier" aria-label="Caixa estimada">
@@ -137,9 +136,16 @@
             ${option('-1','Sem caixa',state.tier)}
           </select>
           <select id="rk-sort" aria-label="Ordenar por">
-            ${keys.map(k=>option(k,'Por '+(k==='name'?'nick':metrics[k][0]),state.sort)).join('')}
+            ${choices.map(k=>option(k,labels[k] || 'Por '+(k==='name'?'nick':metrics[k][0]),state.sort)).join('')}
           </select>
-        </div>
+      </div>
+      <div id="rk-highlights">
+        ${podium(players,official,period,archive && period===book[state.mode]?book.previewIds:null)}
+        ${rules(official[0],book.config?.confidence??4)}
+      </div>
+      <section class="panel rk-list">
+        <h2>${archive?'Todos os jogadores':'Classificação completa'}</h2>
+        ${archive?'<p>Histórico geral da Glacon. As tabelas podem reunir várias partidas e ficam fora do ranking.</p>':''}
         <div id="rk-results">${directory()}</div>
       </section>
     </section>`;
@@ -157,9 +163,14 @@
     for(const mode of ['year','month']) byId(mode).onclick=()=>change(mode,mode);
     if(byId('period')) byId('period').onchange=e=>change(state.mode,'period',e.target.value);
     document.querySelector('.rk-rules').ontoggle=e=>{state.rules=e.target.open;};
+    function showList() {
+      byId('highlights').hidden=!!state.query.trim() || state.tier!=='all' || state.sort!==(state.archive?'rating':'position');
+    }
+    showList();
     for(const [id,key] of [['search','query'],['tier','tier'],['sort','sort']]) {
       byId(id)[id==='search'?'oninput':'onchange']=e=>{
         state[key]=e.target.value;
+        showList();
         byId('results').innerHTML=directory();
       };
     }

@@ -99,7 +99,9 @@ header{min-height:96px;gap:16px}
 .mode-links a:hover{color:var(--ink)}
 .mode-links [aria-current]{color:var(--ink);border-bottom-color:var(--gold)}
 header:has(.mode-links){flex-wrap:wrap}
-.tools{margin-left:auto}
+.tools{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.tools #edition{flex:1;min-width:0}
+.tools [data-sair]{min-height:44px;min-width:44px}
 .switch{gap:4px;border:1px solid var(--edge);padding:3px;border-radius:7px;background:#111316}
 .switch button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:6px 14px;border-radius:4px;font-size:13px;color:var(--muted);font-weight:500}
 .switch button:hover{color:white}

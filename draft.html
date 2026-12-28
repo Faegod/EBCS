@@ -16,18 +16,20 @@
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="central.css">
   <link rel="preload" href="assets/ct-brasilia.webp" as="image">
-  <link rel="stylesheet" href="draft.css?v=rounds">
+  <link rel="stylesheet" href="draft.css?v=competicao">
   <link rel="stylesheet" href="arena.css?v=luzes">
   <link rel="stylesheet" href="partidas.css?v=twitch">
   <link rel="stylesheet" href="motion.css?v=luzes">
   <link rel="stylesheet" href="draft-mvp.css?v=mvp-evento">
+  <link rel="stylesheet" href="acervo.css">
+  <script src="acervo.js" defer></script>
   <script src="central-maps.js" defer></script>
   <script src="mvp-engine.js?v=mvp-evento" defer></script>
-  <script src="draft-mvp.js?v=mvp-evento" defer></script>
-  <script src="draft.js?v=supabase1" defer></script>
+  <script src="draft-mvp.js?v=competicao" defer></script>
+  <script src="draft.js?v=competicao" defer></script>
   <script src="arena.js" defer></script>
   <script src="motion.js" defer></script>
-  <script src="atmosfera.js?v=neve2" defer></script>
+  <script src="atmosfera.js?v=neve3" defer></script>
 </head>
 <body>
   <a class="skip" href="#board">Pular para o campeonato</a>
@@ -146,6 +148,7 @@
         <button data-view="history" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8m7-11v5l3 2"/></svg>Histórico</button>
         <button data-view="players" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 5 0 0 1 14 0v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></svg>Jogadores</button>
         <button data-view="mvp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1z"/></svg>MVP</button>
+        <button data-view="archive" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8m-9 4h4"/></svg>Acervo</button>
       </nav>
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -184,9 +187,9 @@
   </main>
   <dialog id="format" aria-labelledby="formatTitle">
     <div class="format-head"><h2 id="formatTitle">Sobre o evento</h2><button class="btn" autofocus>Fechar</button></div>
-    <p>Em 27 de dezembro de 2026, a Glacon reúne 30 jogadores em Brasília para o BootCamp Natalino de Counter-Strike 2 da EBCS.</p>
+    <p id="editionAbout">Em 27 de dezembro de 2026, a Glacon reúne 30 jogadores em Brasília para o BootCamp Natalino de Counter-Strike 2 da EBCS.</p>
     <h3>Fase de pontos</h3>
-    <p>São seis equipes de cinco jogadores. Todas se enfrentam uma vez em cinco rodadas, num total de 15 jogos. As quatro primeiras avançam.</p>
+    <p id="editionRules">São seis equipes de cinco jogadores. Todas se enfrentam uma vez em cinco rodadas, num total de 15 jogos. As quatro primeiras avançam.</p>
     <dl><div><dt>Vitória</dt><dd>3 pontos</dd></div><div><dt>Empate</dt><dd>1 ponto</dd></div><div><dt>Derrota</dt><dd>0 pontos</dd></div></dl>
     <h3>Desempate</h3>
     <p>O primeiro critério é o saldo de rounds. Se o empate persistir, contam os pontos dos confrontos diretos quando todas as equipes empatadas já se enfrentaram.</p>

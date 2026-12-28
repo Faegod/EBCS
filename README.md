@@ -1,18 +1,33 @@
 # EBCS — Elite Brasiliense de Counter-Strike
 
+## Testar o aplicativo sem alterar o campeonato
+
+Na branch `testes/glacon`, execute `node tools/gerar-glacon.cjs --teste` com Node 26 no Windows x64 e o compilador do .NET Framework. A pasta portátil e o ZIP aparecem na área de trabalho. Para usar o ZIP, extraia tudo. Abra **app → EBCS Glacon Teste.exe**, crie um PIN de teste e clique em **Abrir painel da organização**.
+
+O teste usa a porta local 18770, uma cópia dos cadastros públicos de `draft.json` e um banco novo sem placares. PIN, chaves, rascunhos e backups ficam separados. A recepção das arenas e a publicação no GitHub e Supabase ficam bloqueadas. Para testar estatísticas, use a importação de logs ou preencha uma súmula na cópia de teste. Mantenha os arquivos privados fora do repositório.
+
+O instalador, o gerador sem `--teste` e os scripts de operação da Glacon são destinados ao ambiente oficial. Use somente a versão portátil para o teste.
+
 [Conheça a comunidade](https://faegod.github.io/EBCS/)
 
 Apresentação pública dos mixes de CS2 da Glacon em Brasília. Abra `index.html` no navegador para testar localmente. O GitHub Pages publica a raiz da branch `main`. Os caminhos são relativos para funcionar em `/EBCS/`.
 
-A página inicial inclui a trajetória de um mix, uma demonstração da distribuição das caixas e a comparação entre quadrangular e sextangular. Há dois modos de acesso à Central.
+## Aplicativo da organização
 
-- [Original](https://faegod.github.io/EBCS/original.html) começa vazio. Mostra as partidas reais, os jogadores recebidos e o histórico da integração. Para conectar o Pages à API local, consulte o [guia de teste](live/README.md#testar-o-original-no-github-pages).
-- [Demonstração](https://faegod.github.io/EBCS/jogador.html) preserva a vitrine, os jogadores da Glacon, o sorteio, a simulação da LIVE e os links existentes.
+Para operar jogos reais, use o [EBCS Glacon para Windows](tools/glacon/LEIA-ME.txt). O executável administra o receptor, rede, PIN, chaves locais e cópias do SQLite. O painel da organização cria competições, confirma equipes por Steam, acompanha partidas e oferece o Acervo. A publicação é opcional e inicia desligada.
+
+Para montar o instalador em Windows x64 com Node 26, compilador do .NET Framework e GitHub CLI portátil, use `node tools/gerar-glacon.cjs` com a base inicial em `%USERPROFILE%\.ebcs\draft`. A pasta e o ZIP ficam fora da raiz pública. Confira o ZIP com `node tools/testar-glacon.cjs caminho-do-zip`. Para incluir logs privados antigos, use `node tools/gerar-glacon.cjs pasta-de-saida pasta-dos-logs`. O segundo argumento é opcional e aceita arquivos de uma partida no padrão `AAAA_MM_DD_HHMMSS.log`. Eles ficam disponíveis apenas no acervo local autenticado. Uma atualização preserva o banco instalado. Não use o pacote para distribuir o banco de um evento em andamento.
+
+## Acesso e gestão da Glacon
+
+Para testar o site completo com Node 26, execute `node agente/servidor.cjs` e abra [a EBCS local](http://127.0.0.1:8765/EBCS/). Em **Entrar**, escolha **Continuar como visitante** para explorar a simulação sem conta ou use `admin` como usuário e senha para abrir o painel. O controle de acesso por aba é provisório. Não exponha o protótipo à internet.
+
+O painel reúne as listas do WhatsApp, a configuração de partidas ao vivo, a transmissão e os controles da simulação. No protótipo padrão, o login ativa a gestão local de listas e partidas. Serviços externos ou iniciados com chaves próprias continuam exigindo essas credenciais. O [guia do agente](agente/README.md) explica o conector, as regras e a publicação. O [guia da transmissão](live/README.md) detalha a API das partidas.
 
 ## Apresentar a Central do mix
 
-1. Na visão **Jogador**, procure o nick de um participante e escolha **Esse sou eu**. A inscrição de R$ 57 inclui R$ 40 da Glacon, R$ 15 para a premiação e R$ 2 para a organização. Confirmar presença não registra pagamento.
-2. Mude para **Organizador** e escolha quadrangular ou sextangular. Cada edição mantém sua própria lista e seu histórico. Use **Reiniciar** para limpar apenas a edição exibida.
+1. Na simulação, procure o nick de um participante e escolha **Esse sou eu**. A inscrição de R$ 57 inclui R$ 40 da Glacon, R$ 15 para a premiação e R$ 2 para a organização. Confirmar presença não registra pagamento.
+2. Entre pelo painel e abra **Simulação** e escolha quadrangular ou sextangular. Cada edição mantém sua própria lista e seu histórico. Use **Reiniciar** para limpar apenas a edição exibida.
 3. Abra o perfil de um inscrito para chamar o primeiro reserva ou mudar uma confirmação. Simule o lembrete e as respostas do WhatsApp. A lista só fecha depois de todos confirmarem.
 4. Gere as caixas, confira os nomes e faça os ajustes necessários. Aprove e sorteie os times, depois as arenas e os mapas. O **Modo TV** também permite avançar durante a apresentação.
 5. Para demonstrar o histórico, troque dois jogadores da mesma caixa, confira o efeito previsto e informe um motivo. Em **Histórico**, compare versões e confira o cálculo de um sorteio pela semente salva.
@@ -38,13 +53,13 @@ Os jogadores da simulação são anônimos e os resultados ficam apenas na memó
 
 A aba LIVE também abre o [placar](placar.html) e o [Live Control](controle.html). Esses dois recursos usam o serviço HTTP separado, com autenticação da organização, logs nativos, SQLite, atraso de publicação, sandbox e replay. O GitHub Pages hospeda só a interface. Veja o [guia de instalação, implantação e teste na LAN](live/README.md) antes de conectar uma arena. A divulgação dos resultados no ranking continua dependendo da consolidação revisada.
 
-A Central usa o histórico da Glacon, horários simulados e três arenas ilustradas com bancadas A e B. O botão de organizador não exige senha. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Use o **Modo TV** na própria aba da simulação.
+A Central usa o histórico da Glacon, horários simulados e três arenas ilustradas com bancadas A e B. Os comandos de gestão ficam disponíveis ao entrar pelo painel. As mensagens, a autorização de acesso, a sincronização entre dispositivos e a auditoria independente ficam fora da demonstração. O estado salvo no navegador é editável. Use o **Modo TV** na própria aba da simulação.
 
 ## Histórico de jogadores
 
 A aba **Jogadores** carrega automaticamente os nicks e as estatísticas da Glacon de `central-dados.js`. As fotos originais e o banco SQLite ficam fora do site. As presenças e os sorteios são simulados por aba.
 
-Para substituir a base apenas nesta aba, em **Jogadores → Abrir histórico local**, selecione a exportação privada `estatisticas.json` (formato `ebcs-1`). A Central lê o arquivo no navegador. A aba guarda a importação e suas simulações em `sessionStorage`, separadas da demonstração pública. Use **Fechar histórico local** ao terminar. Não inclua as fontes, o banco, o JSON, o HTML privado ou as imagens de equipes no repositório.
+Para substituir a base apenas nesta aba, abra **Simulação** pelo painel e, em **Jogadores → Abrir histórico local**, selecione a exportação privada `estatisticas.json` (formato `ebcs-1`). A Central lê o arquivo no navegador. A aba guarda a importação e suas simulações em `sessionStorage`, separadas da demonstração pública. Use **Fechar histórico local** ao terminar. Não inclua as fontes, o banco, o JSON, o HTML privado ou as imagens de equipes no repositório.
 
 A busca inclui as variações de nick. O perfil mostra um aviso para associações prováveis, o histórico das caixas e a referência da foto e da linha de cada placar. A quantidade de tabelas não representa partidas. Uma tabela pode consolidar várias partidas e aparecer em mais de uma foto.
 
@@ -52,7 +67,16 @@ A estimativa experimental usada no sorteio é independente do ranking oficial. C
 
 Os placares não informam funções ou forma recente. Nesse modo, o cálculo compara o impacto total (80%) e o impacto da dupla mais forte (20%). A consulta de versões fica na aba, sem links de compartilhamento. Um PNG baixado inclui os nicks.
 
+## MVP
+
+[MVP](draft.html#mvp) classifica somente jogadores com estatísticas em mapas encerrados do BootCamp Natalino. Até a primeira súmula com dados, a aba fica em espera. O resultado não altera o ranking da temporada.
+
+- No BootCamp Natalino, o rating por mapa é ponderado pelos rounds. Se faltar rating e todas as súmulas tiverem abates, mortes e assistências, a estimativa marcada com asterisco usa `1 + (abates − mortes + assistências ÷ 4) ÷ rounds`. Se ninguém tiver rating, a classificação provisória usa abates.
+- Para carregar as fotos no Draft, salve o perfil Steam de cada jogador em **Equipes**. O servidor consulta [GetPlayerSummaries](https://partner.steamgames.com/doc/webapi/ISteamUser#GetPlayerSummaries) com a variável de ambiente local `STEAM_WEB_API_KEY`. Sem chave ou sem foto na resposta, tenta o perfil público da Steam Community. Se a consulta falhar, preserva a última foto da mesma conta. Sem foto, a aba exibe as iniciais. Nunca inclua a chave nos arquivos do site.
+
 ## Ranking e conquistas
+
+No histórico, `node tools/consolidar.cjs --avatares` atualiza as fotos dos vínculos já confirmados em `ranking-data.js`. Com a chave configurada, a consolidação da temporada também consulta as fotos. Revise o arquivo gerado antes de publicar.
 
 Abra `jogador.html#jogadores`. A busca inclui aliases e cada perfil possui um endereço `#perfil/ID`. O ID é o SteamID64 quando o vínculo está confirmado. Sem vínculo, vale o índice da base atual. Os placares da Glacon sem data continuam no arquivo do perfil. Importações privadas e simulações não entram no ranking.
 
@@ -68,7 +92,7 @@ O JSON de entrada contém os seguintes campos.
 - `events` é a lista completa de encontros, incluindo anos anteriores. Cada item traz `id` textual único, `date` no formato AAAA-MM-DD, `official: true`, `format` opcional e `matches` em ordem de realização. Cada partida tem `id` textual globalmente único, `confirmed: true`, `map` opcional e `rows`.
 - Cada linha de `rows` exige `playerId` numérico da base, `won` booleano e `rating` numérico. Campos opcionais incluem `team`, `opponent`, `score` textual, `rounds`, `kills`, `deaths`, `assists`, `damage`, `hs`, `hs_pct`, `adr`, `kast`, `first_kills`, `opening_deaths`, `clutches` e `k2` até `k5`. Percentuais vão de 0 a 100. Omita métricas desconhecidas.
 - O campo opcional `champion` do encontro traz `team`, `roster` com os IDs confirmados da equipe campeã e `score` opcional da final.
-- `links` é uma lista opcional de vínculos revisados com `playerId`, `confirmed: true`, `steamId` como texto de 17 dígitos e, opcionalmente, `nick` e `avatar` da CDN da Steam. Omitir a lista mantém os vínculos da mesma versão da base. Enviar `links: []` remove todos. A sincronização automática ainda não está conectada. Preserve os nicks anteriores em `aliases` na base.
+- `links` é uma lista opcional de vínculos revisados com `playerId`, `confirmed: true`, `steamId` como texto de 17 dígitos e, opcionalmente, `nick` e `avatar` da CDN da Steam. Omitir a lista mantém os vínculos da mesma versão da base. Enviar `links: []` remove todos. Preserve os nicks anteriores em `aliases` na base.
 - `config` pode substituir os parâmetros de `RankingEngine.defaults`. Em `config.offered`, informe o número de encontros disponíveis por ano ou mês, com chaves AAAA ou AAAA-MM, para limitar a meta de presença.
 - Uma revisão de resultados fechados ou de títulos já emitidos exige `correction` com motivo público. O gerador registra a data, os períodos ou eventos afetados e a assinatura da versão anterior em `audit`. Mantenha as versões de `ranking-data.js` no Git para recuperar o histórico.
 

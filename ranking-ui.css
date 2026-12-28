@@ -33,7 +33,7 @@ body:has(.rk-empty) .rail-bottom img{visibility:hidden}
 .rk-rules dt{font-weight:600;margin-bottom:4px;color:var(--ink)}
 .rk-rules dd{color:var(--muted)}
 .rk-rules p+p{margin-top:8px}
-.rk-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:16px}
+.rk-filters{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-block:16px}
 .rk-count{margin:12px 0 4px;font-size:13px}
 .rk-list table{width:100%;border-collapse:collapse;table-layout:fixed}
 .rk-list td,.rk-list th{text-align:right;padding:8px 4px;font-weight:400;overflow-wrap:anywhere}
@@ -82,5 +82,6 @@ body:has(.rk-empty) .rail-bottom img{visibility:hidden}
   .rk-list :is(td,th):not(.rk-name,.rk-position){width:56px}
   .rk-list .rk-points:not(.rk-selected){display:none}
   .rk-filters select{font-size:13px;padding-inline:4px}
+  .rk-list :is(td,th).rk-clutches{width:64px}
   .rk-list .rk-name{font-size:13px}
 }

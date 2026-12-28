@@ -1,0 +1,18 @@
+#eventos-glacon { border-bottom:1px solid var(--line); background:#121416; overflow-wrap:anywhere }
+#eventos-glacon article { display:grid; grid-template-columns:1fr 1fr; gap:8%; padding-block:56px }
+#eventos-glacon article + article { border-top:1px solid var(--line) }
+#eventos-glacon h2 { margin-block:12px; font-size:clamp(36px,5vw,68px) }
+#eventos-glacon p:first-child { color:var(--gold) }
+#eventos-glacon p:first-child::first-letter { text-transform:uppercase }
+#eventos-glacon p+p { margin-top:8px; color:var(--muted) }
+#eventos-glacon dl { display:flex; flex-wrap:wrap; gap:16px 48px; margin-bottom:20px }
+#eventos-glacon dt, #eventos-glacon small { font-size:14px; color:var(--muted) }
+#eventos-glacon dd { font:600 32px var(--display) }
+#eventos-glacon summary { border-block:1px solid var(--line); padding:16px 0; cursor:pointer }
+#eventos-glacon ol { padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:8px 16px; margin-block:16px }
+#eventos-glacon li, #eventos-glacon a { display:flex; gap:12px; align-items:center; min-height:40px }
+#eventos-glacon img { border-radius:50% }
+#eventos-glacon a:hover, #eventos-glacon summary:hover { color:var(--gold) }
+@media(max-width:800px) {
+  #eventos-glacon article { grid-template-columns:minmax(0,1fr); gap:24px; padding-block:32px }
+}
