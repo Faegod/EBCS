@@ -12,20 +12,53 @@ const {upload}=require('../live/draft-publish.cjs')
 const {github}=require('../tools/glacon/publicar.cjs')
 require('../replay-catalog.js')
 
-test('A prévia da Mirage contém só equipes genéricas e jogadores numerados',()=>{
-  const raw=gunzipSync(readFileSync('assets/mirage/preview.bin'))
-  const len=raw.readUInt32LE(0),header=raw.subarray(4,4+len).toString()
-  assert.doesNotMatch(header,/\[U:1:|STEAM_|7656119\d{10}|https?:|\.dem|"steamid"|"server"/i)
-  const data=JSON.parse(header)
-  assert.equal(data.map,'mirage')
-  assert.deepEqual(data.teams,['Equipe A','Equipe B'])
-  assert.equal(data.players.length,10)
-  data.players.forEach((p,i)=>assert.deepEqual(p,{nick:'J'+(i+1),team:p.team}))
-  assert.equal(data.rounds.reduce((n,r)=>n+r.samples*200,0),raw.length-4-len-len%2)
+const {existsSync,readdirSync,statSync}=require('node:fs')
+require('../replay-partidas.js')
+
+test('As partidas publicadas têm mapa, placar e estatísticas coerentes, sem identificadores',()=>{
+  assert.equal(readdirSync('replay/partidas').length,EBCSPartidas.length)
+  for(const item of EBCSPartidas) {
+    const raw=gunzipSync(readFileSync('replay/partidas/'+item.id+'.bin'))
+    const size=raw.readUInt32LE(0),header=raw.subarray(4,4+size).toString()
+    assert.doesNotMatch(header,/\[U:1:|STEAM_|7656119\d{10}|https?:|\.dem|\d+\.\d+\.\d+\.\d+/i)
+    const data=JSON.parse(header)
+    const bytes=data.views.reduce((n,[k,w])=>n+w*(['pos','ang','money'].includes(k)?2:1),0)
+    assert.equal(raw.length,4+size+bytes*data.players.length*data.samples)
+    assert.equal(item.score,data.score.A+' × '+data.score.B)
+    assert.deepEqual(new Set(item.rows.map(r=>r.team)),new Set([item.a,item.b]))
+    for(const file of ['mapa.json','geometria.bin','texturas.bin','luz.webp','sombra.webp','radar.webp'])
+      assert.ok(existsSync('replay/maps/'+data.map+'/'+file))
+  }
+})
+
+test('Os mapas cabem no GitHub Pages e só levam o que o player usa',()=>{
+  let total=0
+  for(const map of readdirSync('replay/maps')) {
+    const base='replay/maps/'+map+'/',meta=JSON.parse(readFileSync(base+'mapa.json'))
+    const size=['geometria.bin','texturas.bin','luz.webp','sombra.webp'].reduce((n,f)=>n+statSync(base+f).size,0)
+    assert.equal(size,meta.bytes)
+    assert.ok(size<45e6,map)
+    assert.ok(meta.radar.levels.every(l=>existsSync(base+l.image)))
+    total+=size
+  }
+  assert.ok(total<250e6)
+})
+
+test('O log do servidor vira uma partida do player com placar e abates da súmula',async()=>{
+  const {fromRecord}=await import('../replay/js/registro.js')
+  for(const g of EBCSReplayCatalog.games) {
+    const record=JSON.parse(readFileSync('assets/replays/'+g.replay.slice(6)+'.json','utf8'))
+    const replay=fromRecord(record,'Teste')
+    assert.deepEqual([replay.meta.score.A,replay.meta.score.B],g.score)
+    assert.ok(replay.poor)
+    const last=replay.rounds.length-1,stats=replay.stats(last,Infinity)
+    for(const [p,k,d,a] of record.rounds.at(-1).totals) assert.deepEqual([stats[p].k,stats[p].d,stats[p].a],[k,d,a],g.map+' '+record.players[p].nick)
+    assert.ok(replay.rounds.every(r=>r.kills.every(k=>k.t<=r.seconds)))
+  }
 })
 
 test('O leitor mantém a C4 da compra e as baixas após a vitória até o fim oficial',async()=>{
-  const {segments}=await import('../replay-dem-worker.js')
+  const {segments}=await import('../replay/js/demo-worker.js')
   const [r]=segments([
     {event_name:'bomb_pickup',tick:1,user_steamid:'1'},
     {event_name:'round_start',tick:1},
@@ -37,18 +70,6 @@ test('O leitor mantém a C4 da compra e as baixas após a vitória até o fim of
   ])
   assert.equal(r.items[0].tick,500)
   assert.deepEqual(r.items.map(e=>e.event_name),['bomb_pickup','round_end','player_death'])
-})
-
-test('A conferência da demo usa o placar corrigido pelo servidor e aceita equipes invertidas',async()=>{
-  const {verify}=await import('../replay-demo.js')
-  const players=Array.from({length:10},(_,i)=>({team:Number(i>=5)}))
-  const data={map:'mirage',players,rounds:[{winner:0,events:[],totals:[[0,1,0,0],[5,0,1,0]]}]}
-  const rows=players.map(({team},i)=>({team:team?'A':'B',kills:Number(i===0),deaths:Number(i===5)}))
-  const game={a:'A',b:'B',score:'0 × 1',map:'Mirage',rows}
-  verify(data,game)
-  assert.deepEqual(data.teams,['B','A'])
-  rows[0].kills++
-  assert.throws(()=>verify(data,game),/não conferem/)
 })
 
 test('O catálogo contém apenas os eventos dos mapas encerrados com elencos públicos',()=>{

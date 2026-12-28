@@ -80,12 +80,12 @@ async function gerar() {
   execFileSync(compiler,[...opcoes,...(teste?['/define:GLACON_TESTE']:[]),'/out:'+exe,fonte],{stdio:'inherit'})
   if(!teste) copiarArquivo(exe,path.join(pasta,'Instalar EBCS.exe'))
   const arquivos=['draft-builder.js','acervo.css','acervo.js','draft.html','draft.js','draft.css','draft-admin.html','draft-admin.js','draft-admin.css',
-    'replay.js','replay-demo.js','replay-dem-worker.js','replay-3d.js','replay-fx.js','replay-data.js','replay-maps.js','replay.css','replay-catalog.js',
+    'replay-data.js','replay-catalog.js','replay-partidas.js',
     'draft-control.js','draft-mvp.css','draft-mvp.js','mvp-engine.js','central-maps.js','central-dados.js',
     'central.css','ranking-data.js','arena.css','arena.js','atmosfera.js','motion.css','motion.js','partidas.css',
     'brasilia.svg','OFL.txt','assets/ct-brasilia.webp','assets/ebcs-160.webp','assets/avatares.webp',
     'assets/anton.woff2','assets/inter.woff2','assets/display.woff2','assets/Inter-LICENSE.txt','assets/Anton-LICENSE.txt']
-  for(const [dir,regra] of [['assets/mirage',/\.(bin|wasm|js|txt)$/],['assets/radar',/\.(jpg|webp)$/],['assets/replays',/^[a-f0-9]{64}\.json$/],
+  for(const [dir,regra] of [['assets/replays',/^[a-f0-9]{64}\.json$/],
       ['live',/\.cjs$/],['assets/maps',/\.webp$/],['assets/draft',/\.(jpg|png)$/],['times',/\.(jpg|png)$/]]) {
     for(const nome of fs.readdirSync(path.join(raiz,dir)).filter(n=>regra.test(n))) arquivos.push(path.join(dir,nome))
   }

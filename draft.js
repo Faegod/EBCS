@@ -791,9 +791,9 @@
     const button = event.target.closest('button');
     if (!button) return;
     const d = button.dataset;
-    if ((d.replay || d.replay3d) && button.closest('#detailBody')) {
-      const game=allGames().find(g=>String(g.id)===(d.replay || d.replay3d));
-      if (game?.score) EBCSAcervo.watch(EBCSAcervo.match(data,game),null,null,!!d.replay3d);
+    if (d.watch && button.closest('#detailBody')) {
+      const game=allGames().find(g=>String(g.id)===d.partida);
+      if (game?.score) EBCSAcervo.open(button,EBCSAcervo.match(data,game));
       return;
     }
     if (button.id==='viewGames') {

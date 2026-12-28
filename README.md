@@ -22,54 +22,40 @@ Para operar jogos reais, use o [EBCS Glacon para Windows](tools/glacon/LEIA-ME.t
 
 Para montar o instalador em Windows x64 com Node 26, compilador do .NET Framework e GitHub CLI portátil, use `node tools/gerar-glacon.cjs` com a base inicial em `%USERPROFILE%\.ebcs\draft`. A pasta e o ZIP ficam fora da raiz pública. Confira o ZIP com `node tools/testar-glacon.cjs caminho-do-zip`. Para incluir logs privados antigos, use `node tools/gerar-glacon.cjs pasta-de-saida pasta-dos-logs`. O segundo argumento é opcional e aceita arquivos de uma partida no padrão `AAAA_MM_DD_HHMMSS.log`. Eles ficam disponíveis apenas no acervo local autenticado. Uma atualização preserva o banco instalado. Não use o pacote para distribuir o banco de um evento em andamento.
 
-## Mirage em 3D no navegador
+## Replay em 3D e 2D
 
-Abra a [prévia da Mirage](draft.html?mirage=1#acervo) ou selecione **Ver Mirage em 3D** no Acervo. O celular e o computador carregam uma partida real de 23 rounds, com jogadores numerados e equipes anônimas, separada da classificação. A prévia começa no sexto round. Escolha o round 1 para assistir desde o início.
+Abra o [Acervo](draft.html#acervo), escolha uma partida e selecione **Assistir em 3D** ou **Assistir em 2D**. As mesmas opções aparecem na súmula do jogo. O player funciona no computador e no celular, sem programa auxiliar, em Ancient, Anubis, Cache, Dust II, Inferno, Mirage e Nuke.
 
-O visualizador usa a maquete do Ângulo simplificada (1,90 MB), personagens geométricos e poses recriadas. As câmeras Diretor, Seguir, Olhos e Livre compartilham o relógio e as estatísticas com o 2D. Toque no número de um jogador para segui-lo, arraste para girar a câmera e use a pinça para ajustar a distância. Na câmera Livre, arraste para deslocar a vista. Se o navegador não conseguir iniciar o WebGL, a partida continua disponível em 2D.
+- **3D e 2D completos:** partidas com demo publicada em `replay/partidas/`. As posições, a mira, os tiros, as granadas e a C4 vêm da demo. As poses são recriadas a partir dos movimentos.
+- **Só 2D:** partidas que têm apenas o log do servidor. O log registra posições em ações de combate. Entre registros próximos o caminho é interpolado por até quatro segundos, e a posição antiga aparece apagada.
+- **Arquivo próprio:** **Abrir demo ou log** aceita `.dem` de até 768 MB e `.log` de até 12 MB. A leitura acontece no dispositivo, sem upload e sem mudar a classificação. Demos grandes podem exigir mais de 1 GB de memória. Prefira um computador.
 
-Em **Assistir em 3D** na súmula da Mirage, selecione a demo daquela partida. O leitor confere mapa, placar e os dez pares de abates e mortes agrupados por equipe. A prévia anônima é independente das súmulas. Esta versão do site não hospeda as demos originais nem os arquivos extraídos do CS2.
+No celular, arraste para girar, use dois dedos para aproximar e toque em um jogador para segui-lo. O mapa 3D só é baixado quando alguém pede o 3D (16 a 41 MB, conforme o mapa). Sem WebGL 2, a partida continua em 2D.
 
-### Preparação da versão web
+### Publicar uma partida
 
-- `tools/otimizar-mirage.mjs` usa `meshoptimizer@1.3.0` no Node para reduzir a malha do GLB da Mirage do projeto Ângulo, quantizar e comprimir o mapa.
-- `node tools/previa-mirage.mjs "D:\Replay CS2" "pasta da partida importada"` lê o Replay local, recorta a fase de compra e gera apenas os campos de jogo necessários em `assets/mirage/preview.bin` (1,79 MB). Selecione uma partida autorizada para demonstração e confira o conteúdo antes de publicar.
-- A pasta `assets/mirage` contém um pacote reduzido de Three.js 0.188.0 e o leitor WebAssembly de `@counterstrat/demoparser@0.2.0`, com suas licenças. O WebAssembly só é carregado ao escolher uma demo local. A prévia usa amostras a 16 Hz e o leitor local a 8 Hz, com interpolação entre posições próximas.
-
-## Replay em 3D nos outros mapas
-
-O [patch de integração do Replay CS2](tools/replay-cs2/integracao.patch) contém as mudanças no código do player local, incluindo os testes e o utilitário de compactação. Ele se aplica à versão anterior à integração com a EBCS. Quem já tem o player atualizado pode pular esta etapa. Para atualizar outra cópia da mesma versão, faça um backup, abra o PowerShell na pasta do player e substitua o caminho abaixo pelo local do patch. Execute a aplicação somente se a conferência passar.
+1. No [Replay CS2](http://127.0.0.1:3217) local, importe a demo. Ela recebe um ID de 16 caracteres, visível no endereço da partida.
+2. Na raiz deste repositório, rode o comando abaixo. Para ligar a demo a um jogo do campeonato, acrescente `--jogo` com o número do jogo e use a data do evento.
 
 ```powershell
-$patch = 'C:\caminho\EBCS\tools\replay-cs2\integracao.patch'
-git apply --check $patch
-if ($LASTEXITCODE -eq 0) { git apply $patch }
-npm test
+python tools/replay-web/partida.py "D:\Replay CS2" 20d3fba6dbf12ca2 --data 2026-06-22 --titulo "Mix na Glacon"
 ```
 
-No computador que contém o Replay CS2 atualizado, execute `Abrir Replay CS2.cmd` e selecione **Assistir em 3D** no histórico ou no [Acervo](draft.html#acervo). O navegador pode pedir acesso ao player local em `http://127.0.0.1:3217`.
+3. Confira o Acervo e publique `replay/partidas/` e `replay-partidas.js`. Só saem dados de jogo e nicks. O arquivo original, Steam IDs, chat e endereços ficam de fora.
 
-O 3D usa exclusivamente gravações `.dem` do CS2. Se a demo ainda não estiver na biblioteca, clique em **Escolher arquivo .dem**. O player copia o arquivo para a pasta local de demos e prepara os dados. Para um arquivo já listado, use **Preparar**. Confirme a gravação depois da conferência do mapa, do placar e dos dez pares de abates e mortes por equipe. Sem estatísticas completas ou sem uma demo correspondente, a partida não abre em 3D.
+### Mapas, armas e agentes
 
-As câmeras Livre, Seguir, Olhos e Diretor usam o mesmo relógio do radar 2D do player. As posições e os eventos vêm da demo. As poses são recriadas a partir dos movimentos e ações. **P** abre o placar no player incorporado e **Tab** navega pelos controles.
+`tools/replay-web/` converte os arquivos extraídos pelo Replay CS2 local para versões menores: geometria reduzida, texturas WebP de até 512 px e luz em 2048 px. Rode `node tools/replay-web/geometria.mjs "D:\Replay CS2" de_nuke replay/maps/de_nuke` e depois `python tools/replay-web/texturas.py` com os mesmos argumentos. `itens.py` faz o mesmo com armas e agentes.
 
-Nos outros mapas, o celular exibe orientações para usar o computador que contém o player. **Assistir em 2D** continua disponível separadamente.
+Mapas, armas, agentes, ícones e radares pertencem à Valve (Counter-Strike 2) e estão aqui apenas para o replay da comunidade, sem fins comerciais. O player usa Three.js 0.188.0 e o leitor `@counterstrat/demoparser@0.2.0`, com as licenças em `replay/`.
 
-## Replay em 2D
+### Log do servidor
 
-Abra o [Acervo](draft.html#acervo), escolha uma partida encerrada e selecione **Assistir em 2D**. A mesma opção aparece na súmula do mapa no histórico. Os jogos 5, 11, 12 e 13 do BootCamp Natalino têm replays estáticos conferidos com as súmulas. Para arquivos avulsos, use **Abrir .log ou .dem em 2D**. A leitura acontece no dispositivo, sem upload e sem mudar a classificação. Logs da Glacon têm limite de 12 MB. Ao abrir um log pela súmula com os dados de referência, o leitor verifica a data, o mapa, os elencos e o placar.
+O replay por log começa no anúncio LIVE ou BOA SORTE e no início oficial da partida. O receptor prepara a projeção ao encontrar um log compatível em uma súmula encerrada. Apenas eventos de jogo, nomes de equipes e nicks cadastrados entram na projeção pública. Jogadores sem vínculo aparecem numerados. Logs brutos e registros antigos da LAN continuam privados. Na LAN e no Supabase, a projeção compactada acompanha a súmula. No GitHub, a branch `draft-dados` recebe cada arquivo em `replays/` antes de atualizar a referência na agenda.
 
-O leitor de demos aceita arquivos de CS2 descompactados de até 768 MB em Ancient, Anubis, Cache, Dust II, Inferno, Mirage e Nuke. O processamento de uma demo grande pode exigir mais de 1 GB de memória disponível. Em celulares com pouca memória, prefira a prévia processada ou abra o arquivo em um computador. Uma demo da Mirage também habilita a troca para 3D.
+Para reconstruir o catálogo estático de uma edição anterior ao receptor atualizado, use `node tools/exportar-replays.cjs CAMINHO_DA_SUMULA_PUBLICA ID CAMINHO_DO_LOG` com todos os pares de IDs e arquivos da edição. O comando substitui `replay-catalog.js` e gera apenas dados de jogo em `assets/replays/`.
 
-Use a barra de tempo, as setas, a velocidade ou a lista de rounds. **Ir à primeira ação** avança até a primeira posição de combate. **Estatísticas** alterna os dois times. Selecione um jogador para acompanhar vida, última arma conhecida, C4 e cegueira. Na Nuke, as setas junto aos nicks identificam o andar da última posição. O modo automático segue o jogador selecionado ou a ação mais recente. Também é possível fixar um piso.
-
-O replay usa os eventos do servidor da Glacon a partir do anúncio LIVE ou BOA SORTE e do início oficial da partida. O relógio exclui a compra antes de cada round. O log registra posições em ações de combate e a coordenada de detonação das granadas. Entre duas amostras próximas, o radar interpola o movimento por até quatro segundos. Depois disso o marcador perde opacidade. Antes da primeira posição, o jogador aparece apenas nas estatísticas. A duração da cegueira vem do log. Os outros efeitos usam tempos aproximados. Trajetórias contínuas exigem uma demo `.dem`.
-
-Os seis radares enviados para a EBCS estão em `assets/radar/` junto à vista superior da maquete da Mirage do Ângulo. O módulo `replay-fx.js` vem de `public/map/grenade-effects.js` do mesmo projeto. A Nuke usa o limite de altitude do CS2, com piso inferior para Z abaixo de −495.
-
-O receptor atualizado prepara o replay ao encontrar um log compatível em uma súmula encerrada. Apenas eventos de jogo, nomes de equipes e nicks cadastrados entram na projeção pública. Jogadores sem vínculo aparecem numerados. Logs brutos e registros antigos da LAN continuam privados. A publicação permanece opcional. Na LAN e no Supabase, a projeção compactada acompanha a súmula. Se o Supabase já tiver a mesma versão sem replays, eles entram na próxima revisão. No GitHub, a branch `draft-dados` recebe cada arquivo em `replays/` antes de atualizar a referência na agenda.
-
-Para reconstruir o catálogo estático de uma edição anterior ao receptor atualizado, use `node tools/exportar-replays.cjs CAMINHO_DA_SUMULA_PUBLICA ID CAMINHO_DO_LOG` com todos os pares de IDs e arquivos da edição. O comando substitui `replay-catalog.js` e gera apenas dados de jogo em `assets/replays/`. Confira o diff e os arquivos antigos antes de publicar. Valide com `node --test tests/replay.cjs tests/browser/replay.cjs`.
+As páginas da LAN abrem o player publicado no GitHub Pages, portanto o replay precisa de internet. O conteúdo do log não sai do navegador. Valide com `node --test tests/replay.cjs tests/browser/replay.cjs`.
 
 ## Acesso e gestão da Glacon
 

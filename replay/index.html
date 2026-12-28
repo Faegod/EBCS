@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6mk0gboVqQDlBZBjVHuvxb6+bkjtCbKczDGxAKc7xvw=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Replay EBCS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#191d21">
+<link rel="icon" href="icones/ak47.svg">
+<link rel="preload" href="fontes/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"./three/three.module.js"}}</script>
+</head>
+<body>
+<main id="player" class="player">
+  <header class="top">
+    <button id="voltar" class="ghost" aria-label="Voltar ao Acervo">← <span>Acervo</span></button>
+    <div class="where"><strong id="mapa"></strong><span id="arquivo"></span></div>
+    <div class="score" id="placar"></div>
+    <nav class="topbtns">
+      <div class="seg" id="principal" role="group" aria-label="Vista principal"><button data-v="3d">3D</button><button data-v="2d">2D</button></div>
+      <button id="lado" class="ghost" title="Mostrar ou esconder a segunda vista (B)">2 vistas</button>
+      <button id="tabela" class="ghost" title="Placar individual (Tab)">Placar</button>
+      <button id="ajuda" class="ghost" title="Atalhos (H)">Atalhos</button>
+      <button id="tela" class="ghost" title="Tela cheia (F)">Tela cheia</button>
+    </nav>
+  </header>
+  <div class="work">
+    <aside class="teams" id="times" aria-label="Jogadores"></aside>
+    <section class="stage" id="palco">
+      <div class="view v3" id="v3">
+        <canvas id="c3" tabindex="0" aria-label="Cena 3D"></canvas><div class="tags" id="etiquetas"></div>
+        <div class="carga" id="carga" role="status" hidden><strong>Carregando o mapa em 3D <span id="cargan"></span></strong><progress id="carga3" max="1" value="0" aria-label="Mapa 3D"></progress><small>Mapas, armas e agentes de Counter-Strike 2, © Valve</small></div><div class="flash" id="clarao"></div><div class="feed" id="mortes"></div><div class="focus" id="foco"></div>
+        <div class="cams"><div class="seg" id="cameras" role="group" aria-label="Câmera"><button data-c="livre" title="Mouse e WASD">Livre</button><button data-c="seguir">Seguir</button><button data-c="olhos">Olhos</button><button data-c="diretor" title="Segue a ação sozinha">Diretor</button></div>
+          <button id="geral" class="ghost">Mapa todo</button>
+          <label class="cut" title="Esconde o que está acima desta altura">Teto <input id="corte" type="range" min="0" max="100" value="100"></label></div>
+      </div>
+      <div class="view v2" id="v2"><canvas id="c2" aria-label="Vista de cima 2D"></canvas><p class="note" id="aviso2d" hidden>Replay do log do servidor: a posição aparece quando há combate e fica apagada quando é antiga.</p><div class="seg levels" id="andares" hidden><button data-l="auto">Auto</button><button data-l="0">Cima</button><button data-l="1">Baixo</button><button data-l="ambos">Os dois</button></div></div>
+      <div class="log" id="eventos" aria-label="Acontecimentos do round"></div>
+    </section>
+  </div>
+  <footer class="deck" id="controles">
+    <div class="rounds" id="rounds" role="group" aria-label="Rounds"></div>
+    <div class="line" id="linha" role="slider" tabindex="0" aria-label="Tempo do round" aria-valuemin="0"><div class="track"><div class="buy" id="compra"></div><div class="done" id="feito"></div></div><div id="marcas"></div><div class="knob" id="cursor"></div></div>
+    <div class="ctl">
+      <button id="play" class="play" aria-label="Tocar"></button>
+      <button data-j="-5" class="ghost" title="Seta esquerda">−5 s</button><button data-j="5" class="ghost" title="Seta direita">+5 s</button>
+      <button id="antes" class="ghost" title="Vírgula">Morte anterior</button><button id="depois" class="ghost" title="Ponto">Próxima morte</button>
+      <span class="time" id="tempo"></span>
+      <div class="seg" id="velocidade" role="group" aria-label="Velocidade"><button data-s=".25">¼×</button><button data-s=".5">½×</button><button data-s="1">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
+      <button id="opcoes" class="ghost" aria-expanded="false" aria-controls="lista">Opções</button>
+      <div class="opts" id="lista"><label><input type="checkbox" id="onomes"> Nomes</label><label><input type="checkbox" id="oraio"> Ver através</label><label><input type="checkbox" id="otraj"> Trajetórias</label><label title="Começa cada round já com o jogo valendo"><input type="checkbox" id="ocompra"> Pular compra</label></div>
+    </div>
+  </footer>
+  <div class="veil" id="espera" role="status"><div><span class="sweep" aria-hidden="true"></span><strong id="etapa"></strong><progress id="barra" aria-label="Carregamento" max="1"></progress><button id="sair" hidden>Voltar ao Acervo</button></div></div>
+</main>
+<dialog id="dialogo"></dialog>
+<div id="aviso" class="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

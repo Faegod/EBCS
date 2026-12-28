@@ -20,15 +20,13 @@ function site(req,res,url) {
   const name=url==='/EBCS/' ? 'index.html' : url.slice(6)
   check(url.startsWith('/EBCS/') && (/^(?:assets\/(?:[\w-]+\/)*)?[\w-]+\.\w+$/.test(name) ||
     /^times\/[1-6](?:\.jpg|-alpha\.png)$/.test(name)),'Página não encontrada',404)
-  const type=/^assets\/mirage\/(map|preview)\.bin$/.test(name) ? 'application/octet-stream' :
-    name==='assets/mirage/demoparser_bg.wasm' ? 'application/wasm' :
-    name==='draft.json' || /^assets\/replays\/[a-f0-9]{64}\.json$/.test(name) ? 'application/json' : types[path.extname(name)]
+  const type=name==='draft.json' || /^assets\/replays\/[a-f0-9]{64}\.json$/.test(name) ? 'application/json' : types[path.extname(name)]
   const file=path.join(root,name)
   check(type && fs.statSync(file,{throwIfNoEntry:false})?.isFile(),'Página não encontrada',404)
   if(name==='draft-admin.html') {
     res.setHeader('X-Robots-Tag','noindex, nofollow')
     res.setHeader('Content-Security-Policy',
-      "default-src 'self'; frame-src http://127.0.0.1:3217; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+      "default-src 'self'; frame-src https://faegod.github.io; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
   }
   if(name==='controle.html') res.setHeader('Content-Security-Policy',
     "default-src 'self'; connect-src 'self' https: http:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
@@ -66,7 +64,7 @@ function limiter() {
 function publicServer(original,owner) {
   const limit=limiter()
   const files=new Set(['draft.html','draft.css','draft.js','central-maps.js','central.css','brasilia.svg',
-    'replay.js','replay-demo.js','replay-dem-worker.js','replay-3d.js','replay-fx.js','replay-data.js','replay-maps.js','replay.css','replay-catalog.js',
+    'replay-data.js','replay-catalog.js','replay-partidas.js',
     'acervo.js','acervo.css','central-dados.js','ranking-data.js','draft-mvp.js','draft-mvp.css','mvp-engine.js',
     'arena.css','partidas.css','motion.css','arena.js','motion.js','atmosfera.js','assets/ct-brasilia.webp',
     'assets/ebcs-160.webp','assets/anton.woff2','assets/display.woff2','assets/inter.woff2'])
@@ -91,7 +89,7 @@ function publicServer(original,owner) {
         return send(res,200,publicDraft(original,owner))
       }
       const name=url.slice(6)
-      check(files.has(name) || /^assets\/mirage\/(?:(?:map|preview)\.bin|(?:three|demoparser)\.js|demoparser_bg\.wasm)$/.test(name) || /^assets\/radar\/[a-z0-9]+\.(jpg|webp)$/.test(name) || /^assets\/replays\/[a-f0-9]{64}\.json$/.test(name) ||
+      check(files.has(name) || /^assets\/replays\/[a-f0-9]{64}\.json$/.test(name) ||
         /^assets\/draft\/[1-6](?:\.jpg|-alpha\.png)$/.test(name) || /^assets\/maps\/[a-z0-9]+\.webp$/.test(name) ||
         /^times\/[1-6](?:\.jpg|-alpha\.png)$/.test(name),'Página não encontrada.',404)
       return site(req,res,url)

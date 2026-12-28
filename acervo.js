@@ -45,6 +45,9 @@
   }
   // O primeiro BootCamp teve súmulas publicadas antes da integração dos logs.
   const catalog=window.EBCSReplayCatalog;
+  // Demos já convertidas para o site por tools/replay-web/partida.py.
+  const published=window.EBCSPartidas || [];
+  const mixes=()=>published.filter(d=>!d.jogo).map(d=>({...d,kind:'mix',demo:d.id}));
   function sameEdition(event) {
     return catalog && (event.date || '2026-12-27')===catalog.date &&
       (event.title || 'BootCamp Natalino')===catalog.title;
@@ -66,7 +69,8 @@
     const stage=g.series ? (g.series===3?'Final':'Semifinal '+g.series)+' · Mapa '+g.index : g.round+'ª rodada';
     return {title:event.title || 'BootCamp Natalino',kind:event.kind || 'campeonato',date:event.date || '2026-12-27',
       a:sides[0].name,b:sides[1].name,map:g.map,arena:g.arena,score:g.score.join(' × '),stage,
-      replay:replayFor(event,g),log:g.log && Number.isInteger(event.id) && Number.isInteger(g.id) ? [event.id,g.id] : null,
+      replay:replayFor(event,g),demo:published.find(d=>d.jogo===g.id && radar(d.map)===radar(g.map) && d.date===(event.date || '2026-12-27'))?.id,
+      log:g.log && Number.isInteger(event.id) && Number.isInteger(g.id) ? [event.id,g.id] : null,
       rows:sides.flatMap(t=>t.players.map(p=>({nick:p.nick,team:t.name,...g.stats.find(s=>s.id===p.id)})))};
   }
   function competition(event) {
@@ -85,11 +89,11 @@
     });
   }
   async function tables(context) {
-    if (context) return [...legacy(context.players),...official(context.players,context.book.matches)];
+    if (context) return [...mixes(),...legacy(context.players),...official(context.players,context.book.matches)];
     if (!window.ebcsPublic) await script('central-dados.js');
     if (!window.EBCSSeason) await script('ranking-data.js');
     const {players,fingerprint}=ebcsPublic;
-    return [...legacy(players),...official(players,EBCSSeason.fingerprint===fingerprint ? EBCSSeason.matches : [])];
+    return [...mixes(),...legacy(players),...official(players,EBCSSeason.fingerprint===fingerprint ? EBCSSeason.matches : [])];
   }
   const options=key=>({headers:key?{Authorization:'Bearer '+key}:{},cache:'no-store',
     mode:'same-origin',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
@@ -111,14 +115,14 @@
     }
     const snapshot=current || await (await fetch('./draft.json')).json();
     const events=[snapshot,...(snapshot.archive?.editions || [])];
-    const published=events.flatMap(competition);
+    const found=events.flatMap(competition);
     // A cópia estática de abertura pode ser anterior ao último mapa encerrado.
     if (sameEdition(snapshot)) {
       const known=new Set(events.filter(sameEdition).flatMap(e=>e.games.filter(g=>g.score).map(g=>g.id)));
       const missing=catalog.games.filter(g=>!known.has(g.id));
-      published.push(...competition({...catalog,games:missing}));
+      found.push(...competition({...catalog,games:missing}));
     }
-    return published;
+    return found;
   }
 
   const columns={kills:'K',deaths:'D',assists:'A',firstKills:'FK',clutches:'Clutch',adr:'ADR',rating:'Rating'};
@@ -139,212 +143,94 @@
   }
   const kindName={campeonato:'Campeonato',mix:'Mix',lan:'LAN',table:'Tabela antiga'};
   const date=g=>g.date?.slice(0,10).split('-').reverse().join('/');
-  const localPlayer='http://127.0.0.1:3217';
   const supported=['ancient','anubis','cache','dust2','inferno','mirage','nuke'];
   const radar=name=>normalize(name).replace(/^de_/,'').replaceAll(' ','').replace(/^dustii$/,'dust2');
   function scoreOf(game) {
     const pair=/^(\d{1,3})\s*[×x:–-]\s*(\d{1,3})$/i.exec(game.score);
     return pair && pair.slice(1).map(Number);
   }
-  // O fragmento identifica a demo no computador sem incluir nicks, Steam ou o arquivo.
-  function playerURL(game) {
-    const map=radar(game.map),score=scoreOf(game);
-    if (!score || !supported.includes(map)) return;
-    const teams=[game.a,game.b].map(team=>(game.rows || []).filter(p=>p.team===team));
-    const complete=game.a!==game.b && teams.every(rows=>rows.length===5 && rows.every(p=>
-      [p.kills,p.deaths].every(n=>Number.isSafeInteger(n) && n>=0)));
-    const kd=complete ? '&kd='+teams.map(rows=>rows.map(p=>p.kills+'.'+p.deaths).join(',')).join('~') : '';
-    return localPlayer+'/#ebcs=1&map=de_'+map+'&score='+score.join('-')+kd;
-  }
   function replayButtons(id,game,admin=false) {
-    const replay=game.replay || (admin && game.kind==='lan' && game.log && scoreOf(game));
-    const hasMap=supported.includes(radar(game.map)) && scoreOf(game);
-    if (!replay && !hasMap) return '';
-    const button=(mode,path,label)=>`<button class="btn rp-watch${mode}" type="button" data-replay${mode}="${text(id)}" aria-haspopup="dialog">
+    // Um objeto em game.replay só confere um log aberto à mão: ainda não há o que assistir.
+    const log=typeof game.replay==='string' || (admin && game.kind==='lan' && game.log && scoreOf(game));
+    if (!game.demo && !log && !(supported.includes(radar(game.map)) && scoreOf(game))) return '';
+    const button=(mode,path,label,extra='')=>`<button class="btn" type="button" data-watch="${mode}" data-partida="${text(id)}" ${extra}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}</button>`;
     return '<div class="rp-actions">'+
-      button('','M6 4 20 12 6 20Z','Assistir em 2D')+
-      (hasMap ? button('3d','M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22','Assistir em 3D') : '')+'</div>';
+      (game.demo ? button('3d','M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22','Assistir em 3D','aria-haspopup="dialog"') : '')+
+      (game.demo || log ? button('2d','M6 4 20 12 6 20Z','Assistir em 2D','aria-haspopup="dialog"') : '')+
+      (game.demo ? '' : button('demo','M12 16V4M7 9l5-5 5 5M4 20h16','Abrir demo .dem','title="O arquivo fica neste dispositivo"')+
+        '<p>O 3D desta partida precisa do arquivo .dem gravado pelo servidor.</p>')+'</div>';
   }
-  const loading=label=>`<p class="rp-loading" role="status"><svg aria-hidden="true" viewBox="0 0 32 32">
-    <circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 26 6"/></svg><span>${label}</span></p>`;
-  async function readReplay(game,key,file) {
+  async function record(game,key,file) {
     if (!window.EBCSReplayData) await script('replay-data.js');
     if (!file) return EBCSReplayData.load(game,key);
-    if (!/\.log$/i.test(file.name) || file.size>12*1024*1024) throw Error('Selecione um arquivo .log de até 12 MB.');
-    return EBCSReplayData.local(await file.text(),game.replay);
+    if (file.size>12*1024*1024) throw Error('Selecione um arquivo .log de até 12 MB.');
+    return EBCSReplayData.local(await file.text(),typeof game.replay==='object' ? game.replay : undefined);
   }
-  // O Acervo e a súmula compartilham o mesmo visualizador. O log bruto continua restrito à LAN.
-  function watch(game,key,file,threeD=false,preview=false) {
-    const controller=new AbortController();
-    const {signal}=controller;
+  function pick(done) {
+    const input=document.createElement('input');
+    input.type='file';
+    input.accept='.dem,.log';
+    input.onchange=()=>input.files[0] && done(input.files[0]);
+    input.click();
+  }
+  // O player abre num quadro próprio. Ao fechar, o navegador devolve a memória do mapa 3D.
+  // As páginas da LAN usam o player publicado. Os arquivos locais não saem do dispositivo.
+  const player=location.hostname.endsWith('.github.io') ? new URL('replay/index.html',location.href).href :
+    'https://faegod.github.io/EBCS/replay/index.html';
+  function watch(game,key,mode='3d',file=null) {
+    const isDemo=/\.dem$/i.test(file?.name);
     const dialog=document.createElement('dialog');
     dialog.className='rp';
-    dialog.setAttribute('aria-labelledby','rp-title');
-    dialog.innerHTML=`<div class="rp-head"><h2></h2><button aria-label="Fechar replay">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M6 18 18 6"/></svg></button></div>
-      <div class="rp-body"></div>`;
-    const title=dialog.querySelector('h2');
-    title.id='rp-title';
-    title.textContent=preview?'Prévia da Mirage':(game.map || 'Partida')+' · Replay em '+(threeD?'3D':'2D');
-    dialog.querySelector('button').onclick=()=>dialog.close();
-    document.body.append(dialog);
-    const body=dialog.querySelector('.rp-body');
-    const leave=()=>dialog.close();
-    window.addEventListener('hashchange',leave);
-    dialog.onclose=()=>{
-      controller.abort();
-      window.removeEventListener('hashchange',leave);
-      dialog.remove();
-      if (preview) {
-        const url=new URL(location.href);
-        if (url.searchParams.get('mirage')==='1') {
-          url.searchParams.delete('mirage');
-          history.replaceState(history.state,'',url);
-          document.querySelector('.ac-tools .rp-preview')?.focus({preventScroll:true});
-        }
-      }
-    };
-    dialog.showModal();
-    if (threeD && !preview && radar(game.map)!=='mirage') return open3D(dialog,body,playerURL(game));
-    const direct=typeof game.replay==='string' || (key && game.kind==='lan' && game.log);
-    const acceptsLog=!threeD && (!game.map || typeof game.replay==='object');
-    function choose(target) {
-      const picker=document.createElement('input');
-      picker.type='file';
-      picker.accept=acceptsLog?'.log,.dem':'.dem';
-      picker.hidden=true;
-      const pick=document.createElement('button');
-      pick.className='btn rp-pick-demo';
-      pick.textContent=acceptsLog?'Escolher .log ou .dem':'Escolher demo .dem';
-      pick.onclick=()=>picker.click();
-      picker.onchange=()=>{
-        if (!picker.files[0]) return;
-        file=picker.files[0];
-        if (target===body) load();
-        else {
-          dialog.addEventListener('close',()=>watch(game,key,file),{once:true});
-          dialog.close();
-        }
-      };
-      target.append(pick,picker);
-    }
-    function promptFile(message) {
-      body.innerHTML='<p></p>';
-      const note=body.querySelector('p');
-      note.textContent=message || (threeD?'Selecione a demo desta partida. Vamos conferir o mapa, o placar, os abates e as mortes com a súmula.':
-        'Selecione o arquivo da partida neste dispositivo.');
-      if (message) {
-        note.className='rp-error';
-        note.setAttribute('role','alert');
-      }
-      choose(body);
-      if (threeD) {
-        const other=document.createElement('button');
-        other.className='text-btn rp-preview';
-        other.textContent='Ver prévia anônima da Mirage';
-        other.onclick=()=>{
-          preview=true;
-          game={};
-          file=null;
-          title.textContent='Prévia da Mirage';
-          load();
-        };
-        body.append(other);
-      }
-    }
-    if (!preview && !file && (threeD || !direct)) return promptFile();
-    async function load() {
-      body.innerHTML=loading(preview?'Carregando prévia da Mirage…':'Carregando partida…');
-      const progress=body.querySelector('.rp-loading span');
-      const onProgress=label=>{progress.textContent=label;};
-      const isDemo=preview || /\.dem$/i.test(file?.name);
-      try {
-        if (file && !isDemo && (!acceptsLog || !/\.log$/i.test(file.name)))
-          throw Error(acceptsLog?'Use uma demo .dem ou um log .log.':'Use uma demo .dem desta partida.');
-        const source=isDemo ? import('./replay-demo.js').then(m=>m.demo(file,game,signal,onProgress)) :
-          readReplay(game,key,file);
-        const [player,data]=await Promise.all([import('./replay.js?v=mirage1'),source,
-          window.EBCSReplayMaps || script('replay-maps.js')]);
-        if (!dialog.open) return;
-        if (!data?.rounds?.length) throw Error('O arquivo não tem rounds para reproduzir.');
-        if (threeD && data.map!=='mirage') throw Error('Selecione uma demo da Mirage.');
-        if (file && data) {
-          const mapName=data.map==='dust2'?'Dust II':data.map[0].toUpperCase()+data.map.slice(1);
-          title.textContent=mapName+(isDemo?' · Demo':' · Replay em 2D');
-        }
-        const map=await EBCSReplayMaps.load(data.map);
-        if (!dialog.open) return;
-        player.start(body,data,map,{signal,threeD,preview});
-        if (!file && !isDemo) choose(body.querySelector('.rp-stage'));
-      } catch (error) {
-        if (!dialog.open) return;
-        if (file) return promptFile(error instanceof TypeError ? 'Não foi possível abrir o arquivo. Confira a conexão e tente novamente.' : error.message);
-        body.innerHTML='<p class="rp-error" role="alert">Não foi possível carregar o replay deste mapa.</p><button class="btn">Tentar novamente</button>';
-        body.querySelector('button').onclick=load;
-        if (!preview) choose(body);
-      }
-    }
-    load();
-  }
-  // Para os demais mapas, o aplicativo de computador abre a demo.
-  function open3D(dialog,body,url) {
-    if (!url || matchMedia('(max-width:1024px) and (pointer:coarse)').matches) {
-      body.innerHTML='<p role="status">Para assistir em 3D, use um computador com a demo <strong>.dem</strong> da partida. Execute <strong>Abrir Replay CS2.cmd</strong> e abra este mapa no histórico da EBCS.</p>';
-      return;
-    }
-    let frame,timeout;
-    function disconnect() {
-      clearTimeout(timeout);
-      frame?.remove();
-      frame=null;
-      dialog.classList.remove('rp-3d');
-    }
-    function fallback(error=false) {
-      disconnect();
+    dialog.setAttribute('aria-label','Replay da partida');
+    dialog.innerHTML='<div class="rp-wait"><p role="status">Abrindo o replay…</p><button type="button" class="btn">Fechar</button></div>';
+    const wait=dialog.querySelector('.rp-wait');
+    const say=message=>{
       if (!dialog.open) return;
-      body.innerHTML=`<p role="status">${error?'O player não conseguiu abrir a demo. Confira o arquivo .dem desta partida.':
-        'O player 3D local não respondeu. No computador, execute <strong>Abrir Replay CS2.cmd</strong> e tente novamente. Tenha a demo <strong>.dem</strong> da partida disponível.'}</p>
-        <div class="rp-options"><button type="button" class="btn">Tentar novamente</button>
-        <a class="text-btn" target="_blank" rel="noopener noreferrer">Procurar demo em nova aba</a></div>`;
-      body.querySelector('button').onclick=connect;
-      body.querySelector('a').href=url;
-    }
-    function receive(event) {
-      if (!dialog.open || !frame || event.origin!==localPlayer || event.source!==frame.contentWindow ||
-          event.data?.type!=='ebcs3d') return;
-      const state=event.data.state;
-      if (state==='close') return dialog.close();
-      if (state==='error') return fallback(true);
-      if (state!=='loading' && state!=='ready') return;
+      frame.remove();
+      wait.hidden=false;
+      wait.firstChild.textContent=message;
+      wait.lastChild.focus();
+    };
+    const frame=document.createElement('iframe');
+    frame.title='Player de replay';
+    frame.allow='fullscreen';
+    frame.referrerPolicy='no-referrer';
+    frame.src=player+(game.demo && !file ? '#r='+game.demo : '#espera=1')+'&v='+(file && !isDemo ? '2d' : mode);
+    wait.lastChild.onclick=()=>dialog.close();
+    const timeout=setTimeout(()=>say('O player não respondeu. Confira a internet e tente novamente.'),20000);
+    // Fora do quadro só se prepara o que ele não consegue ler: o log do servidor.
+    const source=game.demo && !file ? null : isDemo ? Promise.resolve({file}) :
+      record(game,key,file).then(data=>({record:data,title:file ? file.name.replace(/\.log$/i,'') : [game.title,game.stage].filter(Boolean).join(' · ')}));
+    source?.catch(error=>say(file && !(error instanceof TypeError) ? error.message : 'Não foi possível carregar o replay desta partida. Tente novamente.'));
+    const receive=event=>{
+      if (event.source!==frame.contentWindow || event.data?.type!=='ebcs-replay') return;
+      if (event.data.state==='close') return dialog.close();
       clearTimeout(timeout);
-      frame.classList.toggle('rp-ready',state==='ready');
-      if (frame.hidden) {
-        body.querySelector('.rp-loading').remove();
-        dialog.classList.add('rp-3d');
-        frame.hidden=false;
-        frame.focus();
-      }
-    }
-    function connect() {
-      disconnect();
-      body.innerHTML=loading('Abrindo o player de demos…');
-      frame=document.createElement('iframe');
-      frame.title='Replay em 3D no computador';
-      frame.referrerPolicy='no-referrer';
-      frame.allowFullscreen=true;
-      frame.hidden=true;
-      frame.src=url;
-      body.append(frame);
-      dialog.querySelector('.rp-head button').focus({preventScroll:true});
-      timeout=setTimeout(fallback,5000);
-    }
+      wait.hidden=true;
+      frame.focus();
+      if (event.data.state==='waiting') source?.then(data=>frame.contentWindow?.postMessage({type:'ebcs-replay',...data},new URL(player).origin),()=>{});
+    };
+    // O botão Voltar do celular fecha o replay e mantém a página.
+    const leave=()=>dialog.close();
     window.addEventListener('message',receive);
-    dialog.addEventListener('close',()=>{
+    history.pushState({replay:true},'');
+    window.addEventListener('popstate',leave);
+    dialog.onclose=()=>{
+      clearTimeout(timeout);
       window.removeEventListener('message',receive);
-      disconnect();
-    },{once:true});
-    connect();
+      window.removeEventListener('popstate',leave);
+      dialog.remove();
+      if (history.state?.replay) history.back();
+    };
+    dialog.append(frame);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  function open(button,game,key) {
+    const mode=button.dataset.watch;
+    if (mode==='demo') pick(file=>watch(game,key,'3d',file));
+    else watch(game,key,mode);
   }
   function entry(g,i,admin) {
     const meta=[g.stage,g.map,g.arena].filter(Boolean).join(' · ');
@@ -384,11 +270,7 @@
     root.innerHTML=`<section class="acervo" aria-label="Acervo de partidas">
       <div class="ac-tools">
         <h2>Campeonatos e mixes</h2>
-        <button type="button" class="btn rp-preview" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22"/></svg>
-          Ver Mirage em 3D</button>
-        <button type="button" class="btn rp-local" title="O arquivo fica neste dispositivo">Abrir .log ou .dem em 2D</button>
-        <input type="file" accept=".log,.dem" hidden>
+        <button type="button" class="btn rp-local" title="O arquivo fica neste dispositivo">Abrir demo ou log</button>
         ${search?'':'<input id="archiveSearch" type="search" aria-label="Buscar no acervo" placeholder="Evento, data, mapa, time ou nick">'}
         <select aria-label="Tipo de registro" id="archiveType">
           <option value="">Todos os registros</option>
@@ -404,14 +286,7 @@
     </section>`;
     const section=root.querySelector('.acervo');
     const field=search || section.querySelector('#archiveSearch');
-    const file=section.querySelector('[type=file]');
-    const preview=section.querySelector('.rp-preview');
-    preview.onclick=()=>watch({},null,null,true,true);
-    section.querySelector('.rp-local').onclick=()=>file.click();
-    file.onchange=()=>{
-      if (file.files[0]) watch({},null,file.files[0]);
-      file.value='';
-    };
+    section.querySelector('.rp-local').onclick=()=>pick(file=>watch({},null,'3d',file));
     const type=section.querySelector('select');
     const count=section.querySelector('.ac-count');
     const list=section.querySelector('.ac-list');
@@ -440,10 +315,8 @@
       if (!sheet.hasChildNodes()) sheet.innerHTML=stats(games[sheet.dataset.sheet]);
     },true);
     list.addEventListener('click',e=>{
-      const threeD=e.target.closest('[data-replay3d]');
-      if (threeD) watch(games[threeD.dataset.replay3d],null,null,true);
-      const replay=e.target.closest('[data-replay]');
-      if (replay) watch(games[replay.dataset.replay],key);
+      const replay=e.target.closest('[data-watch]');
+      if (replay) open(replay,games[replay.dataset.partida],key);
       const button=e.target.closest('[data-log]');
       if (key && button) download(button,games[button.dataset.log].log,key);
     });
@@ -469,8 +342,5 @@
     load();
     return update;
   }
-  globalThis.EBCSAcervo={mount,ranked,sortOptions,watch,replayButtons,replayFor,match};
-  // A prévia independente não precisa esperar a atualização da classificação.
-  if (location.pathname.endsWith('/draft.html') && location.hash==='#acervo' &&
-      new URLSearchParams(location.search).get('mirage')==='1') watch({},null,null,true,true);
+  globalThis.EBCSAcervo={mount,ranked,sortOptions,open,replayButtons,match};
 })();
