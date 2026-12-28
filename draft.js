@@ -822,43 +822,34 @@
   $('share').onclick = $('shareDetail').onclick = share;
   window.addEventListener('hashchange',readLink);
 
-  const get = url => fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
-  async function readLive() {
+  const get = (url,headers) => fetch(url,{headers,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
+  function showLive(result,backup=false) {
     const previous=liveUnavailable;
-    let result;
-    try {
-      const response=await get(pages ? new URL('draft-live.json?v='+Math.floor(Date.now()/10000),feed) : '/api/original/draft/live');
-      if (!response.ok && (pages || response.status!==404)) throw new Error();
-      result=response.ok ? await response.json() : {version:0,matches:[]};
-      if (!Array.isArray(result.matches) || !Number.isInteger(result.version)) throw new Error();
-      liveUnavailable=false;
-    } catch {
-      liveUnavailable=true;
+    liveUnavailable=!result;
+    if (result && (!data || result.version===data.version)) {
+      // Uma cópia antiga do GitHub pode chegar enquanto o sinal anterior ainda vale.
+      if (backup && signals?.version===result.version) {
+        const matches=new Map(result.matches.map(m=>[m.gameId,m]));
+        for (const m of signals.matches) {
+          const other=matches.get(m.gameId);
+          if (!other || other.updatedAt<m.updatedAt) matches.set(m.gameId,m);
+        }
+        result={...result,matches:[...matches.values()]};
+      }
+      setLiveFeed(result);
     }
-    setLiveFeed(liveUnavailable ? null : result);
     if (previous!==liveUnavailable && data && view==='live' && !normalize($('search').value)) render();
   }
 
-  async function poll() {
-    clearTimeout(timer);
-    if (fetching || document.hidden) return;
-    fetching = true;
-    $('retry').disabled = true;
-    const liveRequest=readLive();
-    try {
-      let response, fallback = false;
-      try {
-        response = await get(pages ? feed+'?v='+Math.floor(Date.now()/10000) : '/api/original/draft');
-        if (!response.ok) throw new Error();
-      } catch (error) {
-        if (data) throw error;
-        response = await get('./draft.json');
-        fallback = true;
-      }
-      if (!response.ok) throw new Error();
-      const result = await response.json();
-      if (!Array.isArray(result.games) || !Array.isArray(result.teams) || !Array.isArray(result.players)) throw new Error();
-      if (data && result.version<data.version) throw new Error();
+  function validDraft(d) {
+    return Number.isInteger(d?.version) && ['games','teams','players','standings','ranking'].every(k=>Array.isArray(d[k]));
+  }
+  function validLive(d) {
+    return Number.isInteger(d?.version) && Array.isArray(d.matches);
+  }
+  function showDraft(result,fallback=false) {
+    if (!validDraft(result) || (data && result.version<data.version)) throw new Error();
+    if (result!==data) {
       if (window.MvpEngine?.profile) for (const p of result.players) {
         Object.assign(p,MvpEngine.profile(p.steamUrl,p.avatar));
       }
@@ -873,24 +864,148 @@
         if (!first) window.scrollTo(0,top);
         signature = next;
       }
-      $('connection').textContent = fallback ? 'Cópia local do BootCamp Natalino. Aguardando conexão com o painel…' : '';
-      $('retry').hidden = !fallback;
-      $('updated').textContent = data.updatedAt ? 'Atualizado em '+clock.format(data.updatedAt)+' · Brasília'
-        : 'Consulta em '+clock.format(Date.now())+' · Brasília';
+    }
+    $('connection').textContent = fallback ? 'Cópia local do BootCamp Natalino. Aguardando conexão com o painel…' : '';
+    $('retry').hidden = !fallback;
+    $('updated').textContent = data.updatedAt ? 'Atualizado em '+clock.format(data.updatedAt)+' · Brasília'
+      : 'Consulta em '+clock.format(Date.now())+' · Brasília';
+    $('detailConnection').hidden = !$('connection').textContent;
+    $('detailConnection').textContent = $('connection').textContent;
+  }
+
+  // Somente o Pages lê o Supabase. O painel e os celulares da LAN continuam locais.
+  const host='ldxcywjjgknvmtqtgsam.supabase.co';
+  const apikey='sb_publishable_17mD1dUi0wCaL8naZp3aqQ_TDpyq7T8';
+  const cloud={};
+  function remember(row) {
+    const {tipo,dados,atualizado_em}=row ?? {};
+    if (!(tipo==='draft' ? validDraft(dados) : tipo==='live' && validLive(dados))) return;
+    const time=Date.parse(atualizado_em);
+    const old=cloud[tipo];
+    if (!Number.isFinite(time) || (old && (old.time>=time || old.dados.version>dados.version))) return;
+    cloud[tipo]={dados,time,stamp:atualizado_em};
+  }
+  function showCloud() {
+    const draft=cloud.draft?.dados, live=cloud.live?.dados;
+    if (!draft || (data && draft.version<data.version)) return false;
+    // O vencimento das parciais não invalida súmulas e classificação já publicadas.
+    if (!live || draft.version!==live.version || Date.now()-cloud.live.time>60000) {
+      if (!data || draft.version>data.version) showDraft(draft);
+      return false;
+    }
+    showDraft(draft);
+    showLive(live);
+    return true;
+  }
+
+  // Realtime, protocolo JSON v1. O REST cobre a entrada, reconexão e redes sem WebSocket.
+  let socket, heartbeat, retryAt=0, lastReply=0, joined=false;
+  function disconnect() {
+    clearInterval(heartbeat);
+    joined=false;
+    socket?.close();
+    socket=null;
+  }
+  function connect() {
+    if (socket || Date.now()<retryAt || document.hidden || !window.WebSocket) return;
+    retryAt=Date.now()+15000;
+    const ws=socket=new WebSocket('wss://'+host+'/realtime/v1/websocket?apikey='+apikey+'&vsn=1.0.0');
+    let ref=0;
+    const send=(topic,event,payload)=>ws.send(JSON.stringify({topic,event,payload,ref:String(++ref)}));
+    lastReply=Date.now();
+    ws.onopen=()=>{
+      if (ws!==socket) return;
+      send('realtime:ebcs_placar','phx_join',{config:{
+        postgres_changes:[{event:'*',schema:'public',table:'ebcs_placar'}]
+      }});
+      heartbeat=setInterval(()=>{
+        if (ws.readyState===WebSocket.OPEN) send('phoenix','heartbeat',{});
+      },25000);
+    };
+    ws.onclose=()=>{
+      if (ws!==socket) return;
+      disconnect();
+      poll();
+    };
+    ws.onmessage=event=>{
+      if (ws!==socket) return;
+      const msg=JSON.parse(event.data);
+      lastReply=Date.now();
+      if (msg.event==='phx_error' || msg.event==='phx_close' || msg.payload?.status==='error') {
+        ws.close();
+      } else if (msg.event==='phx_reply' && msg.ref==='1' && msg.payload.status==='ok') {
+        joined=true;
+        poll();
+      } else if (msg.event==='postgres_changes') {
+        remember(msg.payload?.data?.record);
+        if (!showCloud()) poll();
+      }
+    };
+  }
+  async function refreshCloud() {
+    if (socket && Date.now()-lastReply>45000) disconnect();
+    const url=new URL('https://'+host+'/rest/v1/ebcs_placar');
+    url.searchParams.set('select','tipo,dados,atualizado_em');
+    // Evita transferir o histórico inteiro a cada consulta.
+    if (cloud.draft) url.searchParams.set('or','(tipo.eq.live,atualizado_em.gt.'+cloud.draft.stamp+')');
+    const response=await get(url,{apikey});
+    if (!response.ok) return false;
+    const rows=await response.json();
+    if (!Array.isArray(rows) || !rows.length) return false;
+    rows.forEach(remember);
+    connect();
+    return showCloud();
+  }
+  async function readLive() {
+    const response=await get(pages ? new URL('draft-live.json?v='+Math.floor(Date.now()/10000),feed) : '/api/original/draft/live');
+    if (!response.ok && (pages || response.status!==404)) throw new Error();
+    const result=response.ok ? await response.json() : {version:0,matches:[]};
+    if (!validLive(result)) throw new Error();
+    return result;
+  }
+
+  async function poll() {
+    clearTimeout(timer);
+    if (fetching || document.hidden) return;
+    fetching = true;
+    $('retry').disabled = true;
+    let liveRequest;
+    try {
+      if (pages && await refreshCloud().catch(()=>false)) return;
+      liveRequest=readLive().catch(()=>null);
+      let response, fallback = false;
+      try {
+        response = await get(pages ? feed+'?v='+Math.floor(Date.now()/10000) : '/api/original/draft');
+        if (!response.ok) throw new Error();
+      } catch (error) {
+        if (data) throw error;
+        response = await get('./draft.json');
+        fallback = true;
+      }
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (!pages || !data || result.version>data.version ||
+          (result.version===data.version && cloud.draft?.dados.version!==data.version)) showDraft(result,fallback);
     } catch {
       $('connection').textContent = data ? 'Sem conexão. Exibindo os últimos dados recebidos.'
         : 'Campeonato indisponível. Tentando reconectar…';
       $('retry').hidden = false;
     } finally {
-      await liveRequest;
+      if (liveRequest) {
+        const result=await liveRequest;
+        if (!pages || !showCloud()) showLive(result,pages);
+      }
       $('detailConnection').hidden = !$('connection').textContent;
       $('detailConnection').textContent = $('connection').textContent;
       fetching = false;
       $('retry').disabled = false;
-      if (!document.hidden) timer = setTimeout(poll,pages ? 10000 : 5000);
+      if (!document.hidden) timer = setTimeout(poll,pages ? (joined ? 30000 : 10000) : 5000);
     }
   }
   $('retry').onclick = poll;
-  document.addEventListener('visibilitychange',poll);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) disconnect();
+    poll();
+  });
   poll();
 })();
