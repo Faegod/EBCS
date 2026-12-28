@@ -44,7 +44,8 @@ async function gerar() {
     throw Error('Gere o pacote com Node 26 para Windows x64.')
   if (!path.relative(raiz,pasta).startsWith('..'+path.sep) && !path.isAbsolute(path.relative(raiz,pasta)))
     throw Error('Escolha uma pasta privada fora do repositório.')
-  if (fs.existsSync(pasta) || fs.existsSync(pasta+'.zip')) throw Error('Escolha um novo destino.')
+  if (fs.existsSync(pasta) || fs.existsSync(pasta+'.zip') || (teste && fs.existsSync(pasta+'.exe')))
+    throw Error('Escolha um novo destino.')
   if(teste && process.argv[4]) throw Error('A cópia de teste usa somente os cadastros públicos.')
   const licencaNode=path.join(privado,'node-'+process.version+'-LICENSE.txt')
   if(!fs.existsSync(licencaNode)) {
@@ -73,9 +74,10 @@ async function gerar() {
     copiarArquivo(arquivo,path.join(app,'bin',nome))
   const compiler=path.join(process.env.SystemRoot,'Microsoft.NET','Framework64','v4.0.30319','csc.exe')
   const exe=path.join(app,teste?'EBCS Glacon Teste.exe':'EBCS Glacon.exe')
-  execFileSync(compiler,['/nologo','/target:winexe','/codepage:65001','/reference:System.Security.dll',
-    '/reference:System.Web.Extensions.dll',...(teste?['/define:GLACON_TESTE']:[]),
-    '/out:'+exe,path.join(recursos,'Glacon.cs')],{stdio:'inherit'})
+  const opcoes=['/nologo','/target:winexe','/codepage:65001','/reference:System.Security.dll',
+    '/reference:System.Web.Extensions.dll']
+  const fonte=path.join(recursos,'Glacon.cs')
+  execFileSync(compiler,[...opcoes,...(teste?['/define:GLACON_TESTE']:[]),'/out:'+exe,fonte],{stdio:'inherit'})
   if(!teste) copiarArquivo(exe,path.join(pasta,'Instalar EBCS.exe'))
   const arquivos=['draft-builder.js','acervo.css','acervo.js','draft.html','draft.js','draft.css','draft-admin.html','draft-admin.js','draft-admin.css',
     'draft-control.js','draft-mvp.css','draft-mvp.js','mvp-engine.js','central-maps.js','central-dados.js',
@@ -99,5 +101,12 @@ async function gerar() {
   execFileSync(path.join(sistema,'tar.exe'),['-a','-cf',path.basename(pasta)+'.zip',path.basename(pasta)],
     {cwd:path.dirname(pasta),stdio:'inherit'})
   console.log(pasta+'\n'+pasta+'.zip')
+  if(teste) {
+    // O executável avulso contém o mesmo pacote de teste que acabamos de gerar.
+    execFileSync(compiler,[...opcoes,'/define:GLACON_TESTE;GLACON_UNICO','/reference:System.IO.Compression.dll',
+      '/resource:'+path.basename(pasta)+'.zip,Glacon.zip','/out:'+pasta+'.exe',
+      fonte,path.join(recursos,'PacoteTeste.cs')],{cwd:path.dirname(pasta),stdio:'inherit'})
+    console.log('Arquivo único para levar à Glacon: '+pasta+'.exe')
+  }
 }
 gerar().catch(e=>{console.error(e.message);process.exitCode=1})

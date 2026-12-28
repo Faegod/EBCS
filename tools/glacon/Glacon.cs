@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.ComponentModel;
 using System.Drawing;
 using System.Text;
 using System.Diagnostics;
@@ -10,7 +11,13 @@ using System.Web.Script.Serialization;
 using Reply=System.Collections.Generic.Dictionary<string,object>;
 
 class Glacon : Form {
+#if GLACON_UNICO
+    static readonly string app=PacoteTeste.App;
+    const string recover="Abra novamente o aplicativo. Se o erro persistir, baixe outra cópia do executável de teste.";
+#else
     static readonly string app=AppDomain.CurrentDomain.BaseDirectory;
+    const string recover="Extraia o ZIP inteiro e abra o programa dentro da pasta app. Mantenha os arquivos juntos.";
+#endif
     static readonly string root=Path.GetFullPath(Path.Combine(app,".."));
     static readonly string vault=Path.Combine(root,"dados","chaves.dpapi");
     static readonly string folder=Path.Combine(root,"backups");
@@ -23,7 +30,9 @@ class Glacon : Form {
     readonly Timer timer=new Timer{Interval=5000};
     readonly Timer copies=new Timer{Interval=1800000};
     readonly Process child=new Process();
-    bool waiting,closing,loaded;
+    readonly TaskCompletionSource<bool> errorsRead=new TaskCompletionSource<bool>();
+    bool waiting,closing,loaded,disconnected;
+    volatile string serviceError;
     Label network,current,publication,backups,link,info,note;
     Button dashboard,audience,enable,restore,setup;
     TextBox steam,github,supabase,pin,repeat,old,verify;
@@ -159,6 +168,7 @@ class Glacon : Form {
         current=Caption(p,"Iniciando o serviço local…",0,64,496,64,13);
         dashboard=AddButton(p,"Abrir painel da organização",0,136,248,delegate{Open(url+"draft-admin.html");},true);
         audience=AddButton(p,"Página dos jogadores",260,136,228,delegate{Open(url+"draft.html");});
+        dashboard.Enabled=audience.Enabled=false;
         network=Caption(p,"",0,224,496,36,12);
         link=Caption(p,"",0,260,496,48,10,true);
         publication=Caption(p,"",0,320,496,52);
@@ -208,8 +218,42 @@ class Glacon : Form {
         copies.Tick+=async delegate{if(!waiting) await Send(new {action="auto"});};
     }
 
+    static string Failure(Exception error,string step) {
+        var win=error as Win32Exception;
+        int code=win==null?0:win.NativeErrorCode;
+        string prefix="Falha ao "+step+". ";
+        if(error is UnauthorizedAccessException || error is System.Security.SecurityException ||
+            code==5 || code==225 || code==740 || code==1260)
+            return prefix+"O Windows bloqueou o acesso. Confira as permissões da sua conta e o histórico de proteção do Windows.";
+        if(code==193 || code==216)
+            return prefix+"Confira se o Windows é de 64 bits. "+recover;
+        if(error is FileNotFoundException || error is DirectoryNotFoundException || code==2 || code==3)
+            return prefix+"Arquivo ou pasta ausente. "+recover;
+        if(error is InvalidDataException) return prefix+"O pacote está incompleto ou danificado. "+recover;
+        if(win!=null) return prefix+"Erro do Windows "+code+". Confira se o sistema permite executar o serviço local.";
+        if(error is IOException) return prefix+"Confira o espaço em disco e feche outros programas que estejam usando os arquivos da Glacon.";
+        return prefix+recover;
+    }
+
+    // Classifique apenas códigos conhecidos. A saída de erro pode conter caminhos e dados privados.
+    void ServiceError(object sender,DataReceivedEventArgs e) {
+        if(e.Data==null) {errorsRead.TrySetResult(true);return;}
+        if(e.Data.Contains("MODULE_NOT_FOUND") || e.Data.Contains("ERR_UNKNOWN_BUILTIN_MODULE"))
+            serviceError="Um componente do serviço está ausente ou incompatível. "+recover;
+        else if(e.Data.Contains("EACCES") || e.Data.Contains("EPERM"))
+            serviceError="Acesso negado. Confira as permissões da pasta da Glacon.";
+    }
+
     async void Start(object sender,EventArgs args) {
+        string step="verificar o programa";
         try {
+            foreach(var name in new[]{@"bin\node.exe","desktop.cjs","iniciar.cjs","backup.cjs","restaurar.cjs",
+                    @"live\server.cjs","draft-admin.html","draft.html"}) {
+                step="ler "+name;
+                using(var file=File.OpenRead(Path.Combine(app,name)))
+                    if(file.Length==0) throw new InvalidDataException();
+            }
+            step="criar a pasta de backups";
             Directory.CreateDirectory(folder);
             if(File.Exists(vault)) {
                 try {
@@ -218,17 +262,25 @@ class Glacon : Form {
                     steam.Text=keys[0];github.Text=keys[1];supabase.Text=keys[2];
                 } catch {keys=new [] {"","",""};Alert("Esta conta do Windows não conseguiu abrir as chaves. Informe-as novamente.");}
             }
+            step=@"iniciar o serviço local com bin\node.exe";
             child.StartInfo=Node(app,"desktop.cjs");
+            child.ErrorDataReceived+=ServiceError;
             child.Start();
             child.BeginErrorReadLine();
-            if(!await Send(new {action="open",steam=SteamKey})) await Send(new {action="status"});
+            if(!await Send(new {action="open",steam=SteamKey}) && !disconnected) await Send(new {action="status"});
+            if(disconnected) {closing=true;Close();return;}
             timer.Start();
             copies.Start();
-        } catch {Alert("Instalação incompleta. Confira a pasta do programa.");closing=true;Close();}
+        } catch(Exception error) {
+            current.Text="Serviço indisponível";
+            Alert(Failure(error,step));
+            closing=true;
+            Close();
+        }
     }
 
     async Task<bool> Send(object data) {
-        if(waiting) return false;
+        if(waiting || disconnected) return false;
         waiting=true;
         try {
             byte[] line=utf.GetBytes(json.Serialize(data)+"\n");
@@ -268,12 +320,17 @@ class Glacon : Form {
             }
             return true;
         } catch {
+            disconnected=true;
             timer.Stop();copies.Stop();
             dashboard.Enabled=audience.Enabled=false;
             current.Text="Serviço interrompido";
-            Alert("Sem resposta do serviço. Feche o aplicativo e abra novamente.");
-            return false;
-        } finally {waiting=false;}
+        } finally {if(!disconnected) waiting=false;}
+        await Task.WhenAny(errorsRead.Task,Task.Delay(500));
+        string reason=child.HasExited?"O serviço local foi encerrado com código "+child.ExitCode+". ":
+            "O serviço local parou de responder. ";
+        Alert(reason+(serviceError??recover));
+        waiting=false;
+        return false;
     }
     async void SaveSettings(object sender, EventArgs e) {
         if(pin.Text!=repeat.Text) {Alert("Os PINs não conferem.");return;}
@@ -351,6 +408,13 @@ class Glacon : Form {
         bool first;
         using(var mutex=new System.Threading.Mutex(true,instance,out first)) {
             if(!first) {MessageBox.Show("O programa já está aberto. Use a janela "+title+".",title);return;}
+#if GLACON_UNICO
+            try {PacoteTeste.Preparar();}
+            catch(Exception error) {
+                MessageBox.Show(Failure(error,"preparar o aplicativo de teste"),title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                return;
+            }
+#endif
             if(!testing && File.Exists(Path.Combine(app,"instalar.cjs"))) {
                 try {Install();} catch {MessageBox.Show("Extraia a pasta completa antes de instalar.","EBCS Glacon");}
             } else Application.Run(new Glacon(args.Length>0 && args[0]=="--backup"));

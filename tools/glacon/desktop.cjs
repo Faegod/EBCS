@@ -60,6 +60,7 @@ function desktop(options={}) {
     const draftPin=read(pinFile)
     if(!draftPin) return
     auth=access(draftPin)
+    if(isolado) check(fs.existsSync(db),'O banco de teste está ausente. Em Backups, informe o PIN de teste e escolha Carregar backup.')
     validate(db,isolado)
     const saved=read(netFile)?.host
     host=null

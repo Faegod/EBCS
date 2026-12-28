@@ -2,11 +2,15 @@
 
 ## Testar o aplicativo sem alterar o campeonato
 
-Na branch `testes/glacon`, execute `node tools/gerar-glacon.cjs --teste` com Node 26 no Windows x64 e o compilador do .NET Framework. A pasta portátil e o ZIP aparecem na área de trabalho. Para usar o ZIP, extraia tudo. Abra **app → EBCS Glacon Teste.exe**, crie um PIN de teste e clique em **Abrir painel da organização**.
+Na branch `testes/glacon`, execute `node tools/gerar-glacon.cjs --teste` com Node 26 no Windows x64 e o compilador do .NET Framework. O gerador salva um **executável completo** na área de trabalho. Leve só esse arquivo para a Glacon. Abra com dois cliques, crie um PIN de quatro números e clique em **Salvar e iniciar** e **Abrir painel da organização**.
+
+O executável prepara os componentes em `%LOCALAPPDATA%\EBCS-Glacon-Teste` na conta do Windows que o abriu. Ao reabrir, ele repara os arquivos do programa e mantém os dados, o PIN, as chaves e os backups da conta.
+
+O gerador também cria uma pasta portátil e um ZIP. Se usar essa opção, extraia tudo e mantenha o executável de **app** junto dos demais arquivos. Essa cópia guarda os dados na pasta extraída. Para transferir dados entre as duas versões de teste, use **Backups → Salvar cópia** na antiga e **Carregar backup** na nova após criar o PIN. Para conferir cada formato em um ambiente descartável, rode `node tools/testar-glacon-portatil.cjs caminho-do-arquivo` com o EXE completo ou o ZIP.
 
 O teste usa a porta local 18770, uma cópia dos cadastros públicos de `draft.json` e um banco novo sem placares. PIN, chaves, rascunhos e backups ficam separados. A recepção das arenas e a publicação no GitHub e Supabase ficam bloqueadas. Para testar estatísticas, use a importação de logs ou preencha uma súmula na cópia de teste. Mantenha os arquivos privados fora do repositório.
 
-O instalador, o gerador sem `--teste` e os scripts de operação da Glacon são destinados ao ambiente oficial. Use somente a versão portátil para o teste.
+O instalador, o gerador sem `--teste` e os scripts de operação da Glacon são destinados ao ambiente oficial. Use apenas as versões de teste durante o campeonato.
 
 [Conheça a comunidade](https://faegod.github.io/EBCS/)
 
