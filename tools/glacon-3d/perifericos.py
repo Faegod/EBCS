@@ -48,8 +48,9 @@ def teclado():
         for t,c,w in fixo:
             if c+w*U/2>W/2+.001:continue
             a,b_=w*U-.0016,U-.0016;b=bmesh.new();h=.0092-.0006*abs(j-3);V=[]
-            for s,z in((1,0),(.97,.0022),(.80 if w==1 else 1-.0036/a,h-.0009),(.74 if w==1 else 1-.0048/a,h)):
-                sy=s if w==1 else {1:1,.97:.97}.get(s,.80 if z<h else .74);V.append([b.verts.new((p,q,z)) for p,q in rr(a*s,b_*sy,.0022*(1.2-.2*s),2)])
+            aneis=((1,0),(.97,.0022),(.80 if w==1 else 1-.0036/a,h-.0009),(.74 if w==1 else 1-.0048/a,h))
+            for s,z in aneis[::3] if DET['leve']==2 else aneis:
+                sy=s if w==1 else {1:1,.97:.97}.get(s,.80 if z<h else .74);V.append([b.verts.new((p,q,z)) for p,q in([(a*s/2,b_*sy/2),(-a*s/2,b_*sy/2),(-a*s/2,-b_*sy/2),(a*s/2,-b_*sy/2)] if DET['leve']==2 else rr(a*s,b_*sy,.0022*(1.2-.2*s),2))])
             for p,q in zip(V,V[1:]):
                 for i in range(len(p)):b.faces.new((p[i],p[(i+1)%len(p)],q[(i+1)%len(p)],q[i]))
             b.faces.new(V[-1]);poe(b,n,'tecla',(c,y,zb+.004))

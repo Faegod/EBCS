@@ -1,7 +1,8 @@
-"""blender -b -P gera.py  → ../../glacon/modelo.bin e ../../glacon/luz.webp"""
+"""blender -b -P gera.py  → ../../glacon/modelo.bin e saida/luz.npy (depois: python luz.py)
+LEVE=2 grava modelo-arena.bin e LEVE=1 grava modelo-leve.bin, a arena e as peças para celular. ASSA=0 reaproveita o mapa de luz que já existe."""
 import sys,os,time;A=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,A);t=time.time();from kit import *;import maquina,perifericos as p,sala as q
-SAI=os.path.join(A,'..','..','glacon');os.makedirs(SAI,exist_ok=True);AM=int(os.environ.get('AM','700'));LUZ=os.environ.get('LUZ','1')=='1'
-maquina.pc();p.monitor();leg,ar=p.teclado();p.mouse();p.headset();p.mousepad();p.cadeira();q.ar();q.geladeira();q.snacks();q.bancada();itens=[o for o in bpy.data.objects if o.type=='MESH']
+SAI=os.path.join(A,'..','..','glacon');os.makedirs(SAI,exist_ok=True);AM=int(os.environ.get('AM','700'));LUZ=os.environ.get('LUZ','1')=='1';LEVE=DET['leve'];ASSA=os.environ.get('ASSA','1')=='1' and not LEVE
+maquina.pc();p.monitor();leg,ar=p.teclado();p.mouse();p.headset();p.mousepad();p.cadeira();q.ar();q.geladeira();q.snacks();itens=[o for o in bpy.data.objects if o.type=='MESH']
 raiz=[k for k in NOS if not NOS[k]['pai']]
 for i,k in enumerate(raiz):NOS[k]['e'].location=(i*3,0,0)
 assa_ao([o for o in itens if ':vidro' not in o.name],.12,96);print('ao',time.time()-t)
@@ -37,10 +38,11 @@ if LUZ:
     LADO=2048;im=bpy.data.images.new('luz',LADO,LADO,float_buffer=True,alpha=False)
     for m in T.data.materials:nn=m.node_tree.nodes.new('ShaderNodeTexImage');nn.image=im;m.node_tree.nodes.active=nn
     s=placa_video(AM);s.world.use_nodes=True;s.world.node_tree.nodes['Background'].inputs[1].default_value=0;s.render.bake.target='IMAGE_TEXTURES';s.render.bake.use_pass_direct=s.render.bake.use_pass_indirect=True;s.render.bake.use_pass_color=False;s.render.bake.margin=6;s.cycles.max_bounces=6;s.cycles.sample_clamp_indirect=6
-    print('assa',time.time()-t);bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'});print('luz',time.time()-t)
-    px=np.empty(LADO*LADO*4,np.float32);im.pixels.foreach_get(px);np.save(os.path.join(A,'saida','luz.npy'),px.reshape(LADO,LADO,4)[::-1,:,:3].astype(np.float16))
+    if ASSA:
+        print('assa',time.time()-t);bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'});print('luz',time.time()-t)
+        px=np.empty(LADO*LADO*4,np.float32);im.pixels.foreach_get(px);np.save(os.path.join(A,'saida','luz.npy'),px.reshape(LADO,LADO,4)[::-1,:,:3].astype(np.float16))
     uv=np.empty(len(T.data.loops)*2,np.float32);T.data.uv_layers.active.data.foreach_get('uv',uv);i=0
     for o in sala:
         k=len(o.data.loops)*2;(o.data.uv_layers.new(name='UV') if not o.data.uv_layers else o.data.uv_layers[0]).data.foreach_set('uv',uv[i:i+k]);i+=k
-itens_nos=[k for k in NOS]
-exporta(os.path.join(SAI,'modelo.bin'),itens_nos,dict(legenda=leg,prop=ar,postos=[[round(x,4),s] for x,s in q.estacoes()],posto={k:[l[0],l[2],-l[1]] for k,(l,r) in POSTO.items()},sala=dict(x0=q.X0,x1=q.X1,y1=q.Y1,alt=q.ALT,tampo=q.TAMPO,prat=q.PRAT,f1=q.F1)));print('t',time.time()-t)
+PERTO=[k for k in raiz if k in POSTO];itens_nos=[k for k in NOS if LEVE!=1 or k.split('.')[0] in PERTO]
+exporta(os.path.join(SAI,('modelo.bin','modelo-leve.bin','modelo-arena.bin')[LEVE]),itens_nos,dict(legenda=leg,prop=ar,postos=[[round(x,4),s] for x,s in q.estacoes()],posto={k:[l[0],l[2],-l[1]] for k,(l,r) in POSTO.items()},sala=dict(x0=q.X0,x1=q.X1,y1=q.Y1,alt=q.ALT,tampo=q.TAMPO,prat=q.PRAT,f1=q.F1)));print('t',time.time()-t)

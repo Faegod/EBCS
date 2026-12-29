@@ -7,6 +7,8 @@ def estacoes():
     """(x, lado) de cada posto; lado -1 olha para +y."""
     return [(x*(-s if 0 else 1),s) for s in(-1,1) for x in POS]
 def sala():
+    # A sala é igual nas duas versões: as duas usam o mesmo mapa de luz.
+    leve=DET['leve'];DET['leve']=0
     n='sala';no(n);cxs=(X0+X1)/2;L=X1-X0
     # casca virada para dentro
     for m,s,l in(('piso',(L,2*Y1,.1),(cxs,0,-.05)),('teto',(L,2*Y1,.1),(cxs,0,ALT+.05)),('parede',(.1,2*Y1,ALT),(X0-.05,0,ALT/2)),('parede',(.1,2*Y1,ALT),(X1+.05,0,ALT/2)),('parede',(L,.1,ALT),(cxs,Y1+.05,ALT/2)),('parede',(L,.1,ALT),(cxs,-Y1-.05,ALT/2))):cx(n,m,s,l,r=0)
@@ -39,7 +41,7 @@ def sala():
     for s in(-1,1):cx(n,'aluminio_preto',(.03,.06,2.12),(X1-.012,-1.9+s*.50,1.06),r=.004)
     tubo(n,'aco',[(X1-.05,-1.56,.85),(X1-.09,-1.56,.87),(X1-.09,-1.56,1.35),(X1-.05,-1.56,1.37)],.011,s2=10)
     # luminárias, fita vermelha, letreiros
-    q='luzes';no(q)
+    q='luzes';no(q);DET['leve']=leve
     for y in(-2.25,-1.2,1.2,2.25):
         for k in range(5):cx(q,'luz_teto',(.13,.13,.012),(X0+1.1+1.62*k,y,ALT-.055),r=.003,seg=1)
     for s in(-1,1):cx(q,'led_vermelho',(F1-F0-.1,.012,.008),((F0+F1)/2,s*.115,PRAT-.041),r=.002,seg=1);cx(q,'led_vermelho',(F1-F0-.1,.006,.005),((F0+F1)/2,s*.340,PRAT-.068),r=.001,seg=1)
@@ -68,7 +70,7 @@ def lata(n,m,r,h,loc):
     torno(n,'aluminio',[(0,.002),(r*.72,0),(r*.80,.002),(r*.98,.010)],loc,seg=20);torno(n,m,[(r*.98,.010),(r,.013),(r,h-.014),(r*.86,h-.003)],loc,seg=20);torno(n,'aluminio',[(r*.86,h-.003),(r*.88,h),(r*.82,h),(r*.80,h-.004),(0,h-.004)],loc,seg=20)
 def rotulo(n,m,r,z0,z1,loc,voltas=1):
     """Rótulo enrolado, com a frente em -y."""
-    b=bmesh.new();L=b.loops.layers.uv.new('UV');N=18;V=[[b.verts.new((r*math.cos(-pi/2+2*pi*(i/N-.5)),r*math.sin(-pi/2+2*pi*(i/N-.5)),z)) for i in range(N+1)] for z in(z0,z1)]
+    b=bmesh.new();L=b.loops.layers.uv.new('UV');N=sg(18);V=[[b.verts.new((r*math.cos(-pi/2+2*pi*(i/N-.5)),r*math.sin(-pi/2+2*pi*(i/N-.5)),z)) for i in range(N+1)] for z in(z0,z1)]
     for i in range(N):
         f=b.faces.new((V[0][i],V[0][i+1],V[1][i+1],V[1][i]))
         for l,c in zip(f.loops,((i/N,0),((i+1)/N,0),((i+1)/N,1),(i/N,1))):l[L].uv=c
@@ -88,7 +90,7 @@ def geladeira():
             cx(n,'aco',(W-.075,.006,.022),(0,-D/2+.065,z+.004),r=.002);cx(n,'branco',(W-.09,.002,.018),(0,-D/2+.0605,z+.004),r=0)
         cols=8;passo=(W-.115)/(cols-1)
         for i in range(cols):
-            for j in range(3):
+            for j in range(1 if DET["leve"] else 3):
                 x=-W/2+.0575+passo*i;y=-D/2+.105+.088*j;l=(x,y,z+.002)
                 if k==4:lata(n,('lata_verde','lata_azul','lata_verm')[i*3//cols],.0265,.168,l);j==0 and rotulo(n,('txt_en1','txt_en2','txt_en3')[i*3//cols],.02665,.018,.148,l)
                 elif k==3:lata(n,('lata_verm','lata_laranja','lata_verde2')[i*3//cols],.033,.122,l);j==0 and rotulo(n,('txt_re1','txt_re2','txt_re3')[i*3//cols],.03315,.016,.106,l)
@@ -115,8 +117,3 @@ def snacks():
                     if j==0:placa(n,'txt_pac',.074,.080,(x,y-.034,z+.118),(pi/2,0,0))
                 else:
                     for q in range(3):cx(n,m,(.10,.034,.026),(x,y,z+.022+.028*q),r=.005,rot=(0,0,random.uniform(-.08,.08)))
-def bancada():
-    """Bancada do estúdio, onde o setup completo aparece antes da visita à arena."""
-    n='bancada';no(n);cx(n,'mesa',(1.90,.80,.036),(0,0,.732),r=.006,seg=3)
-    for s in(-1,1):cx(n,'mesa_lado',(.045,.74,.714),(s*.92,0,.357),r=.005)
-    cx(n,'mesa_lado',(1.80,.03,.34),(0,.33,.54),r=.004);cx(n,'led_vermelho',(1.78,.008,.008),(0,.385,.708),r=.002,seg=1);cx(n,'led_vermelho',(1.86,.006,.005),(0,-.396,.711),r=.001,seg=1)

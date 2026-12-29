@@ -3,11 +3,14 @@ import {CanvasTexture,SRGBColorSpace,RepeatWrapping} from '../replay/three/three
 
 const TITULO = '"Barlow Condensed",Impact,sans-serif';
 const FORTE = 'Anton,Impact,sans-serif';
+let nitidez = 1;                                   // metade do tamanho no celular
 function folha(w,h,desenha,repete) {
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  desenha(canvas.getContext('2d'),w,h);
+  canvas.width = Math.round(w * nitidez);
+  canvas.height = Math.round(h * nitidez);
+  const c = canvas.getContext('2d');
+  c.scale(nitidez,nitidez);
+  desenha(c,w,h);
   const textura = new CanvasTexture(canvas);
   textura.colorSpace = SRGBColorSpace;
   textura.anisotropy = 8;
@@ -57,7 +60,8 @@ function bebida(nome,fundo,cor,detalhe) {
   });
 }
 
-export function rotulos(legenda,prop) {
+export function rotulos(legenda,prop,escala = 1) {
+  nitidez = escala;
   const lista = {
     txt_fonte:() => folha(512,128,(c,w,h) => { texto(c,'80 PLUS',30,h / 2,64,'#cfd3d6',TITULO,'left'); texto(c,'POWER SUPPLY',w - 24,h / 2,40,'#7d8488',TITULO,'right'); }),
     txt_placa:() => folha(512,88,(c,w,h) => texto(c,'GAMING  ///  DDR4',w / 2,h / 2,50,'#aeb5b9')),
@@ -145,6 +149,20 @@ export function rotulos(legenda,prop) {
         if (u > 5) { texto(c,'///',x * w,(1 - y) * h,44); continue; }
         texto(c,tecla,x * w,(1 - y) * h,px,'#fff',TITULO);
       }
+    }),
+    // Painel do jogo sobre as telas da versão leve.
+    interface:() => folha(1024,576,(c,w,h) => {
+      c.scale(2,2); w /= 2; h /= 2;
+      c.fillStyle = '#000a';
+      c.beginPath(); c.arc(48,48,37,0,7); c.fill();
+      c.strokeStyle = '#ffffff55'; c.lineWidth = 2; c.stroke();
+      for (let i = 0; i < 5; i++) { c.fillStyle = i ? '#8cc4ff' : '#fff'; c.beginPath(); c.arc(48 + Math.cos(i * 1.7) * 6.5 * i,48 + Math.sin(i * 2.1) * 6 * i,3.4,0,7); c.fill(); }
+      c.fillStyle = '#000b';
+      c.fillRect(w / 2 - 63,6,126,23);
+      texto(c,'7',w / 2 - 46,18,20,'#8cc4ff'); texto(c,'9',w / 2 + 46,18,20,'#f1c069'); texto(c,'1:12',w / 2,18,20);
+      texto(c,'✚ 100',21,h - 17,24,'#fff',TITULO,'left'); texto(c,'24 / 90',w - 21,h - 17,24,'#fff',TITULO,'right');
+      c.strokeStyle = '#5dff8f'; c.lineWidth = 2;
+      for (const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]) { c.beginPath(); c.moveTo(w / 2 + x * 3,h / 2 + y * 3); c.lineTo(w / 2 + x * 9,h / 2 + y * 9); c.stroke(); }
     }),
     pcb:() => folha(1024,1024,(c,w,h) => {
       c.fillStyle = '#0e1114';

@@ -9,14 +9,15 @@
   const colors = ['#ffdc57', '#ff847c', '#ff77ed', '#d59bff', '#91a8ff'];
   const ratings = ['30.000','27.000','24.000','17.000','10.000'];
   const art = {};
-  for (const [key,file] of Object.entries({
-    faces:'avatares', lan:'mix-poster', arrival:'chegada-poster', cup:'taca-poster'
-  })) {
-    const image = new Image();
-    art[key] = image;
-    image.onload = () => window.dispatchEvent(new Event('mixstoryready'));
-    image.src = 'assets/' + file + '.webp';
+  const files = {faces:'avatares', lan:'mix-poster', arrival:'chegada-poster', cup:'taca-poster'};
+  for (const key in files) {
+    art[key] = new Image();
+    art[key].onload = () => window.dispatchEvent(new Event('mixstoryready'));
   }
+  // As imagens das etapas esperam a abertura da página terminar de carregar.
+  const fetchArt = () => { for (const key in files) art[key].src = 'assets/' + files[key] + '.webp'; };
+  if (document.readyState === 'complete') fetchArt();
+  else addEventListener('load', fetchArt, {once:true});
 
   const ease = (t, start, length) => {
     const v = Math.max(0, Math.min(1, (t-start)/length));

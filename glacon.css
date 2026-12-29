@@ -29,13 +29,12 @@
 .palco-topo, .palco-base { position:absolute; z-index:3; inset:0 0 auto; padding:clamp(20px,2.6vw,40px) 6% 0; display:flex; justify-content:space-between; align-items:center; gap:12px; pointer-events:none }
 .palco-base { inset:auto 0 0; padding:0 6% clamp(20px,2.6vw,40px); align-items:center; justify-content:flex-start; gap:12px 24px; transition:opacity .3s }
 .palco3d:has(.painel3d:not([hidden])) .palco-dica { display:none }
-.palco-topo[hidden], .palco-base[hidden], .vistas[hidden] { display:none }
+.palco-topo[hidden], .palco-base[hidden] { display:none }
 .palco-topo > *, .vistas { pointer-events:auto }
-.modos, .vistas { display:flex; border:1px solid #ffffff30; border-radius:4px; background:#0c0d0ecc }
-.modos button, .vistas button { min-height:44px; padding:0 18px; font-size:15px; font-weight:600; color:var(--muted); transition:color .2s,background .2s }
-.vistas button { font-size:14px; font-weight:500; padding:0 14px }
-.modos button:hover, .vistas button:hover { color:var(--ink) }
-.modos button[aria-pressed=true] { background:var(--gold); color:#16150f }
+.palco-topo h3 { font:600 clamp(24px,2vw,34px)/1 var(--display); text-transform:uppercase; text-shadow:0 1px 10px #000 }
+.vistas { display:flex; border:1px solid #ffffff30; border-radius:4px; background:#0c0d0ecc }
+.vistas button { min-height:44px; padding:0 14px; font-size:14px; font-weight:500; color:var(--muted); transition:color .2s,background .2s }
+.vistas button:hover { color:var(--ink) }
 .vistas button[aria-pressed=true] { color:var(--gold) }
 .palco-cheia { width:46px; height:46px; display:grid; place-items:center; border:1px solid #ffffff30; border-radius:4px; background:#0c0d0ecc; transition:color .2s }
 .palco-cheia:hover { color:var(--gold) }
@@ -106,7 +105,6 @@ body:has(.palco3d.cheia) { overflow:hidden }
   .abas button { flex:1 }
   .palco3d { height:min(680px,86svh) }
   .palco-base { flex-direction:column-reverse; align-items:center; text-align:center }
-  .modos button { padding:0 16px }
   .vistas button { padding:0 clamp(8px,2.6vw,14px) }
   .painel3d { right:0; left:0; top:auto; bottom:0; width:auto; max-height:52%; translate:none; padding:8px 6% 24px; border-width:1px 0 0; border-radius:12px 12px 0 0 }
   .palco3d:has(.painel3d:not([hidden])) .palco-base { opacity:0; visibility:hidden }

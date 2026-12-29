@@ -7,23 +7,26 @@
   <title>EBCS — Elite Brasiliense de Counter-Strike</title>
   <meta name="description" content="Counter-Strike 2 presencial toda segunda e quinta na Glacon, em Brasília. Venha sem time, entre no sorteio, conheça a arena em 3D e veja como são os mixs e campeonatos da EBCS.">
   <link rel="icon" href="assets/ebcs-160.webp">
-  <link rel="preload" as="image" href="assets/ct-brasilia.webp">
-  <link rel="stylesheet" href="style.css?v=glacon1">
-  <link rel="stylesheet" href="mix.css?v=glacon1">
-  <link rel="stylesheet" href="journey.css?v=glacon1">
+  <link rel="preload" as="image" href="assets/ct-brasilia.webp" media="(min-width:741px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/ct-brasilia-1200.webp" media="(max-width:740px)" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" href="assets/anton.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="assets/inter.woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=arena2">
+  <link rel="stylesheet" href="mix.css?v=arena2">
+  <link rel="stylesheet" href="journey.css?v=arena2">
   <link rel="stylesheet" href="eventos-glacon.css">
-  <link rel="stylesheet" href="inicio.css?v=glacon1">
-  <link rel="stylesheet" href="glacon.css?v=glacon1">
+  <link rel="stylesheet" href="inicio.css?v=arena2">
+  <link rel="stylesheet" href="glacon.css?v=arena2">
   <script src="listas-api.js" defer></script>
   <script src="eventos-glacon.js" defer></script>
   <script src="acesso.js"></script>
-  <script src="main.js?v=glacon1" defer></script>
-  <script src="mix.js?v=glacon1" defer></script>
-  <script src="tournament.js?v=glacon1" defer></script>
-  <script src="scenes.js?v=glacon1" defer></script>
-  <script src="journey.js?v=glacon1" defer></script>
-  <script src="inicio.js?v=glacon1" defer></script>
-  <script src="glacon.js?v=glacon1" defer></script>
+  <script src="main.js?v=arena2" defer></script>
+  <script src="mix.js?v=arena2" defer></script>
+  <script src="tournament.js?v=arena2" defer></script>
+  <script src="scenes.js?v=arena2" defer></script>
+  <script src="journey.js?v=arena2" defer></script>
+  <script src="inicio.js?v=arena2" defer></script>
+  <script src="glacon.js?v=arena2" defer></script>
 </head>
 <body id="inicio">
 <a class="skip" href="#ebcs">Pular para o conteúdo</a>
@@ -55,7 +58,7 @@
 </header>
 <main>
   <section class="hero" aria-labelledby="headline">
-    <div class="scene"><img src="assets/ct-brasilia.webp" alt="" width="1672" height="941" fetchpriority="high"></div>
+    <div class="scene"><picture><source media="(max-width:740px)" srcset="assets/ct-brasilia-1200.webp"><img src="assets/ct-brasilia.webp" alt="" width="1672" height="941" fetchpriority="high"></picture></div>
     <canvas class="faiscas" aria-hidden="true"></canvas>
     <div class="wrap intro">
       <div class="kicker"><i aria-hidden="true"></i>Elite Brasiliense de Counter-Strike</div>
@@ -158,19 +161,16 @@
       </div>
     </div>
     <div class="palco3d" data-estado="espera">
-      <img class="palco-capa" loading="lazy" src="glacon/capa.webp" alt="Ilustração 3D de um computador gamer com monitor, periféricos e cadeira" width="1600" height="900">
-      <canvas tabindex="0" role="img" aria-label="Setup da arena em 3D. Use as setas para girar e os botões para escolher cada item." hidden></canvas>
+      <picture><source media="(max-width:740px)" srcset="glacon/capa-cel.webp?v=arena2"><img class="palco-capa" loading="lazy" src="glacon/capa.webp?v=arena2" alt="Ilustração 3D da arena: uma bancada longa com computadores, monitores e cadeiras dos dois lados" width="1600" height="900"></picture>
+      <canvas tabindex="0" role="img" aria-label="Arena em 3D. Use as setas para girar e os botões para escolher cada item." hidden></canvas>
       <div class="pontos"></div>
       <div class="palco-topo" hidden>
-        <div class="modos" role="group" aria-label="O que ver em 3D">
-          <button type="button" data-modo="estudio" aria-pressed="true">O setup</button>
-          <button type="button" data-modo="arena" aria-pressed="false">Ver a arena</button>
-        </div>
+        <h3>Por dentro da arena</h3>
         <button type="button" class="palco-cheia" aria-label="Tela cheia" title="Tela cheia" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
       </div>
       <div class="palco-base" hidden>
         <p class="palco-dica">Arraste para girar. Toque num item para ver a ficha.</p>
-        <div class="vistas" role="group" aria-label="Ponto de vista da arena" hidden>
+        <div class="vistas" role="group" aria-label="Ponto de vista da arena">
           <button type="button" data-vista="geral" aria-pressed="true">Geral</button>
           <button type="button" data-vista="cadeira" aria-pressed="false">Da cadeira</button>
           <button type="button" data-vista="outro" aria-pressed="false">Outro lado</button>
@@ -185,7 +185,7 @@
         <div class="painel-texto" aria-live="polite"></div>
         <div class="painel-irmaos" role="group" aria-label="Ver outro item"></div>
       </aside>
-      <div class="palco-aviso" role="status"><button type="button" class="action primary palco-liga">Abrir em 3D</button><p></p></div>
+      <div class="palco-aviso" role="status"><button type="button" class="action primary palco-liga">Ver a arena</button><p></p></div>
     </div>
     <div class="wrap">
       <p class="palco-nota">Ilustração 3D baseada em fotos da arena.</p>

@@ -130,6 +130,8 @@ footer { position:relative; isolation:isolate; overflow:hidden }
   .minuto li:nth-child(2) { padding-right:0 }
 }
 @media (max-width:740px) {
+  /* Redesenhar uma camada do tamanho da tela o tempo todo pesa no celular. */
+  .poeira { display:none }
   .intro p { max-width:44ch }
   .chamadas .action { flex:1 1 100% }
   .jogo-topo, .tipos-topo { grid-template-columns:1fr; gap:20px }

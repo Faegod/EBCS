@@ -71,18 +71,9 @@
   acha('.painel-fecha').addEventListener('click',() => escolhe(null));
 
   function marca(grupo,botao) { grupo.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',b === botao)); }
-  acha('.modos').addEventListener('click',e => {
-    const b = e.target.closest('button');
-    if (!b || !cena) return;
-    marca(acha('.modos'),b);
-    mostra(null);
-    cena.modo(b.dataset.modo);
-    vistas.hidden = b.dataset.modo !== 'arena';
-    marca(vistas,vistas.firstElementChild);
-  });
   vistas.addEventListener('click',e => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || !cena) return;
     marca(vistas,b);
     mostra(null);
     cena.vista(b.dataset.vista);
@@ -118,9 +109,9 @@
   async function carrega() {
     if (palco.dataset.estado !== 'espera') return;
     palco.dataset.estado = 'carregando';
-    aviso.textContent = 'Ligando as máquinas…';
+    aviso.textContent = 'Abrindo a arena…';
     try {
-      const {cria} = await import('./glacon/cena.js?v=glacon1');
+      const {cria} = await import('./glacon/cena.js?v=arena2');
       canvas.hidden = false;
       cena = await cria({canvas,pontos:acha('.pontos'),reduzido:() => reduzido.matches,aoTocar:id => { origem = document.activeElement?.closest?.('.ponto3d') && canvas; escolhe(id); }});
       palco.dataset.estado = 'pronto';

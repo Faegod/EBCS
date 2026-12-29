@@ -1,4 +1,4 @@
-// Cena 3D da Glacon: o setup no estúdio, cada peça isolada e a visita à arena.
+// Cena 3D da Glacon: a visita à arena e cada peça isolada num estúdio.
 // Tudo se move por molas, então qualquer animação pode ser interrompida no meio.
 import * as T from '../replay/three/three.module.js';
 import {EffectComposer} from './three/EffectComposer.js';
@@ -7,43 +7,48 @@ import {UnrealBloomPass} from './three/UnrealBloomPass.js';
 import {OutputPass} from './three/OutputPass.js';
 import {Reflector} from './three/Reflector.js';
 import {rotulos,tela} from './texturas.js';
+import {abre} from './modelo.js';
+import {arenaLeve} from './leve.js';
 
-const V = '?v=glacon1';
+const V = '?v=arena2';
 const url = nome => new URL(nome,import.meta.url).href;
+const pausa = () => new Promise(ok => setTimeout(ok));
 const {PI,sin,cos,min,max,abs,exp} = Math;
 
 // ---------------------------------------------------------------- arquivo do modelo
-async function carrega() {
-  const resposta = await fetch(url('modelo.bin' + V));
-  if (!resposta.ok) throw Error('modelo ' + resposta.status);
-  let dados = await resposta.arrayBuffer();
-  if (new Uint8Array(dados,0,2)[0] === 0x1f) {
-    dados = await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  }
-  const n = new Uint32Array(dados,0,1)[0];
-  const info = JSON.parse(new TextDecoder().decode(new Uint8Array(dados,4,n)));
-  const base = 4 + n;
-  for (const p of info.pecas) {
-    const q = new Uint16Array(dados,base + p.P,p.v * 4), pos = new Float32Array(p.v * 3);
-    for (let i = 0; i < p.v; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = p.lo[k] + q[i * 4 + k] / 65535 * p.e[k];
-    const nb = new Int8Array(dados,base + p.N,p.v * 4), nu = new Uint8Array(dados,base + p.N,p.v * 4);
-    const nor = new Int8Array(p.v * 4), ao = new Uint8Array(p.v);
-    for (let i = 0; i < p.v; i++) { nor.set([nb[i * 4],nb[i * 4 + 1],nb[i * 4 + 2],0],i * 4); ao[i] = nu[i * 4 + 3]; }
-    const g = p.g = new T.BufferGeometry();
-    g.setAttribute('position',new T.BufferAttribute(pos,3));
-    g.setAttribute('normal',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(nor,4),3,0,true));
-    g.setAttribute('ao',new T.BufferAttribute(ao,1,true));
-    const uv = new Float32Array(p.v * 2);
-    if (p.ul) {
-      const u = new Uint16Array(dados,base + p.U,p.v * 2);
-      for (let i = 0; i < p.v; i++) for (let k = 0; k < 2; k++) uv[i * 2 + k] = p.ul[k] + u[i * 2 + k] / 65535 * p.ul[k + 2];
-    }
-    g.setAttribute('uv',new T.BufferAttribute(uv,2));
-    g.setIndex(new T.BufferAttribute(p.v < 65536 ? new Uint16Array(dados,base + p.I,p.i) : new Uint32Array(dados,base + p.I,p.i),1));
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
-  }
+// A leitura acontece num worker. Onde ele não existe, a mesma função roda aqui.
+async function carrega(arquivo) {
+  const endereco = url(arquivo + V);
+  let operario;
+  const info = await new Promise((ok,erro) => {
+    operario = new Worker(url('modelo.js' + V),{type:'module'});
+    operario.onmessage = ({data}) => data.info ? ok(data.info) : erro(Error(data.erro));
+    operario.onerror = erro;
+    operario.postMessage(endereco);
+  }).catch(() => abre(endereco)).finally(() => operario?.terminate());
+  // A geometria de cada peça só é montada quando alguém usa.
+  for (const p of info.pecas) Object.defineProperty(p,'g',{configurable:true,get() {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position',new T.BufferAttribute(p.pos,3));
+    g.setAttribute('normal',new T.BufferAttribute(p.nor,4,true));
+    g.setAttribute('ao',new T.BufferAttribute(p.ao,1,true));
+    g.setAttribute('uv',new T.BufferAttribute(p.uv,2));
+    g.setIndex(new T.BufferAttribute(p.idx,1));
+    g.boundingBox = new T.Box3(new T.Vector3(...p.lo),new T.Vector3(...p.lo.map((v,i) => v + p.e[i])));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new T.Sphere());
+    Object.defineProperty(p,'g',{value:g});
+    return g;
+  }});
   return info;
+}
+// Celular, tela estreita e vídeo integrado antigo recebem a versão leve.
+function simples() {
+  if (matchMedia('(pointer: coarse)').matches || innerWidth < 800) return true;
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) throw Error('sem WebGL 2');
+  const x = gl.getExtension('WEBGL_debug_renderer_info'), nome = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : '';
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return /SwiftShader|Basic Render|llvmpipe|Intel.*\bU?HD\b/i.test(nome);
 }
 const imagem = src => new Promise((ok,erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
 
@@ -63,13 +68,14 @@ class Mola {
 }
 
 export async function cria({canvas,pontos,reduzido,aoTocar}) {
-  const [info,ebcs,...mapas] = await Promise.all([carrega(),imagem(url('../assets/ebcs-480.webp')),
+  const leve = simples();
+  const [info,ebcs,...mapas] = await Promise.all([carrega(leve ? 'modelo-arena.bin' : 'modelo.bin'),imagem(url('../assets/ebcs-480.webp')),
     ...['mirage','inferno','dust2','ancient','nuke'].map(n => imagem(url('../assets/maps/' + n + '.webp'))),
     document.fonts.load('600 20px "Barlow Condensed"').catch(() => {}),document.fonts.load('400 20px Anton').catch(() => {})]).then(l => l.slice(0,7));
-  const leve = matchMedia('(pointer: coarse)').matches || innerWidth < 800;
-  const renderer = new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+  const renderer = new T.WebGLRenderer({canvas,antialias:leve,powerPreference:'high-performance'});
+  renderer.debug.checkShaderErrors = false;           // conferir cada shader travaria a página na abertura
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = leve ? 1.45 : 1.12;
   renderer.setClearColor(0x050608,1);
   const cena = new T.Scene();
   cena.background = new T.Color(0x050608);
@@ -80,10 +86,10 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   const u = {tempo:{value:0},liga:{value:0},arena:{value:0},onda:{value:0}};
 
   // ---------------------------------------------------------------- materiais
-  const rotulo = rotulos(info.legenda,info.prop);
+  const rotulo = rotulos(info.legenda,info.prop,leve ? .5 : 1);
   renderer.info.autoReset = false;
-  const telas = mapas.map((m,i) => tela(m,i));
-  const luzTex = await new T.TextureLoader().loadAsync(url('luz.webp' + V));
+  const telas = mapas.slice(0,leve ? 1 : 5).map((m,i) => tela(m,i));
+  const luzTex = await new T.TextureLoader().loadAsync(url((leve ? 'luz-leve.webp' : 'luz.webp') + V));
   luzTex.colorSpace = T.SRGBColorSpace;
   const base = {
     preto:[0x141518,.46,.35], preto_brilho:[0x08090a,.14,.3], grade:[0x0b0c0d,.7,.4], vazio:[0x020203,.95,0], aco:[0xa9adb1,.3,.95], aco_preto:[0x202226,.34,.85],
@@ -189,8 +195,8 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   }
 
   // ---------------------------------------------------------------- montagem
-  const porNo = {};
-  for (const p of info.pecas) (porNo[p.n] ??= []).push(p);
+  const agrupa = i => { const o = {}; for (const p of i.pecas) (o[p.n] ??= []).push(p); return o; };
+  let porNo = agrupa(info);
   const defs = Object.fromEntries(info.nos.map(n => [n.n,n]));
   const filhos = {};
   for (const n of info.nos) (filhos[n.p] ??= []).push(n.n);
@@ -220,65 +226,29 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   arena.visible = false;
   const nos = {};
   const itens = {};
-  // Lugar de cada peça no setup: posição, rotação e escala.
-  const casa = {
-    pc:[.60,.75,-.10, 0,-.42,0, 1], monitor:[-.12,.75,-.14, 0,.04,0, 1], teclado:[-.30,.75,.19, 0,.03,0, 1], mousepad:[.13,.75,.18, 0,0,0, 1],
-    mouse:[.12,.755,.17, 0,.12,0, 1], headset:[-.70,.812,-.02, 0,.55,0, 1], cadeira:[-1.55,0,.35, 0,PI + .75,0, 1]
-  };
-  estudio.add(monta('bancada',nos));
-  for (const nome in casa) {
-    const g = new T.Group();
-    g.add(monta(nome,nos,0));
-    g.rotation.order = 'YXZ';
-    estudio.add(g);
-    itens[nome] = {g,mola:new Mola(casa[nome],.7)};
-  }
-  const mesa = new Mola([0,0],.8);                          // recuo e altura da bancada
+  // Longe do foco, cada peça espera no fundo escuro: posição, rotação e escala.
+  const LONGE = {pc:[1.9,.6,-4.6, 0,-.4,0, 1],monitor:[-.2,.7,-5.2, 0,0,0, 1],teclado:[-.9,.5,-4.6, 0,0,0, 1],mousepad:[.3,.5,-4.8, 0,0,0, 1],mouse:[.3,.5,-4.8, 0,0,0, 1],headset:[-1.6,.7,-4.8, 0,0,0, 1],cadeira:[-2.6,0,-4.4, 0,PI,0, 1]};
   const porta = new Mola([0],.9), solta = Object.fromEntries(['pc.gpu','pc.ram','pc.bomba','pc.cooler','pc.mangueira'].map(k => [k,new Mola([0],.75)]));
-  const girando = info.nos.filter(n => n.gira).map(n => ({g:nos[n.n],q:nos[n.n]?.quaternion.clone(),s:n.gira,rapido:n.n.includes('gpu') ? .8 : 1})).filter(x => x.g);
+  let girando = [], principal, contra, montado = false;
+  const interno = new T.PointLight(0xd5f3ff,0,1.6,1.4);
+  const girandoDe = () => info.nos.filter(n => n.gira).map(n => ({g:nos[n.n],q:nos[n.n]?.quaternion.clone(),s:n.gira,rapido:n.n.includes('gpu') ? .8 : 1})).filter(x => x.g);
 
   // Luzes do estúdio: principal, contraluz vermelho e contraluz ciano.
   const luzes = new T.Group();
   function foco(cor,forca,p,alvo,ang = .7) {
-    const l = new T.SpotLight(cor,forca,0,ang,.8,1.6);
+    // No celular, luz direcional: o mesmo desenho por bem menos conta.
+    const l = leve ? new T.DirectionalLight(cor,forca * .19) : new T.SpotLight(cor,forca,0,ang,.8,1.6);
     l.position.set(...p);
     l.target.position.set(...alvo);
     luzes.add(l,l.target);
     return l;
   }
-  const principal = foco(0xfff0de,34,[1.5,3.1,2.6],[0,.9,0],.62);
-  if (!leve) {
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFShadowMap;
-    principal.castShadow = true;
-    principal.shadow.mapSize.set(2048,2048);
-    principal.shadow.bias = -.0004;
-    principal.shadow.normalBias = .004;
-    principal.shadow.radius = 5;
-    principal.shadow.camera.near = .8;
-    principal.shadow.camera.far = 7;
-    estudio.traverse(o => { if (o.isMesh && !/^(vidro|txt|legenda|led|rgb|tela)/.test(o.material.name)) o.castShadow = o.receiveShadow = true; });
-  }
-  const contra = foco(0xff2a1c,22,[-2.6,1.7,-1.9],[0,1,0]);
-  foco(0x2aa9ff,26,[2.7,1.5,-1.9],[0,1,0]);
-  const interno = new T.PointLight(0xd5f3ff,0,1.6,1.4);
-  luzes.add(interno);
-  estudio.add(luzes);
-
   // Ambientes de reflexo: caixas de luz no estúdio e a própria sala na arena.
   const pmrem = new T.PMREMGenerator(renderer);
-  const caixas = new T.Scene();
-  for (const [cor,f,s,p] of [[0xffffff,5,[3.4,.05,1.0],[0,3,1.4]],[0xbfe6ff,2.4,[.05,2.2,.6],[3,1.4,1.6]],[0xff3a22,3,[.05,1.6,.8],[-3,1.1,-1.4]],[0x2ab6ff,3,[.05,1.8,.6],[3,1.2,-1.8]],[0xfff1e0,1.5,[1.5,1.0,.05],[-1.6,1.9,3.4]]]) {
-    const m = new T.Mesh(new T.BoxGeometry(...s),new T.MeshBasicMaterial({color:new T.Color(cor).multiplyScalar(f)}));
-    m.position.set(...p);
-    caixas.add(m);
-  }
-  caixas.add(new T.Mesh(new T.SphereGeometry(8,16,8),new T.MeshBasicMaterial({color:0x0b0d11,side:T.BackSide})));
-  const ambEstudio = pmrem.fromScene(caixas,.03,.1,30,{position:new T.Vector3(0,1,0)}).texture;
-  let ambArena;
+  let ambArena, ambEstudio;
 
   // Reflexo da bancada e do piso.
-  const espelho = new Reflector(new T.PlaneGeometry(1,1),{textureWidth:leve ? 384 : 1024,textureHeight:leve ? 384 : 1024,multisample:0,shader:{
+  const espelho = leve ? null : new Reflector(new T.PlaneGeometry(1,1),{textureWidth:1024,textureHeight:1024,multisample:0,shader:{
     name:'Reflexo',uniforms:{color:{value:null},tDiffuse:{value:null},textureMatrix:{value:null},uForca:{value:.5},uBorra:{value:.006},uRaio:{value:0}},
     vertexShader:'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vP; varying vec3 vL; void main(){ vUv=textureMatrix*vec4(position,1.); vL=position; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader:`uniform vec3 color; uniform sampler2D tDiffuse; uniform float uForca,uBorra,uRaio; varying vec4 vUv; varying vec3 vP; varying vec3 vL;
@@ -287,13 +257,15 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
         float f=.18+.82*pow(1.-abs(normalize(cameraPosition-vP).y),3.); float b=uRaio>0.?smoothstep(uRaio,uRaio*.25,length(vL.xy)):1.;
         gl_FragColor=vec4(s/10.*f*uForca*b,1.); }`
   }});
-  espelho.material.transparent = true;
-  espelho.material.blending = T.AdditiveBlending;
-  espelho.material.depthWrite = false;
-  espelho.rotation.x = -PI / 2;
-  espelho.renderOrder = 1;
-  cena.add(espelho);
-  espelho.getReflectionCamera(camera).layers.set(0);
+  if (espelho) {
+    espelho.material.transparent = true;
+    espelho.material.blending = T.AdditiveBlending;
+    espelho.material.depthWrite = false;
+    espelho.rotation.x = -PI / 2;
+    espelho.renderOrder = 1;
+    cena.add(espelho);
+    espelho.getReflectionCamera(camera).layers.set(0);
+  }
   const faixa = (w,h,x,y) => { const g = new T.PlaneGeometry(w,h); g.translate(x,y,0); return g; };
   function une(a,b) {
     const g = new T.BufferGeometry(), p = [a,b].map(k => k.attributes.position.array), q = [a,b].map(k => k.attributes.normal.array);
@@ -304,10 +276,11 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   }
   const S = info.sala, cx = (S.x0 + S.f1) / 2, lx = S.f1 - S.x0 - .012;
   const planos = {
-    mesa:[faixa(1.886,.786,0,0),.7506,.62,.004,0], piso:[faixa(9,9,0,0),.001,.75,.010,3.4],
+    piso:[faixa(9,9,0,0),.001,.75,.010,3.4],
     arena:[une(faixa(lx,.62,cx,-.565),faixa(lx,.62,cx,.565)),S.tampo + .0006,.75,.0035,0]
   };
   function usaEspelho(nome) {
+    if (!espelho) return;
     const [g,y,f,b,r] = planos[nome];
     espelho.geometry = g;
     espelho.position.y = y;
@@ -318,12 +291,13 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   // Chão do estúdio: clarão vermelho de um lado, azul do outro, e só a sombra por cima.
   const chao = new T.Mesh(new T.CircleGeometry(4.4,64),new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
     vertexShader:'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader:'varying vec2 p; void main(){ float d=length(p)/4.4; vec3 c=vec3(.016,.017,.021)+vec3(.075,.007,.005)*exp(-dot(p-vec2(-1.5,.7),p-vec2(-1.5,.7))*.55)+vec3(.003,.026,.05)*exp(-dot(p-vec2(1.7,.8),p-vec2(1.7,.8))*.55); gl_FragColor=vec4(c,smoothstep(1.,.25,d)); }'}));
+    fragmentShader:'varying vec2 p; void main(){ float d=length(p)/4.4; vec3 c=vec3(.016,.017,.021)+vec3(.075,.007,.005)*exp(-dot(p-vec2(-1.5,.7),p-vec2(-1.5,.7))*.55)+vec3(.003,.026,.05)*exp(-dot(p-vec2(1.7,.8),p-vec2(1.7,.8))*.55); gl_FragColor=vec4(c,smoothstep(1.,.25,d)); }'.replace('gl_FragColor=vec4(c',leve ? 'c*=1.5; gl_FragColor=vec4(c' : 'gl_FragColor=vec4(c')}));
   const sombra = new T.Mesh(new T.CircleGeometry(4.4,48),new T.ShadowMaterial({opacity:.55}));
   chao.rotation.x = sombra.rotation.x = -PI / 2;
   chao.position.y = -.002;
   sombra.receiveShadow = true;
-  estudio.add(chao,sombra);
+  estudio.add(chao);
+  if (!leve) estudio.add(sombra);
 
   // Poeira suspensa.
   const pontoTex = (() => {
@@ -342,15 +316,73 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     p.userData.s = Array.from({length:n},() => [Math.random(),Math.random(),Math.random(),Math.random()]);
     return p;
   }
-  const po = nuvem(leve ? 60 : 150,0xffe2bd,.012,.55);
+  const po = nuvem(leve ? 40 : 150,0xffe2bd,.012,.55);
   cena.add(po);
 
-  // ---------------------------------------------------------------- arena
+  // ---------------------------------------------------------------- estúdio e arena
+  // As peças detalhadas para celular chegam num segundo arquivo, depois que a arena já apareceu.
+  let espera;
+  const preparaEstudio = () => montado ? null : espera ??= carrega('modelo-leve.bin').then(i => { porNo = agrupa(i); }).catch(() => {}).then(montaEstudio);
+  async function montaEstudio() {
+    for (const nome in LONGE) {
+      if (leve) await pausa();
+      const g = new T.Group();
+      g.add(monta(nome,nos,0));
+      g.rotation.order = 'YXZ';
+      estudio.add(g);
+      itens[nome] = {g,mola:new Mola(LONGE[nome],.7)};
+    }
+    if (leve) await pausa();
+    girando = girandoDe();
+    principal = foco(0xfff0de,34,[1.5,3.1,2.6],[0,.9,0],.62);
+    if (!leve) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      principal.castShadow = true;
+      principal.shadow.mapSize.set(2048,2048);
+      principal.shadow.bias = -.0004;
+      principal.shadow.normalBias = .004;
+      principal.shadow.radius = 5;
+      principal.shadow.camera.near = .8;
+      principal.shadow.camera.far = 7;
+      estudio.traverse(o => { if (o.isMesh && !/^(vidro|txt|legenda|led|rgb|tela)/.test(o.material.name)) o.castShadow = o.receiveShadow = true; });
+    }
+    contra = foco(0xff2a1c,22,[-2.6,1.7,-1.9],[0,1,0]);
+    foco(0x2aa9ff,26,[2.7,1.5,-1.9],[0,1,0]);
+    if (!leve) luzes.add(interno);
+    estudio.add(luzes);
+
+    const caixas = new T.Scene();
+    for (const [cor,f,s,p] of [[0xffffff,5,[3.4,.05,1.0],[0,3,1.4]],[0xbfe6ff,2.4,[.05,2.2,.6],[3,1.4,1.6]],[0xff3a22,3,[.05,1.6,.8],[-3,1.1,-1.4]],[0x2ab6ff,3,[.05,1.8,.6],[3,1.2,-1.8]],[0xfff1e0,1.5,[1.5,1.0,.05],[-1.6,1.9,3.4]]]) {
+      const m = new T.Mesh(new T.BoxGeometry(...s),new T.MeshBasicMaterial({color:new T.Color(cor).multiplyScalar(f)}));
+      m.position.set(...p);
+      caixas.add(m);
+    }
+    caixas.add(new T.Mesh(new T.SphereGeometry(8,16,8),new T.MeshBasicMaterial({color:0x0b0d11,side:T.BackSide})));
+    ambEstudio = pmrem.fromScene(caixas,.03,.1,30,{position:new T.Vector3(0,1,0)}).texture;
+    montado = true;
+    if (!leve) return;
+    // Prepara os materiais com as luzes acesas, para o primeiro toque não engasgar.
+    const antes = [arena.visible,estudio.visible,cena.environment];
+    arena.visible = false;
+    estudio.visible = true;
+    cena.environment = ambEstudio;
+    renderer.compileAsync(cena,camera).catch(() => {});
+    [arena.visible,estudio.visible,cena.environment] = antes;
+  }
+
   const fixos = {}, vento = [];
-  let instanciados = [], pronta = false;
+  let instanciados = [], simplesArena;
   const tmp = new T.Matrix4(), tq = new T.Quaternion(), tv = new T.Vector3(), um = new T.Vector3(1,1,1), eixoY = new T.Vector3(0,1,0);
+  function sopros() {
+    for (const s of [-1,1]) {
+      const v = nuvem(leve ? 60 : 320,0x9fdcff,.02,.16);
+      v.userData.z = s * 1.6;
+      vento.push(v);
+      arena.add(v);
+    }
+  }
   function montaArena() {
-    pronta = true;
     for (const n of ['sala','luzes','fios','vidro_sala']) arena.add(monta(n,fixos));
     for (const s of [-1,1]) {
       const g = monta('ar',fixos);
@@ -358,11 +390,8 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
       g.rotation.y = PI / 2;
       arena.add(g);
       fixos['ar' + s] = g;
-      const v = nuvem(leve ? 110 : 320,0x9fdcff,.02,.16);
-      v.userData.z = s * 1.6;
-      vento.push(v);
-      arena.add(v);
     }
+    sopros();
     const gel = monta('geladeira',fixos), sn = monta('snacks',fixos);
     gel.position.set(S.x1 - .40,0,-2.52);
     sn.position.set(S.x1 - .28,0,-1.62);
@@ -371,7 +400,7 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     for (const o of [gel,sn,fixos.fios]) o.traverse(x => x.layers.set(1));
 
     const postos = info.postos.map(([x,s]) => new T.Matrix4().compose(new T.Vector3(x,0,0),tq.setFromAxisAngle(eixoY,s < 0 ? 0 : PI).clone(),um));
-    const some = new Set(leve ? ['smd','smd2','aluminio','ouro','cabo','cabo_claro','pcb_borda','cinza','txt_ram','txt_costas','txt_fan','cobre','slot_aco'] : ['smd','smd2']);
+    const some = new Set(['smd','smd2']);
     function espalha(nome,M) {
       const d = defs[nome], m = M.clone().multiply(new T.Matrix4().compose(new T.Vector3(...d.l),d.r ? giro(d.r) : new T.Quaternion(),um));
       if (nome !== 'pc.cpu') for (const p of porNo[nome] ?? []) {
@@ -407,9 +436,13 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   // ---------------------------------------------------------------- estado e câmera
   // vista: ângulo, altura, distância, alvo xyz
   const VISTAS = {
-    estudio:[.30,.20,3.15, -.10,.88,0],
     geral:[1.02,.24,4.05, .75,1.02,.35], cadeira:[-.10,.06,.78, .0,1.16,.34], outro:[2.14,.24,4.05, .75,1.02,-.35], fundo:[-.62,.16,3.1, -.4,1.12,.5]
   };
+  // De pé no celular: mais perto e mais de cima, para a bancada encher a tela em vez do teto.
+  const EM_PE = {
+    geral:[.86,.38,3.05, 1.05,1.0,.30], cadeira:[-.10,.10,.92, .0,1.12,.34], outro:[2.28,.38,3.05, 1.05,1.0,-.30], fundo:[-.80,.34,2.4, -1.2,1.02,.45]
+  };
+  const lugar = nome => (camera.aspect < .9 ? EM_PE : VISTAS)[nome];
   // Pose da peça isolada, vista da câmera e quanto cada parte interna sai do lugar.
   const FOCOS = {
     pc:{item:'pc',pose:[0,.83,0, 0,.10,0, 1],vista:[.42,.12,1.72, 0,1.06,0],porta:1},
@@ -432,9 +465,8 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     cadeira:[-.84,0,-.42, 0,PI - .55,0, .98], headset:[.62,.97,-.02, 0,-.45,0, 1.55], teclado:[-.02,.78,.28, .62,.05,0, 1.55],
     mousepad:[.66,.60,.35, .75,-.10,0, .95], mouse:[.62,.70,.50, .62,-.35,0, 1.75]
   };
-  const LONGE = {pc:[1.9,.6,-4.6, 0,-.4,0, 1],monitor:[-.2,.7,-5.2, 0,0,0, 1],teclado:[-.9,.5,-4.6, 0,0,0, 1],mousepad:[.3,.5,-4.8, 0,0,0, 1],mouse:[.3,.5,-4.8, 0,0,0, 1],headset:[-1.6,.7,-4.8, 0,0,0, 1],cadeira:[-2.6,0,-4.4, 0,PI,0, 1]};
-  const cam = new Mola(VISTAS.estudio,.9), desvio = new Mola([0,0],.7), liga = new Mola([0],1.5), escuro = new Mola([1],.35), onda = new Mola([0],.8), geladeira = new Mola([0],.9);
-  const estado = {modo:'estudio',foco:null,vista:'geral',solto:0};
+  const cam = new Mola(VISTAS.geral,.9), desvio = new Mola([0,0],.7), liga = new Mola([0],1.5), escuro = new Mola([1],.35), onda = new Mola([0],.8), geladeira = new Mola([0],.9);
+  const estado = {foco:null,vista:'geral',solto:0,leve};
   let painel = [0,0], ampla = 1, trocando = 0;
 
   function mira(v,tempo) {
@@ -445,29 +477,28 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     if (reduzido()) cam.salta();
   }
   function arruma(tempo = .75) {
-    const f = estado.foco && FOCOS[estado.foco], naArena = estado.modo === 'arena' && !(f && !f.sala);
+    const f = estado.foco && FOCOS[estado.foco], naArena = !f || !!f.sala;
     for (const n in itens) {
-      const pose = !f || f.sala ? casa[n] : f.item === n ? f.pose : f.todos && TODOS[n] ? TODOS[n] : LONGE[n];
+      const pose = f?.item === n ? f.pose : f?.todos && TODOS[n] ? TODOS[n] : LONGE[n];
       itens[n].mola.vai(pose,tempo + (f && f.item !== n ? .15 : 0));
     }
-    mesa.vai(f && !f.sala ? [-5,-.3] : [0,0],tempo + .1);
     porta.vai([f?.porta && !f.sala ? 1 : 0],.9);
     for (const k in solta) solta[k].vai([f?.solta?.[k] ?? 0],.8);
     onda.vai([f?.onda ?? 0]);
     geladeira.vai([f?.sala && f.porta ? 1 : 0],1);
-    usaEspelho(naArena ? 'arena' : f ? 'piso' : 'mesa');
-    if (reduzido()) for (const m of [mesa,porta,onda,geladeira,...Object.values(solta),...Object.values(itens).map(i => i.mola)]) m.salta();
+    usaEspelho(naArena ? 'arena' : 'piso');
+    if (reduzido()) for (const m of [porta,onda,geladeira,...Object.values(solta),...Object.values(itens).map(i => i.mola)]) m.salta();
     ambiente(naArena);
     criaPontos();
   }
   function ambiente(naArena) {
-    if (naArena && !pronta) montaArena();
     arena.visible = naArena;
     estudio.visible = !naArena;
-    espelho.visible = po.visible = true;
+    if (espelho) espelho.visible = true;
+    po.visible = true;
     u.arena.value = naArena ? 1 : 0;
     cena.environment = naArena ? ambArena : ambEstudio;
-    cena.environmentIntensity = naArena ? 1.6 : 1.0;
+    cena.environmentIntensity = naArena ? 1.6 : leve ? 1.9 : 1.0;
     cena.fog.near = naArena ? 9 : 3.4;
     cena.fog.far = naArena ? 26 : 7.2;
     camera.near = naArena ? .08 : .05;
@@ -475,41 +506,20 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   // Corte de cinema: escurece, troca de lugar e clareia já em movimento.
   function corta(muda) {
     const vez = ++trocando;
-    if (reduzido()) { muda(); return; }
+    const troca = () => { if (vez === trocando) { muda(); escuro.vai([0],.5); } };
+    if (reduzido()) { montado ? troca() : espera.then(troca); return; }
     escuro.vai([1],.22);
-    setTimeout(() => { if (vez !== trocando) return; muda(); escuro.vai([0],.5); },300);
+    setTimeout(() => montado ? troca() : espera.then(troca),300);
   }
   const ehSala = id => !!FOCOS[id]?.sala;
-  function modo(m) {
-    if (m === estado.modo && !estado.foco) return;
-    corta(() => {
-      estado.modo = m;
-      estado.foco = null;
-      arruma();
-      for (const n in itens) itens[n].mola.salta();
-      mesa.salta(); porta.salta();
-      if (m === 'arena') {
-        estado.vista = 'geral';
-        const v = VISTAS.geral;
-        cam.v = [v[0] + .5,v[1] + .02,v[2] + .4,v[3] - 1.6,v[4] + .1,v[5]];
-        mira(v,1.6);
-        liga.v = [0]; liga.vai([1],1.9);
-      } else {
-        const v = VISTAS.estudio;
-        cam.v = [v[0] + .5,v[1] + .12,v[2] + .7,...v.slice(3)];
-        mira(v,1.1);
-      }
-      if (reduzido()) { cam.salta(); liga.salta(); }
-      renderer.compile(cena,camera);
-    });
-  }
   function focaliza(id) {
-    const antes = estado.foco, daSala = estado.modo === 'arena' && (!antes || ehSala(antes));
-    const paraSala = estado.modo === 'arena' && (!id || ehSala(id));
+    const antes = estado.foco, daSala = !antes || ehSala(antes);
+    const paraSala = !id || ehSala(id);
+    if (!paraSala) preparaEstudio();
     const aplica = () => {
       estado.foco = id;
       arruma(id === 'perifericos' || antes === 'perifericos' ? .85 : .75);
-      const v = id ? FOCOS[id].vista : estado.modo === 'arena' ? VISTAS[estado.vista] : VISTAS.estudio;
+      const v = id ? FOCOS[id].vista : lugar(estado.vista);
       return v;
     };
     if (daSala !== paraSala) {
@@ -521,7 +531,6 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
       corta(() => {
         const v = aplica();
         if (id && !ehSala(id)) for (const n in itens) itens[n].mola.salta();
-        mesa.salta();
         cam.v = [v[0] + (id ? .75 : -.25),v[1] + .1,v[2] * (id ? 1.25 : .8),...v.slice(3)];
         cam.d.fill(0);
         porta.v = [0];
@@ -535,7 +544,7 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   function vista(nome) {
     estado.vista = nome;
     if (estado.foco) focaliza(null);
-    else mira(VISTAS[nome],1.1);
+    else mira(lugar(nome),1.1);
   }
 
   // ---------------------------------------------------------------- pontos clicáveis
@@ -545,13 +554,11 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     if (['pc','cpu','gpu','ram','cooler'].includes(f)) return [P('cpu','Processador','pc',[-.089,.335,.095]),P('gpu','Placa de vídeo','pc.gpu',[.03,0,.062]),P('ram','Memória','pc.ram',[.075,.10,.04]),P('cooler','Water cooler','pc',[-.176,.372,.05])].filter(p => p.id !== f);
     if (f === 'perifericos') return [P('teclado','Teclado','teclado',[-.05,.03,-.04]),P('mouse','Mouse','mouse',[0,.045,0]),P('headset','Headset','headset',[0,.12,0]),P('cadeira','Cadeira','cadeira',[0,.80,.2]),P('mousepad','Mousepad','mousepad',[-.17,.005,.14])];
     if (f) return [];
-    if (estado.modo === 'arena') {
-      const z = cos(cam.a[0]) < 0 ? -1 : 1;
-      return [P('pc','Computador',null,[1.20,1.62,.30 * z]),P('monitor','Monitor',null,[1.08,1.13,.32 * z]),P('perifericos','Periféricos',null,[1.02,.80,.68 * z]),P('ar','Ar-condicionado',null,[S.x0 + .22,2.30,1.6 * z]),P('vidro','Vidro acústico',null,[1.55,2.25,0]),P('geladeira','Bebidas e snacks',null,[S.x1 - .74,1.35,-2.3])];
-    }
-    return [P('pc','Computador','pc',[0,.36,.11]),P('monitor','Monitor','monitor',[-.10,.40,.01]),P('perifericos','Periféricos','teclado',[.0,.03,.04])];
+    const z = cos(cam.a[0]) < 0 ? -1 : 1;
+    return [P('pc','Computador',null,[1.20,1.62,.30 * z]),P('monitor','Monitor',null,[1.08,1.13,.32 * z]),P('perifericos','Periféricos',null,[1.02,.80,.68 * z]),P('ar','Ar-condicionado',null,[S.x0 + .22,2.30,1.6 * z]),P('vidro','Vidro acústico',null,[1.55,2.25,0]),P('geladeira','Bebidas e snacks',null,[S.x1 - .74,1.35,-2.3])];
   }
   let atuais = [];
+  const alturaTopo = innerWidth < 800 ? 92 : 0;               // onde ficam o título e o botão de tela cheia
   function criaPontos() {
     pontos.classList.toggle('dentro',!!estado.foco);
     const foco = pontos.contains(document.activeElement);
@@ -575,7 +582,7 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
       const g = p.no && (itens[p.no] ? itens[p.no].g : nos[p.no]);
       if (g) g.localToWorld(tv);
       tv.project(camera);
-      const fora = tv.z > 1 || abs(tv.x) > .97 || abs(tv.y) > .95 || !agora;
+      const fora = tv.z > 1 || abs(tv.x) > .97 || abs(tv.y) > .95 || (1 - tv.y) / 2 * h < alturaTopo || !agora;
       p.b.classList.toggle('fora',fora);
       if (fora) continue;
       const x = (tv.x + 1) / 2 * w;
@@ -599,7 +606,7 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     let melhor = Infinity, id = null;
     const tenta = (d,k) => { if (d < melhor) { melhor = d; id = k; } };
     const f = estado.foco && FOCOS[estado.foco];
-    if (f?.sala || (!f && estado.modo === 'arena')) {
+    if (!f || f.sala) {
       const M = new T.Matrix4();
       info.postos.forEach(([px,s]) => {
         const G = new T.Matrix4().compose(new T.Vector3(px,0,0),new T.Quaternion().setFromAxisAngle(eixoY,s < 0 ? 0 : PI),um);
@@ -617,8 +624,7 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
       return id;
     }
     for (const k in itens) {
-      if (f && !(f.todos && TODOS[k])) continue;
-      tenta(bate(itens[k].g.matrixWorld,CAIXAS[k]),f || k === 'pc' || k === 'monitor' ? k : 'perifericos');
+      if (f.todos && TODOS[k]) tenta(bate(itens[k].g.matrixWorld,CAIXAS[k]),k);
     }
     return id;
   }
@@ -631,10 +637,10 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     estado.solto = performance.now();
     cam.t = .22;
     cam.a[0] -= dx * .0052;
-    cam.a[1] = lim(cam.a[1] + dy * .0042,estado.modo === 'arena' && !estado.foco ? -.12 : -.22,estado.modo === 'arena' ? .42 : 1.1);
+    cam.a[1] = lim(cam.a[1] + dy * .0042,estado.foco ? -.22 : -.12,!estado.foco || ehSala(estado.foco) ? .55 : 1.1);
   }
   function aproxima(k) {
-    const alvo = estado.foco ? FOCOS[estado.foco].vista : estado.modo === 'arena' ? VISTAS[estado.vista] : VISTAS.estudio;
+    const alvo = estado.foco ? FOCOS[estado.foco].vista : lugar(estado.vista);
     cam.t = .3;
     cam.a[2] = lim(cam.a[2] * k,alvo[2] * .45,alvo[2] * 1.35);
   }
@@ -680,34 +686,44 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
   });
 
   // ---------------------------------------------------------------- desenho
-  const alvoRT = new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:leve ? 2 : 4});
-  const composer = new EffectComposer(renderer,alvoRT);
-  composer.addPass(new RenderPass(cena,camera));
-  const bloom = new UnrealBloomPass(new T.Vector2(4,4),.30,.6,.95);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  let largura = 0, altura = 0, escala = min(devicePixelRatio,leve ? 1.5 : 2);
+  // No celular a cena vai direto para a tela. Brilho e correção de cor em várias passadas ficam para o computador.
+  let composer, bloom;
+  if (!leve) {
+    composer = new EffectComposer(renderer,new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:4}));
+    composer.addPass(new RenderPass(cena,camera));
+    composer.addPass(bloom = new UnrealBloomPass(new T.Vector2(4,4),.30,.6,.95));
+    composer.addPass(new OutputPass());
+  }
+  let largura = 0, altura = 0, escala = min(devicePixelRatio,leve ? 1.75 : 2);
+  // Ler o tamanho a cada quadro obrigaria o navegador a refazer o layout da página inteira.
+  let mudou = true;
+  new ResizeObserver(() => { mudou = true; }).observe(canvas);
   function mede() {
+    if (!mudou) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h || (w === largura && h === altura)) return;
+    if (!w || !h) return;
+    mudou = false;
     largura = w;
     altura = h;
     renderer.setPixelRatio(escala);
     renderer.setSize(w,h,false);
-    composer.setPixelRatio(escala);
-    composer.setSize(w,h);
+    composer?.setPixelRatio(escala);
+    composer?.setSize(w,h);
+    const pe = camera.aspect < .9;
     camera.aspect = w / h;
+    if (pe !== camera.aspect < .9 && !estado.foco) { cam.vai(lugar(estado.vista)); cam.salta(); }
     ampla = max(1,1.45 / camera.aspect) ** .82;       // em tela estreita, a câmera recua
   }
 
   const qg = new T.Quaternion();
-  let ang = 0, quadro = 0;
+  let ang = 0, quadro = 0, opaco = '';
   function atualiza(dt,agora) {
     u.tempo.value += dt;
-    for (const m of [cam,desvio,liga,escuro,onda,geladeira,mesa,porta,...Object.values(solta)]) m.passo(dt);
+    for (const m of [cam,desvio,liga,escuro,onda,geladeira,porta,...Object.values(solta)]) m.passo(dt);
     u.liga.value = liga.v[0];
     u.onda.value = onda.v[0];
-    canvas.style.opacity = (1 - escuro.v[0]).toFixed(3);
+    const op = (1 - escuro.v[0]).toFixed(2);
+    if (op !== opaco) canvas.style.opacity = opaco = op;
     const f = estado.foco && FOCOS[estado.foco];
     ang += dt * 9 * (.15 + .85 * liga.v[0]);
 
@@ -718,8 +734,11 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
         postos.forEach((p,i) => im.setMatrixAt(i,tmp.multiplyMatrices(p,local)));
         im.instanceMatrix.needsUpdate = true;
       }
-      for (const s of [-1,1]) fixos['ar' + s].children.at(-1).rotation.x = -.18 * sin(agora * .0007 + s);
-      fixos['geladeira.porta'].rotation.y = -1.75 * geladeira.v[0];
+      if (simplesArena) simplesArena.atualiza(ang,camera,geladeira.v[0],i => sin(agora * .0007 + i * 2));
+      else {
+        for (const s of [-1,1]) fixos['ar' + s].children.at(-1).rotation.x = -.18 * sin(agora * .0007 + s);
+        fixos['geladeira.porta'].rotation.y = -1.75 * geladeira.v[0];
+      }
       for (const v of vento) {
         const a = v.geometry.attributes.position.array, forte = estado.foco === 'ar';
         v.material.opacity = forte ? .55 : .16;
@@ -739,8 +758,6 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
         i.g.scale.setScalar(s);
         i.g.visible = z > -3.9;
       }
-      nos.bancada.position.set(0,mesa.v[1],mesa.v[0]);
-      nos.bancada.visible = mesa.v[0] > -3.6;
       nos['pc.porta'].rotation.y = -2.55 * porta.v[0];
       const G = solta['pc.gpu'].v[0], g = nos['pc.gpu'], d = defs['pc.gpu'].l;
       g.position.set(d[0] + .05 * G,d[1] + .02 * G,d[2] + .25 * G);
@@ -756,13 +773,15 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
       const pc = itens.pc.g;
       interno.position.set(.06,.40,.16).applyMatrix4(pc.matrixWorld);
       interno.intensity = (f?.item === 'pc' ? 1.9 : .8) * liga.v[0];
-      principal.intensity = f ? 46 : 34;
-      contra.intensity = f && f.item !== 'cadeira' && !f.todos ? 9 : 22;
+      if (!leve) {
+        principal.intensity = 46;
+        contra.intensity = f && f.item !== 'cadeira' && !f.todos ? 9 : 22;
+      }
     }
     if (nos['mouse.roda']) nos['mouse.roda'].rotation.x = u.tempo.value * .8;
-    if (quadro % (estado.foco === 'monitor' ? 1 : 3) === 0 && !reduzido()) {
-      if (arena.visible) telas[(quadro / 3 | 0) % 5].desenha(u.tempo.value);
-      else if (!f || f.item === 'monitor') telas[0].desenha(u.tempo.value);
+    if (quadro % (estado.foco === 'monitor' && !leve ? 1 : 3) === 0 && !reduzido()) {
+      if (!arena.visible) { if (f?.item === 'monitor') telas[0].desenha(u.tempo.value); }
+      else if (!leve) telas[(quadro / 3 | 0) % 5].desenha(u.tempo.value);
     }
     // Poeira devagar em volta da câmera.
     const a = po.geometry.attributes.position.array, l = arena.visible ? [8,2.3,5.5,1,1.3,0] : [4,2,3,0,1.1,0];
@@ -773,12 +792,13 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     let [th,ph,dist,x,y,z] = cam.v;
     const parado = min(1,max(0,(agora - estado.solto - 2500) / 2500));
     if (!reduzido()) {
-      const amp = estado.modo === 'arena' && (!f || f.sala) ? .05 : f ? .16 : .11;
+      const amp = !f || f.sala ? .05 : .16;
       th += sin(agora * .00030) * amp * parado;
       ph += sin(agora * .00023 + 1) * .022 * parado;
     }
-    const naSala = arena.visible, k = naSala ? 1 : ampla ** .74;
-    camera.fov = naSala ? (camera.aspect < 1 ? 68 : 54) : 34;
+    const naSala = arena.visible, k = naSala ? 1 : ampla ** .6;
+    if (!naSala) { cena.fog.near = 3.4 * k; cena.fog.far = 7.2 * k; }
+    camera.fov = naSala ? (camera.aspect < .9 ? 66 : 54) : 34;
     dist *= k;
     camera.position.set(x + sin(th) * cos(ph) * dist,y + sin(ph) * dist,z + cos(th) * cos(ph) * dist);
     if (naSala) {
@@ -803,17 +823,18 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     cena.updateMatrixWorld();
     posicionaPontos(largura,altura);
     renderer.info.reset();
-    composer.render();
+    if (composer) composer.render();
+    else renderer.render(cena,camera);
     quadro++;
-    // Aparelho sem folga: tira o reflexo e baixa a resolução, nesta ordem.
-    if (passou < 400 && quadro > 40) {
+    // Aparelho sem folga: baixa a resolução aos poucos no celular; no computador, tira o reflexo antes.
+    if (passou < 400 && quadro > 20) {
       medidos++;
-      if (passou > 30) lentos++;
-      if (medidos === 60) {
-        if (lentos > 36) {
-          if (espelho.parent) cena.remove(espelho);
-          else if (escala > 1) { escala = max(1,escala - .5); largura = 0; }
-          else if (bloom.enabled) bloom.enabled = false;
+      if (passou > (leve ? 21 : 30)) lentos++;
+      if (medidos === (leve ? 30 : 60)) {
+        if (lentos > medidos * .6) {
+          if (espelho?.parent) cena.remove(espelho);
+          else if (escala > 1) { escala = max(1,escala - (leve ? .25 : .5)); mudou = true; }
+          else if (bloom?.enabled) bloom.enabled = false;
         }
         medidos = lentos = 0;
       }
@@ -826,20 +847,30 @@ export async function cria({canvas,pontos,reduzido,aoTocar}) {
     if (sim) { ultimo = performance.now(); id = requestAnimationFrame(laco); }
   }
 
-  // Abertura: tudo apagado, os LEDs acendem e a câmera chega.
+  // Abertura: tudo apagado, as máquinas ligam em fila e a câmera chega.
+  if (leve) {
+    simplesArena = await arenaLeve({info,filhos,porNo,defs,giro,base,brilho,claros,rotulo,ebcs,mapas,luzTex,u});
+    arena.add(simplesArena.grupo);
+    sopros();
+  } else {
+    montaEstudio();
+    montaArena();
+  }
+  mede();
   arruma();
-  for (const n in itens) itens[n].mola.salta();
-  cam.v = [1.15,.42,4.3, ...VISTAS.estudio.slice(3)];
-  mira(VISTAS.estudio,1.4);
-  liga.vai([1],1.1);
+  const chegada = lugar('geral');
+  cam.v = [chegada[0] + .5,chegada[1] + .02,chegada[2] + .4,chegada[3] - 1.2,chegada[4] + .1,chegada[5]];
+  mira(chegada,1.6);
+  liga.vai([1],1.9);
   escuro.vai([0],.45);
   if (reduzido()) { cam.salta(); liga.salta(); escuro.salta(); }
-  mede();
   await renderer.compileAsync(cena,camera).catch(() => {});
+  // Com a arena no ar, prepara o estúdio numa folga: o primeiro toque num item já abre liso.
+  if (leve) (window.requestIdleCallback ?? (f => setTimeout(f,1500)))(() => preparaEstudio(),{timeout:4000});
   return {
-    estado,modo,focaliza,vista,ativa,aproxima,
+    estado,focaliza,vista,ativa,aproxima,
     painel:(x,y) => { painel = [x,y]; },
-    remede:() => { largura = 0; },
+    remede:() => { mudou = true; },
     adianta:s => { for (let i = 0; i < s * 60; i++) atualiza(1 / 60,performance.now()); },
     renderer
   };

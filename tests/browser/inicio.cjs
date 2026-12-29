@@ -135,13 +135,16 @@ const foco=p=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().estado.
 const itens=p=>p.locator('.ponto3d').allTextContents()
 const abre=(p,nome)=>p.locator('.ponto3d',{hasText:nome}).evaluate(b=>b.click())
 
-test('Glacon em 3D • setup, peças, periféricos, arena e teclado',async t=>{
+test('Glacon em 3D • arena, peças, periféricos e teclado',async t=>{
   const {page,errors,missing}=await open(t)
   const p=await page({viewport:{width:1280,height:800},reducedMotion:'reduce'})
+  const modelos=[]
+  p.on('request',r=>/modelo.*\.bin/.test(r.url())&&modelos.push(r.url().match(/modelo[^?]*/)[0]))
   await p.locator('.palco3d').scrollIntoViewIfNeeded()
   await pronto(p)
   const titulo=p.locator('.painel-texto h4')
-  assert.deepEqual(await itens(p),['Computador','Monitor','Periféricos'])
+  assert.deepEqual(await itens(p),['Computador','Monitor','Periféricos','Ar-condicionado','Vidro acústico','Bebidas e snacks'])
+  assert.equal(await p.getByRole('button',{name:'O setup'}).count(),0)
   // O computador abre a ficha e cada peça tem a sua.
   await abre(p,'Computador')
   assert.match(await p.locator('.painel-texto').innerText(),/i5-14400F[\s\S]*RTX 5060 Ti[\s\S]*32 GB DDR4[\s\S]*LE300/)
@@ -167,8 +170,7 @@ test('Glacon em 3D • setup, peças, periféricos, arena e teclado',async t=>{
   await p.locator('.painel-volta').click()
   assert.equal(await foco(p),'perifericos')
   await p.locator('.painel-fecha').click()
-  // A arena e o que só existe nela.
-  await p.getByRole('button',{name:'Ver a arena'}).click()
+  // O que só existe na arena.
   await p.waitForFunction(()=>document.querySelectorAll('.ponto3d').length===6)
   for(const [item,texto] of [['Ar-condicionado',/climatizado/i],['Vidro acústico',/som/i],['Bebidas e snacks',/comprar/i],['Monitor',/310 Hz/i]]) {
     await abre(p,item)
@@ -180,8 +182,6 @@ test('Glacon em 3D • setup, peças, periféricos, arena e teclado',async t=>{
     await b.click()
     assert.equal(await b.getAttribute('aria-pressed'),'true')
   }
-  await p.getByRole('button',{name:'O setup'}).click()
-  await p.waitForFunction(()=>document.querySelectorAll('.ponto3d').length===3)
   // Fora da tela, a cena para de desenhar.
   await p.locator('footer').scrollIntoViewIfNeeded()
   await p.waitForTimeout(400)
@@ -189,6 +189,8 @@ test('Glacon em 3D • setup, peças, periféricos, arena e teclado',async t=>{
   const antes=await quadros()
   await p.waitForTimeout(400)
   assert.equal(await quadros(),antes)
+  // O computador usa um modelo só; os arquivos leves são do celular.
+  assert.deepEqual(modelos,['modelo.bin'])
   assert.deepEqual([errors,missing],[[],[]])
 })
 
@@ -197,7 +199,10 @@ test('Glacon em 3D • clique direto no objeto, celular e tela cheia',async t=>{
   const p=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   await p.locator('.palco3d').evaluate(e=>e.scrollIntoView({behavior:'instant'}))
   await pronto(p)
+  // O celular recebe a cena leve: poucos desenhos por quadro e poucos triângulos.
   await p.waitForTimeout(3500)
+  const peso=await p.evaluate(()=>{const c=document.querySelector('.palco3d').cena3d();return {leve:c.estado.leve,...c.renderer.info.render}})
+  assert.ok(peso.leve&&peso.calls<=30&&peso.triangles<=200000,JSON.stringify(peso))
   // Toque no próprio computador, longe do ponto e do rótulo. Um toque abre só um nível.
   const alvo=await p.locator('.ponto3d',{hasText:'Computador'}).locator('i').boundingBox()
   await p.touchscreen.tap(alvo.x+alvo.width/2+4,alvo.y+alvo.height+18)
@@ -212,6 +217,17 @@ test('Glacon em 3D • clique direto no objeto, celular e tela cheia',async t=>{
   await p.locator('.palco-cheia').tap()
   await p.waitForFunction(()=>!document.querySelector('.palco3d').classList.contains('cheia'))
   assert.deepEqual([errors,missing],[[],[]])
+})
+
+test('Glacon no celular • as peças abrem mesmo se o segundo arquivo não chegar',async t=>{
+  const {page}=await open(t)
+  const p=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  await p.route('**/modelo-leve.bin*',r=>r.abort())
+  await p.locator('.palco3d').evaluate(e=>e.scrollIntoView({behavior:'instant'}))
+  await pronto(p)
+  await abre(p,'Computador')
+  await p.waitForFunction(()=>document.querySelectorAll('.pontos.dentro .ponto3d:not(.fora)').length===4)
+  assert.equal(await foco(p),'pc')
 })
 
 test('Glacon sem 3D • a ficha em texto continua disponível',async t=>{

@@ -175,8 +175,9 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
 - `journey.css` e `journey.js` controlam a navegação e a reprodução das etapas. `scenes.js` desenha a lista, a distribuição das caixas, o sorteio e a premiação. `tournament.js` anima os pontos, as semifinais e a final.
 - `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
-- `glacon.css` e `glacon.js` cuidam da seção A Glacon: abas da arena e das regras, fichas do setup e controles do 3D. As fichas ficam em `index.html`, dentro de `.fichas`, e o painel do 3D lê os textos de lá. Para mudar uma especificação ou regra, edite só o HTML.
+- `glacon.css` e `glacon.js` cuidam da seção A Glacon: abas da arena e das regras, fichas de cada item e controles do 3D. As fichas ficam em `index.html`, dentro de `.fichas`, e o painel do 3D lê os textos de lá. Para mudar uma especificação ou regra, edite só o HTML.
 - `glacon/` guarda o 3D interativo. `cena.js` só é baixado quando a seção chega perto da tela. Com economia de dados, espera um toque. Sem WebGL, ficam a imagem e a ficha em texto.
+- Celular, tela estreita e vídeo integrado antigo recebem a versão leve da arena (`glacon/leve.js`): modelos menores, luz por vértice, poucas ordens de desenho e nenhum efeito em tela cheia. As peças detalhadas chegam depois, em segundo plano. O teste da página limita a cena leve a 30 desenhos e 200 mil triângulos por quadro.
 - Os vídeos 3D da página (`assets/inicio/` e `assets/acervo/mix.mp4`) rodam sem som enquanto estiverem visíveis na aba ativa. Cada uma tem seu botão de pausa. Com movimento reduzido ou economia de dados, só começam por solicitação do visitante. Se o vídeo falhar, a página exibe a capa.
 - `mix.css` e `mix.js` controlam as caixas e a comparação dos formatos.
 - `assets/` contém a logo da EBCS e versões WebP, ilustrações criadas para o projeto e fontes locais. As ilustrações são conceituais.
@@ -195,12 +196,13 @@ Os vídeos, as capas e os retratos usam os agentes do CS2 e ficam em `assets/`. 
 
 ## Arena em 3D
 
-O setup e a arena da Glacon são modelos próprios, feitos em código no Blender com `tools/glacon-3d/`, a partir de fotos do local e das especificações dos fabricantes. É uma ilustração, não uma planta.
+A arena da Glacon e seus itens são modelos próprios, feitos em código no Blender com `tools/glacon-3d/`, a partir de fotos do local e das especificações dos fabricantes. É uma ilustração, não uma planta.
 
-1. `blender -b -P gera.py` monta as peças, calcula sombras e luz e grava `glacon/modelo.bin`. `AM=64` faz um rascunho em meio minuto. O padrão, `AM=700`, leva alguns minutos.
-2. `python luz.py` grava o mapa de luz em `glacon/luz.webp`.
-3. `glacon/capa.webp` é uma foto da própria cena, usada enquanto o 3D carrega.
+1. `blender -b -P gera.py` monta as peças, calcula sombras e luz e grava `glacon/modelo.bin`, usado no computador. O mapa de luz leva alguns minutos. `ASSA=0` reaproveita o que já existe, se a sala não mudou.
+2. `LEVE=2` grava `modelo-arena.bin` e `LEVE=1` grava `modelo-leve.bin`: a arena e as peças para celular. Rode os três sempre que mudar um modelo.
+3. `python luz.py` grava o mapa de luz em `glacon/luz.webp` e `glacon/luz-leve.webp`.
+4. `glacon/capa.webp` e `glacon/capa-cel.webp` são fotos da própria cena, usadas enquanto o 3D carrega.
 
-Medidas, posições e móveis ficam em `sala.py`, o computador em `maquina.py` e os periféricos em `perifericos.py`. Os complementos do Three.js em `glacon/three/` seguem a licença MIT, junto dos arquivos.
+Medidas, posições e móveis ficam em `sala.py`, o computador em `maquina.py` e os periféricos em `perifericos.py`. O Three.js em `replay/three/` (versão 188, compactada) e os complementos em `glacon/three/` seguem a licença MIT, junto dos arquivos.
 
 Valide a página com `node --test tests/browser/inicio.cjs`. Os bonecos anteriores continuam disponíveis em `tools/lan/`, que também guarda o Playwright usado nos testes.

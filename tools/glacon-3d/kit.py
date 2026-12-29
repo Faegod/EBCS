@@ -1,8 +1,14 @@
 """Peças básicas da modelagem da Glacon e exportação para o visualizador do site.
 Cada malha pertence a um nó (peça que se move ou recebe clique) e a um material que o JavaScript define."""
-import bpy,bmesh,math,json,gzip,numpy as np
+import bpy,bmesh,math,json,gzip,os,numpy as np
 from mathutils import Vector,Matrix,Euler
 pi=math.pi
+# Versões para celular, com menos segmentos em tudo que é curvo: LEVE=1 faz as peças vistas de perto e LEVE=2 a arena.
+DET=dict(leve=int(os.environ.get('LEVE','0')))
+def sg(s,m=12,f=.5):
+    if not DET['leve']:return s
+    if DET['leve']==2:m=max(1,round(m*.6));f*=.6
+    return max(min(s,m),round(s*f))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 NOS={};MATS={}
 def no(nome,pai=None,loc=(0,0,0),**extra):
@@ -20,6 +26,7 @@ def poe(bm,n,m,loc=(0,0,0),rot=(0,0,0),esc=None,uv=None):
     me=bpy.data.meshes.new(n+':'+m);bm.to_mesh(me);bm.free();o=bpy.data.objects.new(n+':'+m,me);bpy.context.scene.collection.objects.link(o);o.parent=NOS[n]['e'];me.materials.append(mat(m));return o
 def cx(n,m,s,loc=(0,0,0),r=.002,seg=2,rot=(0,0,0),so=None):
     """Caixa com quinas arredondadas. so='z' arredonda só as arestas verticais."""
+    if DET['leve']:seg=1;r=r if r>=(.0014 if DET['leve']==1 else .02) else 0
     b=bmesh.new();bmesh.ops.create_cube(b,size=1);b.transform(Matrix.Diagonal((*s,1)))
     if r:
         ed=b.edges[:]
@@ -34,6 +41,7 @@ def cil(n,m,r,h,loc=(0,0,0),rot=(0,0,0),seg=32,r2=None,ch=0):
     p.append((0,h/2));return torno(n,m,p,loc,rot,seg)
 def torno(n,m,p,loc=(0,0,0),rot=(0,0,0),seg=32,arco=2*pi,ini=0):
     """Gira o perfil (raio, altura) em torno de z."""
+    seg=sg(seg)
     b=bmesh.new();cheio=arco>2*pi-1e-6;N=seg if cheio else seg+1;V=[]
     for r,z in p:
         if r<1e-7:V.append([b.verts.new((0,0,z))]*N)
@@ -48,7 +56,7 @@ def torno(n,m,p,loc=(0,0,0),rot=(0,0,0),seg=32,arco=2*pi,ini=0):
                 except ValueError:pass
     return poe(b,n,m,loc,rot)
 def anel(n,m,R,r,loc=(0,0,0),rot=(0,0,0),seg=48,s2=10,esc=1):
-    p=[(R+r*math.cos(t),r*esc*math.sin(t)) for t in(2*pi*i/s2 for i in range(s2+1))]
+    s2=max(3,sg(s2,4));p=[(R+r*math.cos(t),r*esc*math.sin(t)) for t in(2*pi*i/s2 for i in range(s2+1))]
     return torno(n,m,p,loc,rot,seg)
 def suave(P,k=8):
     """Curva de Catmull-Rom pelos pontos."""
@@ -60,6 +68,7 @@ def suave(P,k=8):
     return o+[P[-1]]
 def tubo(n,m,P,r,s2=10,k=8,fecha=True,ach=1,liso=True):
     """Tubo ao longo da curva; ach achata a seção na direção normal."""
+    s2=max(3,sg(s2,4));k=max(2,sg(k,4))
     C=suave(P,k) if liso else [Vector(p) for p in P];b=bmesh.new();A=[];T0=(C[1]-C[0]).normalized();N=T0.orthogonal().normalized()
     if ach!=1:
         N=Vector((0,0,1))-T0*T0.z
@@ -73,6 +82,7 @@ def tubo(n,m,P,r,s2=10,k=8,fecha=True,ach=1,liso=True):
     return poe(b,n,m)
 def prisma(n,m,pts,h,loc=(0,0,0),rot=(0,0,0),r=0,seg=2,furos=()):
     """Contorno 2D extrudado em z."""
+    seg=sg(seg,1)
     b=bmesh.new();vs=[b.verts.new((x,y,0)) for x,y in pts]
     if furos:
         ed=[b.edges.new((vs[i],vs[(i+1)%len(vs)])) for i in range(len(vs))]
@@ -84,11 +94,11 @@ def prisma(n,m,pts,h,loc=(0,0,0),rot=(0,0,0),r=0,seg=2,furos=()):
     if r:bmesh.ops.bevel(b,geom=[e for e in b.edges if abs(e.verts[0].co.z-e.verts[1].co.z)<1e-7 and len(e.link_faces)==2 and abs(e.link_faces[0].normal.dot(e.link_faces[1].normal))<.5],offset=r,segments=seg,profile=.5,affect='EDGES')
     return poe(b,n,m,loc,rot)
 def rr(w,h,r,k=6,cx0=0,cy0=0):
-    o=[]
+    o=[];k=sg(k,3)
     for x,y,a in((w/2-r,h/2-r,0),(-w/2+r,h/2-r,pi/2),(-w/2+r,-h/2+r,pi),(w/2-r,-h/2+r,1.5*pi)):
         o+=[(cx0+x+r*math.cos(a+pi/2*i/k),cy0+y+r*math.sin(a+pi/2*i/k)) for i in range(k+1)]
     return o
-def circ(r,k=40,x=0,y=0,ini=0):return [(x+r*math.cos(ini+2*pi*i/k),y+r*math.sin(ini+2*pi*i/k)) for i in range(k)]
+def circ(r,k=40,x=0,y=0,ini=0):k=sg(k);return [(x+r*math.cos(ini+2*pi*i/k),y+r*math.sin(ini+2*pi*i/k)) for i in range(k)]
 def placa(n,m,w,h,loc=(0,0,0),rot=(pi/2,0,0),uv=(0,0,1,1)):
     """Retângulo com textura, de frente para -y."""
     b=bmesh.new();L=b.loops.layers.uv.new('UV');f=b.faces.new([b.verts.new(v) for v in((-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0))])
@@ -96,6 +106,7 @@ def placa(n,m,w,h,loc=(0,0,0),rot=(pi/2,0,0),uv=(0,0,1,1)):
     return poe(b,n,m,loc,rot)
 def malha(n,m,F,nu,nv,fu=False,fv=False,sub=0):
     """Superfície a partir de uma função (u,v) → ponto."""
+    nu=sg(nu,3,.6);nv=sg(nv,2,.6)
     b=bmesh.new();V=[[b.verts.new(F(i/nu,j/nv)) for j in range(nv+(0 if fv else 1))] for i in range(nu+(0 if fu else 1))]
     A=len(V);B=len(V[0])
     for i in range(nu):
@@ -107,6 +118,7 @@ def malha(n,m,F,nu,nv,fu=False,fv=False,sub=0):
     bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-6);bmesh.ops.recalc_face_normals(b,faces=b.faces);return poe(b,n,m)
 def almofada(n,m,s,loc=(0,0,0),rot=(0,0,0),r=.03,cort=6,inch=.0,forma=None):
     """Caixa estofada: subdivide, incha o meio e aplica uma deformação opcional."""
+    cort=sg(cort,3)
     b=bmesh.new();bmesh.ops.create_cube(b,size=2);bmesh.ops.subdivide_edges(b,edges=b.edges,cuts=cort,use_grid_fill=True);h=Vector(s)/2;r=min(r,min(h)*.98)
     for v in b.verts:
         c=Vector((v.co.x*h.x,v.co.y*h.y,v.co.z*h.z));q=Vector([max(-h[i]+r,min(h[i]-r,c[i])) for i in range(3)]);d=c-q
