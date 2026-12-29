@@ -1,7 +1,7 @@
 """Agentes do CS2 no Blender: malha, material, pose e comemorações."""
 import bpy,json,os,math
 import numpy as np
-D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'dados');J=json.load(open(D+'/a.json'));B=open(D+'/a.bin','rb').read();N=J['ossos'];P=J['pais'];K=.0254
+D=os.environ.get('DADOS') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'dados');J=json.load(open(D+'/a.json'));B=open(D+'/a.bin','rb').read();N=J['ossos'];P=J['pais'];K=.0254
 T={'Float32Array':np.float32,'Uint32Array':np.uint32,'Uint16Array':np.uint16,'Uint8Array':np.uint8,'Uint8ClampedArray':np.uint8,'Int16Array':np.int16}
 def arr(r):return np.frombuffer(B,T[r[2]],r[1],r[0])
 def mat(p,q):
@@ -92,7 +92,7 @@ def cena(w,h,amostras=48,fundo=(.012,.013,.016)):
     bpy.ops.wm.read_factory_settings(use_empty=True);_img.clear();_m.clear();s=bpy.context.scene;s.render.engine='CYCLES';c=s.cycles;c.samples=amostras;c.use_denoising=True;c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.max_bounces=5
     pr=bpy.context.preferences.addons['cycles'].preferences;pr.compute_device_type='OPTIX';pr.get_devices()
     for d in pr.devices:d.use=d.type=='OPTIX'
-    c.device='GPU';c.denoiser='OPTIX';s.render.use_persistent_data=True;s.render.resolution_x=w;s.render.resolution_y=h;s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
+    c.device='GPU';c.denoiser='OPTIX';s.render.use_persistent_data=True;s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=int(os.environ.get("RES","100"));s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
     W=bpy.data.worlds.new('m');s.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=(*fundo,1);return s
 def luz(tipo,pos,alvo,energia,cor=(1,1,1),tam=1):
     from mathutils import Vector

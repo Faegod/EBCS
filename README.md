@@ -190,12 +190,12 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 
 Os vídeos, as capas e os retratos usam os agentes do CS2 e ficam em `assets/`. Os vídeos não usam o Three.js. As cenas são feitas no Blender com `tools/acervo-3d/`, a partir dos arquivos da própria instalação do jogo, que é apenas lida. Os modelos pertencem à Valve.
 
-1. `node exporta.mjs <pasta do Replay CS2>` e `node exporta-armas.mjs <pasta do Replay CS2>` extraem agentes, armas e animações para `dados/`, que não vai para o Git.
+1. `node exporta.mjs <pasta do Replay CS2>` e `node exporta-armas.mjs <pasta do Replay CS2>` extraem agentes, armas e animações para `dados/`, que não vai para o Git. `node exporta-gestos.mjs <pasta do Replay CS2>` extrai as caminhadas e os gestos da chegada e da mesa. `DADOS=<pasta>` usa dados que estão em outro lugar.
 2. `python converte.py` e `python converte-armas.py` convertem as texturas.
-3. `blender -b -P inicio.py` com `CENA=versus`, `ataque`, `defesa` (fora da página atual), `chegada`, `premio` ou `retratos` gera os quadros. `TEMPOS=1,2` tira fotos para conferir e `PARTE=0/2` divide o trabalho. `mix.py` e `final.py` fazem as cenas do Acervo.
+3. `blender -b -P inicio.py` com `CENA=versus`, `ataque`, `defesa` (fora da página atual), `chegada`, `premio` ou `retratos` gera os quadros. `TEMPOS=1,2` tira fotos para conferir e `PARTE=0/2` divide o trabalho. `mix.py` e `final.py` fazem as cenas do Acervo. `RES=40 AM=6` faz uma prévia rápida. `gestos.py` reúne andar, olhar, cumprimentar e fechar a mão por cima da captura de movimento do jogo.
 4. `blender -b -P filme.py -- <quadros> <quadro inicial> <saída.mp4> [quantidade]` junta os quadros. `python capas.py` monta as capas em WebP e a folha de retratos.
 
-`assets/mix.mp4` é a cena de `mix.py` a partir do quadro 207, com 210 quadros, para a comemoração cair junto com o fim da partida na etapa da final.
+`assets/acervo/mix.mp4` é a cena de `mix.py` a partir do quadro 146, o mesmo da capa. `assets/mix.mp4` parte do quadro 222, com 210 quadros, para a comemoração cair junto com o fim da partida na etapa da final. Nela, os quadros 145 a 191 vêm de `FINAL=1`, que alonga a comemoração: copie os demais de `mix/` para `mix-final/` antes de renderizar.
 
 ## Arena em 3D
 

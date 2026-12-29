@@ -8,3 +8,4 @@ for n in L[1:]:t.elements.append(n)
 f=s.render.image_settings
 if hasattr(f,'media_type'):f.media_type='VIDEO'
 f.file_format='FFMPEG';g=s.render.ffmpeg;g.format='MPEG4';g.codec='H264';g.constant_rate_factor='LOW' if 'final' in o else 'MEDIUM';g.ffmpeg_preset='BEST';g.gopsize=60;g.audio_codec='NONE';s.render.use_file_extension=False;s.render.filepath=os.path.abspath(o);bpy.ops.render.render(animation=True)
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from indice import adianta;adianta(os.path.abspath(o))

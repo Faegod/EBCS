@@ -10,5 +10,5 @@ def capa(pasta,q,dest,al):
     f=f'{pasta}/{q:04d}.png';f=f if os.path.exists(f) else al
     Image.open(f).convert('RGB').save(A+dest,quality=82,method=6);print(dest,f,os.path.getsize(A+dest))
 capa('versus',0,'inicio/versus.webp','versus-1.5.png');capa('ataque',50,'inicio/ataque.webp','ataque-1.6.png');capa('defesa',45,'inicio/defesa.webp','defesa-1.5.png')
-capa('chegada',150,'chegada-poster.webp','chegada-5.png');capa('premio',36,'taca-poster.webp','premio-1.2.png');capa('mix',150,'mix-poster.webp','')
+capa('chegada',78,'chegada-poster.webp','chegada-2.6.png');capa('premio',36,'taca-poster.webp','premio-1.2.png');capa('mix',146,'mix-poster.webp','');capa('mix',146,'acervo/mix.webp','')
 print(os.path.getsize(A+'avatares.webp'))

@@ -119,39 +119,44 @@ elif CENA=='chegada':
         y=2.8+r*1.15;caixa(pr,(5,.6,.05),(0,y,.74))
         for i in range(6):x=-2+i*.8;caixa(pr,(.6,.03,.37),(x,y+.02,1.06),chanfro=.008);placa(telas[(i+r*2)%6],.56,.32,(x,y-.0,1.06));caixa(az if (i+r)%2 else ou,(.5,.01,.01),(x,y-.31,.75),chanfro=0)
     for x in(-1.4,0,1.4):caixa(az,(.03,4,.03),(x,4.4,2.7),chanfro=0)
-    for x in(-2.35,2.35):caixa(ou,(.035,.03,2.6),(x,1.53,1.3),chanfro=0)
-    placa(imagem('logo',f'{SITE}/ebcs-480.webp',1.5),.72,.80,(-2.82,1.53,1.75));placa(imagem('logo2',f'{SITE}/ebcs-480.webp',1.5),.72,.80,(2.82,1.53,1.75))
+    for x in(-2.22,2.22):caixa(ou,(.035,.03,2.6),(x,1.53,1.3),chanfro=0)
+    placa(imagem('logo',f'{SITE}/ebcs-480.webp',1.5),.60,.67,(-2.60,1.53,1.75));placa(imagem('logo2',f'{SITE}/ebcs-480.webp',1.5),.60,.67,(2.60,1.53,1.75))
     luz('AREA',(-2.5,-4,3.6),(0,0,1.1),260,(1,.84,.62),1.6);luz('AREA',(3,-3.6,3),(.6,0,1.1),170,(.7,.82,1),1.6);luz('AREA',(0,1.15,2.65),(0,-.2,.6),210,(1,.62,.2),2.4);luz('AREA',(-2.6,1.2,2.2),(-.6,0,1),130,(1,.6,.2),.8);luz('AREA',(2.6,1.2,2.2),(.8,0,1),130,(1,.6,.2),.8);luz('AREA',(0,3.6,2.6),(0,3.6,.7),420,(.45,.65,1),3);soluz()
-    pe=centra(world(pose('cu_ct_pose01',0)));PE=local(pe);nox=Agente('fbi');cfm=Agente('gend');sk=Agente('seal');ty=Agente('ava')
-    cfm.raiz.location=(.52,-.02,0);sk.raiz.location=(1.22,.42,0);sk.raiz.rotation_euler=(0,0,-math.pi/2-.55);ty.raiz.location=(-1.25,.85,0);ty.raiz.rotation_euler=(0,0,-math.pi/2+.35)
-    p=Po([ou],34,(-3,3),(-1,1.2),3,L,(.003,.008));TR=[i for i in desc('spine_0')];V=1.42;ta=1.95;xf=-.40
-    cam=camera((0,-6.6,1.5),(0,0,1.68),45)
-    def soco(W,g,alvo,z=1):
-        U=W.copy();alcanca(U,'arm_upper_R','arm_lower_R','hand_R',alvo,(-.1,-.9,-.6));mao(U,'R',(1,.12,.02),(0,1,-.1))
-        for d in('index','middle','ring','pinky'):
-            for j in(0,1,2):roda(U,f'finger_{d}_{j}_R',eixo((0,0,1),1.25))
-        return world(mix(local(W),local(U),g))
+    from gestos import *
+    class Gente:
+        """Agente com lugar e direção no mundo; as contas do corpo ficam no espaço dele."""
+        def __init__(s,k,x,y,g,origem=(0,0)):s.a=Agente(k);s.g=math.radians(g);c,q=math.cos(s.g),math.sin(s.g);s.p=np.array([x-(c*origem[0]-q*origem[1])*K,y-(q*origem[0]+c*origem[1])*K]);s.a.raiz.location=(*s.p,0);s.a.raiz.rotation_euler=(0,0,s.g)
+        def dentro(s,p):d=np.array(p[:2])-s.p;c,q=math.cos(s.g),math.sin(s.g);return np.array([c*d[0]+q*d[1],-q*d[0]+c*d[1],p[2]])/K
+        def fora(s,v):c,q=math.cos(s.g),math.sin(s.g);return np.array([s.p[0]+(c*v[0]-q*v[1])*K,s.p[1]+(q*v[0]+c*v[1])*K,v[2]*K])
+        def rumo(s,d):c,q=math.cos(s.g),math.sin(s.g);return np.array([c*d[0]+q*d[1],-q*d[0]+c*d[1],d[2]])
+    # As duas caminhadas terminam no lugar marcado, com o pé plantado.
+    nox=Gente('fbi',-1.13,-.18,0,(52,13));cfm=Gente('gend',-.24,-.02,180+20);sk=Gente('seal',1.30,-.10,196,(62,-32));ty=Gente('ava',.80,.62,-58)
+    TR=desc('spine_0');p=Po([ou],34,(-3,3),(-1,1.2),3,L,(.003,.008));cam=camera((0,-6.6,1.5),(0,0,1.68),44)
+    M1=np.array([-.70,-.17,1.16]);M2=np.array([1.00,.18,1.31])
+    def aperta(ag,W,g,m,d,punho,S='R'):
+        d=np.array([*d,0.])/np.linalg.norm(d);lado=np.array([-d[1],d[0],0]);a=m-d*(.108 if punho else .078)-lado*(0 if punho else .020)
+        return leva(W,S,ag.dentro(a),g,ag.rumo(d+np.array([0,0,.10])),ag.rumo(-np.array([0,0,1.])*1+lado*.25 if punho else lado),(-.2,-.5 if S=='R' else .5,-1),1 if punho else .30,.55 if punho else .12)
+    D1=np.array([1.,.03]);D2=np.array([-.50,.86])
     def quadro(t):
-        # Nox chega andando, para e cumprimenta.
-        ph=(t*V/2.35+.15)%1;an=1-suave(t,ta-.25,ta+.2);l=PE.copy();wk=pose('walk_n_knife',ph);perna=[i for i in range(len(N)) if i not in TR];l=mix(PE,wk,an,perna);W=world(l);x=pos(W,'pelvis');W[:,:2,3]-=x[:2]
-        if an>0:
-            q=.42*an*math.cos(w2*(ph-.3));roda(W,'arm_upper_L',eixo((0,1,0),q));roda(W,'arm_upper_R',eixo((0,1,0),-q));roda(W,'arm_lower_R',eixo((0,1,0),-.25*an));roda(W,'arm_lower_L',eixo((0,1,0),-.25*an))
-        d=min(t,ta);xx=xf-V*(ta-d)-.0;nox.raiz.location=(xx,-.05,0);giraf=-.95*suave(t,3.3,4.1);nox.raiz.rotation_euler=(0,0,giraf-.0)
-        g=suave(t,2.05,2.5)*(1-suave(t,2.95,3.3));mid=np.array([(.06-xf)/K,-1.0,47.])
-        W=soco(W,g,mid-np.array([4.2,0,0])+np.array([0,2.2,0]))
-        fe=suave(t,3.2,3.7)
-        if fe>0:
-            c=pose('celebrate_ava_start',2.6+(t-3.2)*.7);y=local(W);z=y.copy();sel=[i for i in TR if N[i]!='spine_0'];z[sel,3:]=c[sel,3:];W=world(mix(y,z,fe))
-        nox.usa(W)
-        # CFM espera, cumprimenta e comemora.
-        U=pe.copy();b=.012*math.sin(2.1*t);roda(U,'spine_1',eixo((0,1,0),b));cfm.raiz.rotation_euler=(0,0,math.pi+.22+.45*suave(t,3.4,4.1));m2=np.array([(.52-.06)/K,1.0,47.]);U=soco(U,g,m2-np.array([4.2,0,0])+np.array([0,1.2,0]))
-        for ag,W0,cl,t0,at in((cfm,U,'celebrate_crasswater_idle01',.2,3.25),(sk,None,'celebrate_rouchard_idle03',1.0,2.7),(ty,None,'celebrate_goggles_idle01',.4,2.9)):
-            W=W0 if W0 is not None else pe.copy()
-            if W0 is None:roda(W,'spine_1',eixo((0,1,0),.014*math.sin(1.9*t+at)));roda(W,'head_0',eixo((0,0,1),(-.45 if ag is ty else -.35)*(1-suave(t,2.6,3.2))))
-            f=suave(t,at,at+.5)
-            if f>0:c=pose(cl,t0+(t-at)*.85);y=local(W);z=y.copy();sel=[i for i in TR if N[i]!='spine_0'];z[sel,3:]=c[sel,3:];W=world(mix(y,z,f))
-            ag.usa(W)
-        p.usa(t);mira(cam,(-.18+.36*suave(t,0,6),-6.5+.35*suave(t,1,6),1.5),(0,0,1.62))
+        g1=suave(t,1.62,2.08)*(1-suave(t,2.95,3.45));sac=.028*math.sin(w2*2.1*(t-2.1))*suave(t,2.05,2.2)*(1-suave(t,2.75,3.0));m1=M1+np.array([0,0,sac])
+        toque=suave(t,3.22,3.42);g2=suave(t,2.85,3.36)*(1-suave(t,3.85,4.35));rec=.035*suave(t,3.44,3.56)*(1-suave(t,3.6,3.85))
+        # Nox entra andando, para, aperta a mão e olha para onde o CFM aponta.
+        c=t+.45;l=pose('ct_intro_v3_deagle',c);W0=world(l);an=1-suave(c,1.75,2.35);base=pose('banner_celebrate03',.4+t*.7);l=cobre(l,base,.6+.4*suave(c,1.75,2.5),TR);W=ergue(anda(l,W0,an),1) if an>0 else ergue(world(l),1)
+        if 0<an<1:W=world(mix(world_l(base,local(W)),local(W),an,BRACO['L']+BRACO['R']))
+        W=assenta(W,poe(world(base),50,10,-14),c,2.30,'R')
+        olha(W,nox.dentro(cfm.fora([0,0,66]) if t<4.25 else (np.array([.1,1.5,1.7]))),.85*(1-.0*t));W=aperta(nox,W,g1,m1,D1,False);nox.a.usa(W)
+        # CFM abre os braços, cumprimenta e aponta para a porta.
+        f=suave(t,3.45,3.95);A=pose('banner_celebrate03',5.05+1.55*min(t,3.2)+max(0,t-3.2)*.5);Bq=pose('banner_celebrate01',3.35+(t-3.6)*.85 if t>3.6 else 3.35);W=world(mix(A,Bq,f));gp=volta_e_vai(t,4.05,5.35,.4,.5)
+        W=aperta(cfm,W,g1,m1,-D1,False)
+        if gp>0:W=leva(W,'R',cfm.dentro([-.66,.46,1.50]),gp,cfm.rumo([-.35,1,.12]),cfm.rumo([-1,-.3,-.5]),(-.3,-.6,-1),.9);curva(W,'R',-.9*gp,('index',))
+        alvo=nox.fora(pos(W0,'pelvis')+[0,0,25]);olha(W,cfm.dentro(alvo),.85);cfm.a.usa(W)
+        # Skull vem do outro lado e bate o punho com a Tyty, que já acenava.
+        c=max(0,t-.30);l=pose('ct_intro_v3_p90',c);W0s=world(l);an=1-suave(c,2.0,2.65);base=pose('ct_main_menu_elite_idle',2+t);l=cobre(l,base,.6+.4*suave(c,2.1,2.9),TR);W=ergue(anda(l,W0s,an),1) if an>0 else ergue(world(l),1)
+        if 0<an<1:W=world(mix(world_l(base,local(W)),local(W),an,BRACO['L']+BRACO['R']))
+        W=assenta(W,poe(world(base),61,-32,-70),c,2.72,'R')
+        olha(W,sk.dentro(ty.fora([0,0,66])),.8);m2=M2.copy();e2=np.array([*D2,0])*rec;W=aperta(sk,W,g2,m2-e2,D2,True,'L');sk.a.usa(W)
+        W=world(pose('banner_celebrate01',.95+t*.92 if t<3.0 else 3.71+(t-3.0)*.16));W=aperta(ty,W,g2,m2+e2,-D2,True);olha(W,ty.dentro(sk.fora(pos(W0s,'pelvis')+[0,0,25])),.8);ty.a.usa(W)
+        p.usa(t);mira(cam,(-.14+.28*suave(t,0,6),-5.75+.40*suave(t,.3,6),1.42),(0,0,1.50-.03*suave(t,.3,6)))
 elif CENA=='premio':
     L=6;s=cena(1200,960,AM,(.006,.006,.008));elenco=[('seal','crasswater_idle04',0,.10,2.7),('gend','rouchard_idle03',0,.06,0),('fbi',None,0,0,0),('diver','goggles_idle04',.5,-.06,3.1),('ava','muhlik_idle01',.5,-.12,4.3)];G=[]
     for i,(k,c,t0,r,f) in enumerate(elenco):a=Agente(k);a.raiz.location=((i-2)*.87,0 if i==2 else .22 if i in(1,3) else .1,0);a.raiz.rotation_euler=(0,0,-math.pi/2+r);G.append((a,c,t0,f))
