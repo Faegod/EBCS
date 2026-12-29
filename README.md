@@ -174,6 +174,7 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
 - `journey.css` e `journey.js` controlam a navegação e a reprodução das etapas. `scenes.js` desenha a lista, a distribuição das caixas, o sorteio e a premiação. `tournament.js` anima os pontos, as semifinais e a final.
+- `partida.js` mostra a tela **Partida encontrada** só na primeira visita, enquanto a abertura carrega. As vagas acompanham o carregamento e a tela sai sozinha em cerca de dois segundos, ou na hora com clique, toque, tecla ou rolagem. Ela não aparece com movimento reduzido nem em links diretos para uma seção. Para ver de novo, abra `index.html?partida`.
 - `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
 - `glacon.css` e `glacon.js` cuidam da seção A Glacon: abas da arena e das regras, fichas de cada item e controles do 3D. As fichas ficam em `index.html`, dentro de `.fichas`, e o painel do 3D lê os textos de lá. Para mudar uma especificação ou regra, edite só o HTML.
 - `glacon/` guarda o 3D interativo. `cena.js` só é baixado quando a seção chega perto da tela. Com economia de dados, espera um toque. Sem WebGL, ficam a imagem e a ficha em texto.

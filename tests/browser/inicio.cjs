@@ -135,6 +135,42 @@ const foco=p=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().estado.
 const itens=p=>p.locator('.ponto3d').allTextContents()
 const abre=(p,nome)=>p.locator('.ponto3d',{hasText:nome}).evaluate(b=>b.click())
 
+test('Partida encontrada • só na primeira visita, sai sozinha e aceita toque',async t=>{
+  const {page,errors,missing}=await open(t)
+  const tela=p=>p.locator('.partida').count()
+  const p=await page({viewport:{width:390,height:844}})
+  // Sozinha: enche as dez vagas, some e devolve a abertura da página.
+  await p.waitForSelector('.partida',{state:'detached',timeout:5000})
+  assert.equal(await p.evaluate(()=>document.documentElement.className.includes('na-partida')),false)
+  assert.ok(await p.getByRole('heading',{level:1}).isVisible())
+  await p.reload()
+  assert.equal(await tela(p),0,'voltou na segunda visita')
+  // Pedida de novo pelo endereço: o botão aceita e abre na hora.
+  const inicio=p.url()
+  await p.goto(inicio+'?partida',{waitUntil:'commit'})
+  await p.locator('.partida button').click()
+  assert.equal(await p.locator('.partida b').textContent(),'10')
+  await p.waitForSelector('.partida',{state:'detached',timeout:1500})
+  // Pelo teclado, e sem segurar a página se a foto da abertura não chegar.
+  await p.goto(inicio+'?partida',{waitUntil:'commit'})
+  await p.waitForSelector('.partida')
+  await p.keyboard.press('Tab')
+  await p.waitForSelector('.partida',{state:'detached',timeout:1500})
+  await p.route('**/ct-brasilia*',()=>{})
+  await p.goto(inicio+'?partida',{waitUntil:'commit'})
+  await p.waitForSelector('.partida')
+  await p.waitForSelector('.partida',{state:'detached',timeout:4000})
+  // Movimento reduzido e link direto para uma seção entram sem a tela.
+  assert.equal(await tela(await page({reducedMotion:'reduce'})),0)
+  await p.unroute('**/ct-brasilia*')
+  await p.evaluate(()=>localStorage.clear())
+  await p.goto('about:blank')
+  await p.goto(inicio+'#glacon')
+  assert.equal(await tela(p),0)
+  assert.deepEqual(errors,[])
+  assert.deepEqual(missing,[])
+})
+
 test('Glacon em 3D • arena, peças, periféricos e teclado',async t=>{
   const {page,errors,missing}=await open(t)
   const p=await page({viewport:{width:1280,height:800},reducedMotion:'reduce'})
