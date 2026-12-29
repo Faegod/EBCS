@@ -32,17 +32,19 @@
 .ac-name{font:600 26px/1.15 Barlow,Impact,sans-serif}
 .ac-box:hover .ac-name{color:var(--gold)}
 .ac-champion{color:var(--gold);font-weight:600;font-size:14px;margin-top:4px}
-.ac-event{min-height:340px;justify-content:flex-end;padding:24px;isolation:isolate}
-.ac-event::before{content:"";position:absolute;inset:0;z-index:-1;background:
-  linear-gradient(transparent 10%,#0d0f11d9 68%,#0d0f11f5) , var(--cover,none) center 20%/cover no-repeat;transition:transform .5s var(--ease)}
-.ac-event:hover::before{transform:scale(1.03)}
+.ac-event{min-height:340px;justify-content:flex-end;padding:60px 24px 24px;isolation:isolate}
+.ac-cover{position:absolute;inset:0;z-index:-1;background:var(--cover,none) center 20%/cover no-repeat;transition:transform .5s var(--ease)}
+.ac-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 10%,#0d0f11d9 68%,#0d0f11f5)}
+:is(.ac-mix,.ac-lan) .ac-cover::after{background:radial-gradient(130% 75% at 0 100%,#0d0f11f0 32%,transparent 76%)}
+.ac-event:hover .ac-cover{transform:scale(1.03)}
+.ac-box video{display:block;width:100%;height:100%;object-fit:cover;object-position:inherit;pointer-events:none}
+.ac-event .ac-title{font-size:min(72px,8.6cqi);margin:.3em 0 14px;white-space:nowrap}
 .ac-event .ac-name{font-size:36px}
 .ac-event :is(time,.ac-facts){color:#d5d7d6}
 .ac-kind{position:absolute;top:20px;left:24px;padding:4px 10px;border-radius:6px;background:#0d0f11cc;color:var(--gold);font-size:13px;font-weight:600}
 .ac-campeonato{--cover:url(assets/ct-brasilia.webp)}
-.ac-mix,.ac-lan{--cover:url(assets/mix-poster.webp)}
+.ac-mix,.ac-lan{--cover:url(assets/acervo/mix.webp)}
 .ac-event.ac-table{grid-column:1/-1;min-height:0;padding:20px 24px;flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
-.ac-event.ac-table::before{display:none}
 .ac-event.ac-table .ac-name{font-size:26px}
 .ac-event.ac-table .ac-kind{display:none}
 .ac-event.ac-table::after{content:"";flex:none;width:9px;height:9px;border:solid var(--gold);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
@@ -54,7 +56,7 @@
 .ac-stage .ac-facts{margin-bottom:6px}
 .ac-stage .ac-duel strong{font-size:16px}
 .ac-grande-final{grid-column:1/-1;flex-direction:row;min-height:248px;border-color:#e7c47f66;background:linear-gradient(100deg,#e7c47f14,transparent 60%),var(--surface)}
-.ac-grande-final .ac-photo{flex:0 0 42%;height:auto;border:0;background:url(assets/taca-poster.webp) center 12%/cover}
+.ac-grande-final .ac-photo{flex:0 0 42%;height:auto;border:0;background:url(assets/acervo/final.webp) center/cover}
 .ac-grande-final .ac-info{flex:1;justify-content:center;padding:24px 32px}
 .ac-grande-final .ac-name{font-size:36px;color:var(--gold)}
 .ac-grande-final .ac-duel{font-size:18px;padding-top:14px;grid-template-columns:auto auto auto;justify-content:start;gap:16px}
@@ -110,10 +112,11 @@
 }
 @container(max-width:660px){
   .ac-events,.ac-stages{grid-template-columns:minmax(0,1fr);gap:16px}
-  .ac-event{min-height:260px;padding:20px}
+  .ac-event{min-height:260px;padding:56px 20px 20px}
   .ac-event.ac-table{padding:20px}
   .ac-kind{top:16px;left:20px}
   .ac-event .ac-name{font-size:30px}
+  .ac-event .ac-title{font-size:min(58px,20cqi);margin-bottom:12px}
   .ac-photo{height:104px}
   .ac-grande-final{flex-direction:column}
   .ac-grande-final .ac-photo{flex:none;height:184px}
@@ -132,8 +135,8 @@
   .ac-tools>input{width:100%}
 }
 @media(prefers-reduced-motion:reduce){
-  .ac-box,.ac-box *,.ac-event::before{transition:none}
-  .ac-box:hover,.ac-box:hover *,.ac-event:hover::before{transform:none}
+  .ac-box,.ac-box *{transition:none}
+  .ac-box:hover,.ac-box:hover *{transform:none}
 }
 
 /* Mantém a estatística escolhida visível na tabela compacta. */

@@ -68,6 +68,7 @@ function publicServer(original,owner) {
     'acervo.js','acervo.css','central-dados.js','ranking-data.js','draft-mvp.js','draft-mvp.css','mvp-engine.js',
     'arena.css','partidas.css','motion.css','arena.js','motion.js','atmosfera.js','assets/ct-brasilia.webp',
     'assets/mix-poster.webp','assets/taca-poster.webp',
+    'assets/acervo/mix.webp','assets/acervo/mix.mp4','assets/acervo/final.webp','assets/acervo/final.mp4',
     'assets/ebcs-160.webp','assets/anton.woff2','assets/display.woff2','assets/inter.woff2'])
   return http.createServer((req,res)=>{
     res.setHeader('Cache-Control','no-store')

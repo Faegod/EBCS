@@ -49,30 +49,30 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
 .hero .wrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:clamp(308px,27.5vw,428px);padding-block:32px}
 .hero-kicker{gap:10px;font-size:14px;font-weight:600;letter-spacing:.085em;text-transform:uppercase}
 .hero-kicker svg{stroke:none;fill:var(--gold);width:28px}
-.hero h1{
+:is(.hero h1,.ac-title){
   position:relative;display:grid;margin:calc(12px + .22em) 0 24px;row-gap:.2em;
   font:400 clamp(68px,7.8vw,124px)/1.02 Anton,Impact,sans-serif;
   text-transform:uppercase;letter-spacing:.012em
 }
-.hero h1 span{
+:is(.hero h1,.ac-title) span{
   color:var(--face,var(--ink));
   --metal:#fffef7 9%,#f4f3eb 43%,#c6bcae 60%,#fcf7eb 91%;
   --rim:#908474;--depth:#514539;--light:#fff0cd2e;
   filter:drop-shadow(0 .024em var(--rim)) drop-shadow(0 .032em var(--depth))
     drop-shadow(0 .06em .055em #000b) drop-shadow(0 0 .16em var(--light))
 }
-.hero h1 span+span{
+:is(.hero h1,.ac-title) span+span{
   letter-spacing:.084em;margin-right:-.084em;
   --face:var(--gold);
   --metal:#fff7ce 9%,#ffd77c 39%,#eaa13d 58%,#f9be5a 74%,#ffeb9e 92%;
   --rim:#b96b21;--depth:#63310d;--light:#ffaf3f55
 }
 /* As duas voltas do fio passam por trás e pela frente de BootCamp. */
-.hero .lights{
+:is(.hero,.ac-title) .lights{
   position:absolute;inset:0 auto auto 0;width:4.12em;height:1.02em;
   overflow:visible;pointer-events:none;stroke:none
 }
-.hero .lights:last-child{z-index:1}
+:is(.hero,.ac-title) .lights:last-child{z-index:1}
 .lights .cord{stroke:#081914;stroke-width:3.6;filter:drop-shadow(0 1px 1px #0008)}
 .lights .cord-edge{stroke:#54816b;stroke-width:.85;transform:translateY(-.7px)}
 .lights .red{color:#ff1728;--delay:-.32s}
@@ -80,10 +80,10 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
 .lights .blue{color:#169aff;--delay:-.98s}
 .lights .gold{color:#ffae0c;--delay:-2.51s}
 .lights .pink{color:#ff45bf;--delay:-1.43s}
-@media(forced-colors:active){.hero .lights{display:none}}
+@media(forced-colors:active){:is(.hero,.ac-title) .lights{display:none}}
 @supports (background-clip:text){
   @media(forced-colors:none){
-    .hero h1::after{
+    :is(.hero h1,.ac-title)::after{
       content:"";position:absolute;z-index:1;pointer-events:none;
       top:2.18em;left:3.9em;translate:-50% -50%;width:1em;height:.34em;
       background:
@@ -92,7 +92,7 @@ img.team-emblem:is([src="times/5.jpg"],[src="times/6.jpg"]){filter:brightness(0)
         radial-gradient(ellipse 10% 29% at center,#fff 5%,#fff4d9ad 24%,transparent),
         radial-gradient(ellipse 42% 50% at center,#ffe3a96e,transparent)
     }
-    .hero h1 > span{
+    :is(.hero h1,.ac-title) > span{
       background-image:linear-gradient(112deg,transparent 41%,#fffce7 49%,transparent 57%),linear-gradient(174deg,var(--metal));
       background-size:260% 100%,100% 100%;background-clip:text;color:transparent;
       -webkit-text-stroke:.006em #fff8d2a6

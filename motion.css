@@ -5,13 +5,13 @@
     transform-origin: 74% 36%;
     animation: arena-camera 940ms var(--arena-ease) backwards;
   }
-  .hero h1 > span {
+  :is(.hero h1,.ac-title) > span {
     animation: arena-title 620ms var(--arena-ease) 60ms backwards,
       arena-reflection 1100ms ease-in-out 440ms backwards;
   }
-  .hero h1 > span + span { animation-delay: 145ms, 520ms }
-  .hero h1::after { animation: arena-glint 720ms ease-out 995ms backwards }
-  .hero .lights { animation: arena-title 620ms var(--arena-ease) 60ms backwards }
+  :is(.hero h1,.ac-title) > span + span { animation-delay: 145ms, 520ms }
+  :is(.hero h1,.ac-title)::after { animation: arena-glint 720ms ease-out 995ms backwards }
+  :is(.hero,.ac-title) .lights { animation: arena-title 620ms var(--arena-ease) 60ms backwards }
   .lights .shine { animation: pisca 3s ease-in-out var(--delay,0s) infinite }
   @keyframes pisca {
     0%, 18%, 48%, 74%, 100% { opacity: 1 }

@@ -26,6 +26,8 @@ Para montar o instalador em Windows x64 com Node 26, compilador do .NET Framewor
 
 O Acervo mostra os eventos em caixas, do mais novo ao mais antigo. Um campeonato abre as rodadas, a semifinal e a grande final. Um mix abre as partidas direto. As tabelas sem data ficam em **Stats de mix antigos**. Cada tela tem endereço próprio, como `draft.html#acervo/2026-12-27-bootcamp-natalino/rodada-1`.
 
+As cenas do Acervo (`assets/acervo/`) usam agentes e comemorações do próprio CS2, que pertencem à Valve. A taça, a mesa e a iluminação são da EBCS. Para refazer, entre em `tools/acervo-3d` e rode, nesta ordem, `node exporta.mjs "D:\Replay CS2"`, `python converte.py`, `blender -b -P final.py`, `blender -b -P mix.py` e `blender -b -P filme.py -- final 132 final.mp4`. A leitura não altera a pasta do jogo. Os vídeos rodam só à vista e ficam parados com movimento reduzido ou economia de dados.
+
 Abra o [Acervo](draft.html#acervo), escolha uma partida e selecione **Assistir em 3D** ou **Assistir em 2D**. As mesmas opções aparecem na súmula do jogo. O player funciona no computador e no celular, sem programa auxiliar, em Ancient, Anubis, Cache, Dust II, Inferno, Mirage e Nuke.
 
 - **3D e 2D completos:** partidas com demo publicada em `replay/partidas/`. As posições, a mira, os tiros, as granadas e a C4 vêm da demo. As poses são recriadas a partir dos movimentos.

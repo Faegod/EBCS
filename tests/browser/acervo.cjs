@@ -68,12 +68,33 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
   await p.locator('.ac-warning button').press('Enter')
   await p.locator('.ac-event').nth(3).waitFor()
   // Do mais novo ao mais antigo, com as tabelas sem data no fim.
-  const boxes=await p.locator('.ac-event .ac-name').allInnerTexts()
+  const boxes=await p.locator('.ac-event').evaluateAll(all=>all.map(box=>box.querySelector('.ac-title')
+    ? [...box.querySelectorAll('.ac-title > span')].map(part=>part.textContent).join(' ') : box.querySelector('.ac-name').textContent))
   assert.deepEqual(boxes,['Mix de teste','BootCamp Natalino','Mix na Glacon','Stats de mix antigos'])
   for(const width of widths) {
     await resize(width)
     await layout('eventos')
+    // O título da abertura, com as luzes, cabe na caixa sem quebrar.
+    assert.equal(await p.locator('.ac-campeonato .ac-title .lights').count(),2)
+    assert.ok(await p.evaluate(()=>{
+      const box=document.querySelector('.ac-campeonato'), limit=box.getBoundingClientRect().right
+      return [...box.querySelectorAll('.ac-title > span')].every(part=>part.getClientRects().length===1 && part.getBoundingClientRect().right<limit)
+    }),'O título não coube em '+width+'px')
   }
+  // As cenas ficam paradas com movimento reduzido e rodam à vista nos demais casos.
+  const playing=()=>p.locator('.ac-mix video').last().evaluate(async video=>{
+    video.scrollIntoView({block:'center'})
+    for(let i=0;i<30 && !video.currentTime;i++) await new Promise(done=>setTimeout(done,100))
+    return !video.paused && video.currentTime>0
+  })
+  assert.equal(await playing(),false)
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.reload()
+  await p.locator('.ac-event').nth(3).waitFor()
+  assert.equal(await playing(),true)
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.reload()
+  await p.locator('.ac-event').nth(3).waitFor()
   // Campeonato em rodadas, com endereço, foco e botão Voltar.
   await p.locator('.ac-campeonato').press('Enter')
   assert.match(p.url(),/#acervo\/2026-12-27-bootcamp-natalino$/)

@@ -288,13 +288,22 @@
   }
   const mapsOf=games=>unique(games.map(g=>g.map));
   const art=name=>window.mixMaps?.art(name) || '';
+  const film=(name,style)=>`<span class="${style}" aria-hidden="true">${name ? `<video muted loop playsinline disablepictureinpicture tabindex="-1" preload="none" src="assets/acervo/${name}.mp4"></video>` : ''}</span>`;
+  // O título com as luzes é o da abertura da página, guardado antes que outra competição o troque.
+  const opening=document.getElementById('event-title')?.cloneNode(true);
+  function titleOf(event) {
+    if (opening?.getAttribute('aria-label')!==event.title) return `<strong class="ac-name">${text(event.title)}</strong>`;
+    const copy=opening.cloneNode(true);
+    if (document.querySelector('.hero #lamp')) copy.querySelectorAll('defs').forEach(node=>node.remove());
+    return `<strong class="ac-title">${copy.innerHTML}</strong>`;
+  }
   function eventBox(event) {
     const maps=mapsOf(event.games);
     const facts=event.kind==='table' ? [plural(event.games.length,'tabela','tabelas'),'sem data confirmada']
       : [plural(event.games.length,'partida','partidas'),maps.length>2 ? maps.length+' mapas' : maps.join(' e ')];
-    return `<span class="ac-kind">${text(kindName[event.kind])}</span>
+    return `${event.kind==='table' ? '' : film(event.kind==='campeonato' ? '' : 'mix','ac-cover')}<span class="ac-kind">${text(kindName[event.kind])}</span>
       <span class="ac-info">${event.date ? `<time datetime="${text(event.date.slice(0,10))}">${text(when(event))}</time>` : ''}
-        <strong class="ac-name">${text(event.title)}</strong>
+        ${titleOf(event)}
         <span class="ac-facts">${text(facts.filter(Boolean).join(' · '))}</span>
         ${event.champion ? `<span class="ac-champion">Campeão: <bdi>${text(event.champion)}</bdi></span>` : ''}</span>`;
   }
@@ -302,7 +311,7 @@
     const maps=mapsOf(games);
     const playoff=!!games[0].series;
     const champion=id==='grande-final' && games[0].champion;
-    return `<span class="ac-photo">${id==='grande-final' ? '' : maps.slice(0,3).map(art).join('')}</span>
+    return `${id==='grande-final' ? film('final','ac-photo') : `<span class="ac-photo">${maps.slice(0,3).map(art).join('')}</span>`}
       <span class="ac-info"><strong class="ac-name">${text(name)}</strong>
         <span class="ac-facts">${text([maps.join(', '),playoff && games[0].format>1 ? 'melhor de '+games[0].format : '',plural(games.length,'partida','partidas')].filter(Boolean).join(' · '))}</span>
         ${(playoff ? series(games) : games).map(duel).join('')}
@@ -426,6 +435,16 @@
       if (stage) stageScreen(event,stage);
       else if (event) eventScreen(event);
       else home();
+      films();
+    }
+    // As cenas só rodam à vista e respeitam movimento reduzido e economia de dados.
+    let watcher;
+    function films() {
+      watcher?.disconnect();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+      watcher=new IntersectionObserver(rows=>rows.forEach(({target,isIntersecting})=>
+        isIntersecting ? target.play().catch(()=>{}) : target.pause()),{threshold:.2});
+      list.querySelectorAll('video').forEach(node=>watcher.observe(node));
     }
     function go(target) {
       const previous=path;
