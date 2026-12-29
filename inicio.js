@@ -1,4 +1,4 @@
-// Partículas, luz e placar da página inicial. Tudo para fora da tela, em segundo plano,
+// Partículas e luz da página inicial. Tudo para fora da tela, em segundo plano,
 // com movimento reduzido ou com economia de dados.
 (() => {
   'use strict';
@@ -128,7 +128,7 @@
   photo.style.transition = 'transform .5s cubic-bezier(.2,.7,.2,1)';
 
   // Luz que segue o mouse nos cartões.
-  document.querySelectorAll('.cartao,.tipo,.glossario div').forEach(card => {
+  document.querySelectorAll('.tipo').forEach(card => {
     card.addEventListener('pointermove', event => {
       if (!fine.matches) return;
       const box = card.getBoundingClientRect();
@@ -149,44 +149,7 @@
           {duration:700,delay:i * 90,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}));
       }
     }, {rootMargin:'0px 0px -12% 0px'});
-    document.querySelectorAll('.passos,.tipos,.glossario,.prices').forEach(group => groups.observe(group));
-  }
-
-  // Placar de exemplo: o HTML já traz o resultado, a animação só conta como se chega nele.
-  const board = document.querySelector('.placar');
-  const sequence = '12112212112122112112211'.split('');
-  const pips = board.querySelector('.placar-rounds');
-  const numbers = board.querySelectorAll('.placar-numeros b');
-  pips.innerHTML = '<i></i>'.repeat(24);
-  let step = sequence.length, clock;
-  function score(count) {
-    const played = sequence.slice(0,count);
-    [...pips.children].forEach((pip,i) => { pip.className = i < count ? (played[i] === '1' ? 'um' : 'dois') : ''; });
-    numbers.forEach(number => {
-      const total = String(played.filter(side => side === number.dataset.lado).length);
-      if (number.textContent === total) return;
-      number.textContent = total;
-      number.classList.remove('bate');
-      void number.offsetWidth;
-      number.classList.add('bate');
-    });
-  }
-  score(step);
-  function run() {
-    step = step >= sequence.length ? 0 : step + 1;
-    score(step);
-    clock = setTimeout(run, step === sequence.length ? 4200 : step === 12 ? 1100 : 300);
-  }
-  if (watch) {
-    let seen = false;
-    const sync = () => {
-      clearTimeout(clock);
-      if (seen && !document.hidden && !calm()) clock = setTimeout(run,600);
-      else { step = sequence.length; score(step); }
-    };
-    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; sync(); },{threshold:.3}).observe(board);
-    document.addEventListener('visibilitychange',sync);
-    reduced.addEventListener('change',sync);
+    document.querySelectorAll('.minuto,.tipos,.prices').forEach(group => groups.observe(group));
   }
 
   // Confete quando o visitante troca o formato e o prêmio muda.

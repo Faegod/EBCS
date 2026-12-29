@@ -5,26 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c0d0e">
   <title>EBCS — Elite Brasiliense de Counter-Strike</title>
-  <meta name="description" content="Counter-Strike 2 presencial toda segunda e quinta na Glacon, em Brasília. Entenda o jogo, veja como funciona uma noite de mix e conheça os campeonatos da EBCS.">
+  <meta name="description" content="Counter-Strike 2 presencial toda segunda e quinta na Glacon, em Brasília. Venha sem time, entre no sorteio, conheça a arena em 3D e veja como são os mixs e campeonatos da EBCS.">
   <link rel="icon" href="assets/ebcs-160.webp">
   <link rel="preload" as="image" href="assets/ct-brasilia.webp">
-  <link rel="stylesheet" href="style.css?v=inicio1">
-  <link rel="stylesheet" href="mix.css?v=inicio1">
-  <link rel="stylesheet" href="journey.css?v=inicio1">
+  <link rel="stylesheet" href="style.css?v=glacon1">
+  <link rel="stylesheet" href="mix.css?v=glacon1">
+  <link rel="stylesheet" href="journey.css?v=glacon1">
   <link rel="stylesheet" href="eventos-glacon.css">
-  <link rel="stylesheet" href="inicio.css?v=inicio1">
+  <link rel="stylesheet" href="inicio.css?v=glacon1">
+  <link rel="stylesheet" href="glacon.css?v=glacon1">
   <script src="listas-api.js" defer></script>
   <script src="eventos-glacon.js" defer></script>
   <script src="acesso.js"></script>
-  <script src="main.js?v=inicio1" defer></script>
-  <script src="mix.js?v=inicio1" defer></script>
-  <script src="tournament.js?v=inicio1" defer></script>
-  <script src="scenes.js?v=inicio1" defer></script>
-  <script src="journey.js?v=inicio1" defer></script>
-  <script src="inicio.js?v=inicio1" defer></script>
+  <script src="main.js?v=glacon1" defer></script>
+  <script src="mix.js?v=glacon1" defer></script>
+  <script src="tournament.js?v=glacon1" defer></script>
+  <script src="scenes.js?v=glacon1" defer></script>
+  <script src="journey.js?v=glacon1" defer></script>
+  <script src="inicio.js?v=glacon1" defer></script>
+  <script src="glacon.js?v=glacon1" defer></script>
 </head>
 <body id="inicio">
-<a class="skip" href="#jogo">Pular para o conteúdo</a>
+<a class="skip" href="#ebcs">Pular para o conteúdo</a>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
   <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
@@ -41,7 +43,8 @@
       <a href="draft.html">BootCamp Natalino</a>
       <a href="draft.html#mvp">MVP</a>
       <a href="draft.html#acervo">Acervo</a>
-      <a href="#jogo">O jogo</a>
+      <a href="#ebcs">A EBCS</a>
+      <a href="#glacon">A Glacon</a>
       <a href="#mix">Como funciona</a>
       <a href="#formatos">Formatos</a>
       <a href="#encontros">Onde jogar</a>
@@ -57,9 +60,9 @@
     <div class="wrap intro">
       <div class="kicker"><i aria-hidden="true"></i>Elite Brasiliense de Counter-Strike</div>
       <h1 id="headline">O Counter-Strike<br>de <span>Brasília</span></h1>
-      <p>Toda segunda e quinta, a gente se junta na Glacon pra jogar CS2 cara a cara. Você não precisa ter time. E se nunca viu o jogo, começa por aqui.</p>
+      <p>Toda segunda e quinta, a gente se junta na Glacon pra jogar CS2 cara a cara. Você não precisa ter time: é só chegar, entrar no sorteio e jogar.</p>
       <div class="chamadas">
-        <a class="action primary" href="#jogo">Entenda o jogo <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="action primary" href="#ebcs">Conheça a EBCS <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
         <a class="action vazado" href="#mix">Como é uma noite de mix</a>
       </div>
     </div>
@@ -67,56 +70,45 @@
       <div><svg class="icon" aria-hidden="true"><use href="#pin"/></svg> Glacon, Brasília — DF</div>
       <div><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg> Segundas e quintas</div>
       <div><svg class="icon" aria-hidden="true"><use href="#clock"/></svg> 19h às 00h</div>
-      <a href="#jogo"><span class="mouse"></span> Role para explorar</a>
+      <a href="#ebcs"><span class="mouse"></span> Role para explorar</a>
     </div>
   </section>
   <section id="eventos-glacon" hidden></section>
-  <section id="jogo" class="section jogo" aria-labelledby="jogo-title">
+  <section id="ebcs" class="section jogo" aria-labelledby="ebcs-title">
     <div class="wrap jogo-topo reveal">
       <div>
-        <div class="eyebrow">Nunca jogou?</div>
-        <h2 id="jogo-title">O jogo em<br>um minuto</h2>
+        <div class="eyebrow">Muito prazer</div>
+        <h2 id="ebcs-title">A EBCS em<br>um minuto</h2>
       </div>
-      <p>Counter-Strike 2, ou só CS, é um jogo de tiro em equipe para computador. São cinco pessoas contra cinco. Um time ataca, o outro defende, e quem joga junto ganha de quem só tem mira.</p>
+      <p>A EBCS junta a galera do Counter-Strike de Brasília pra jogar presencial. Você não precisa de time: a gente sorteia um pra você, com todos no mesmo nível, e a noite termina com um campeão premiado.</p>
     </div>
     <div class="versus lan-art">
       <video class="lan-video" id="versus-video" width="1600" height="720" poster="assets/inicio/versus.webp" src="assets/inicio/versus.mp4" preload="none" muted loop playsinline aria-hidden="true"></video>
       <div class="versus-placa" aria-hidden="true"><b>5</b><i>×</i><b>5</b></div>
-      <p class="lado ataque"><strong>Ataque</strong> leva a bomba</p>
-      <p class="lado defesa"><strong>Defesa</strong> protege o mapa</p>
       <button type="button" class="lan-toggle" aria-controls="versus-video" aria-label="Reproduzir animação dos dois times" data-nome="animação dos dois times" hidden>
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="m7 4 12 8-12 8Z"/><path class="pause" d="M8 5v14M16 5v14"/></svg>
         </button>
     </div>
-    <ol class="wrap passos">
-      <li class="cartao ataque">
-        <div class="cartao-cena lan-art">
-        <video class="lan-video" id="ataque-video" width="960" height="720" poster="assets/inicio/ataque.webp" src="assets/inicio/ataque.mp4" preload="none" muted loop playsinline aria-hidden="true"></video>
-        <button type="button" class="lan-toggle" aria-controls="ataque-video" aria-label="Reproduzir animação do ataque" data-nome="animação do ataque" hidden>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="m7 4 12 8-12 8Z"/><path class="pause" d="M8 5v14M16 5v14"/></svg>
-        </button>
-        </div>
-        <h3>Plantar a bomba</h3>
-        <p>O ataque precisa chegar a um dos dois pontos marcados no mapa, o A ou o B, e plantar a bomba. Depois é segurar até ela explodir.</p>
+    <ol class="wrap minuto">
+      <li>
+        <div class="minuto-cena" aria-hidden="true"><i class="cara chega" style="--x:4;--y:1"></i><i class="vaga"></i><i class="vaga"></i><i class="vaga"></i><i class="vaga"></i></div>
+        <h3>Venha sozinho</h3>
+        <p>Não precisa de time nem de conhecer alguém. Garanta sua vaga na lista e apareça.</p>
       </li>
-      <li class="cartao defesa">
-        <div class="cartao-cena lan-art">
-        <video class="lan-video" id="defesa-video" width="960" height="720" poster="assets/inicio/defesa.webp" src="assets/inicio/defesa.mp4" preload="none" muted loop playsinline aria-hidden="true"></video>
-        <button type="button" class="lan-toggle" aria-controls="defesa-video" aria-label="Reproduzir animação da defesa" data-nome="animação da defesa" hidden>
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="m7 4 12 8-12 8Z"/><path class="pause" d="M8 5v14M16 5v14"/></svg>
-        </button>
-        </div>
-        <h3>Impedir ou desarmar</h3>
-        <p>A defesa segura os dois pontos até o tempo acabar. Se a bomba for plantada, ainda dá pra desarmar. É aí que a sala inteira prende a respiração.</p>
+      <li>
+        <div class="minuto-cena" aria-hidden="true"><i class="cara chega" style="--x:4;--y:1"></i><i class="cara" style="--x:3;--y:0"></i><i class="cara" style="--x:0;--y:0"></i><i class="cara" style="--x:1;--y:1"></i><i class="cara" style="--x:4;--y:0"></i></div>
+        <h3>Ganhe um time</h3>
+        <p>Você entra num time sorteado de acordo com a sua habilidade, do iniciante ao mais experiente.</p>
       </li>
-      <li class="cartao placar">
-        <div class="cartao-cena" aria-hidden="true">
-          <div class="placar-numeros"><b data-lado="1">13</b><i>×</i><b data-lado="2">10</b></div>
-          <div class="placar-rounds"></div>
-          <div class="placar-legenda"><span>12 rounds</span><span>Troca de lado</span></div>
-        </div>
-        <h3>Chegar a 13</h3>
-        <p>Cada disputa dessas é um round e dura uns dois minutos. Depois de 12 rounds, quem atacava passa a defender. Quem ganhar 13 primeiro leva o mapa.</p>
+      <li>
+        <div class="minuto-cena niveis" aria-hidden="true"><b><i></i><i></i><i></i><i></i><i></i></b><b><i></i><i></i><i></i><i></i><i></i></b><b><i></i><i></i><i></i><i></i><i></i></b><b><i></i><i></i><i></i><i></i><i></i></b></div>
+        <h3>Jogue de igual pra igual</h3>
+        <p>Todos os times são equilibrados: cada um recebe um jogador de cada nível.</p>
+      </li>
+      <li>
+        <div class="minuto-cena premio" aria-hidden="true"><small>até</small><span>R$ 450</span></div>
+        <h3>Leve o prêmio</h3>
+        <p>O time campeão divide R$ 300 nas noites com quatro times ou R$ 450 com seis.</p>
       </li>
     </ol>
   </section>
@@ -125,7 +117,8 @@
       <div class="eyebrow">A comunidade</div>
       <h2>Da fila online<br>pra mesma mesa</h2>
       <p>Em casa, você entra numa fila e joga com gente que nunca viu. Aqui, seu time está sentado do seu lado, e o adversário está do outro lado da mesa.</p>
-      <p>A EBCS reúne jogadores de Brasília na Glacon, uma lan house com os computadores prontos pra jogar. A cada encontro os times são sorteados na hora. É daí que vem o nome <strong>mix</strong>: todo mundo misturado.</p>
+      <p>A galera da EBCS se reúne <strong>há anos</strong> pra jogar os mixs. Já virou tradição, mas a mesa nunca é fechada: <strong>todo mundo é bem-vindo</strong>, do iniciante ao profissional.</p>
+      <p>O encontro é na Glacon, uma lan house com os computadores prontos pra jogar. A cada noite os times são sorteados na hora. É daí que vem o nome <strong>mix</strong>: todo mundo misturado.</p>
       <p>Quem joga por diversão divide a mesa com profissionais. Hoje vocês disputam uma final. No próximo mix, podem estar no mesmo time.</p>
     </div>
     <div class="lan-art moldura reveal">
@@ -135,10 +128,168 @@
         </button>
     </div>
   </section>
+  <section id="glacon" class="section glacon" aria-labelledby="glacon-title">
+    <div class="wrap">
+      <div class="glacon-topo reveal">
+        <div>
+          <div class="eyebrow">Onde a gente se reúne</div>
+          <h2 id="glacon-title">A Glacon</h2>
+        </div>
+        <div class="abas" role="tablist" aria-label="Sobre a Glacon">
+          <button type="button" role="tab" id="aba-arena" aria-controls="painel-arena" aria-selected="true">A arena</button>
+          <button type="button" role="tab" id="aba-regras" aria-controls="painel-regras" aria-selected="false" tabindex="-1">Regras</button>
+        </div>
+      </div>
+      <div id="painel-arena" class="glacon-arena" role="tabpanel" aria-labelledby="aba-arena" tabindex="0">
+        <p>A Glacon é uma arena de e-sports em Taguatinga, na ativa desde 2002. O espaço já recebeu copas de Counter-Strike e até uma etapa oficial da Liga Ourocard, do Banco do Brasil.</p>
+        <p>São <strong>30 computadores iguais</strong>, divididos em três áreas. Ninguém joga em máquina melhor que a sua. É lá que a gente se encontra pra jogar os mixs e os campeonatos.</p>
+        <address><svg class="icon" aria-hidden="true"><use href="#pin"/></svg><span>Taguatinga Trade Center, QD C-01, Lotes 1/12, Sobreloja 07<br>Taguatinga Centro, Brasília, DF</span></address>
+      </div>
+      <div id="painel-regras" class="glacon-regras" role="tabpanel" aria-labelledby="aba-regras" tabindex="0" hidden>
+        <dl>
+          <div><dt>Bebidas</dt><dd>Não traga cooler nem recipiente que possa sujar a arena. Ficou com sede? Dá pra comprar bebida lá dentro.</dd></div>
+          <div><dt>Comida</dt><dd>Nada de comer na área dos computadores.</dd></div>
+          <div><dt>Cigarro</dt><dd>É proibido fumar dentro da arena. Vape e cigarro eletrônico também não podem.</dd></div>
+          <div><dt>Equipamentos</dt><dd>Não bata, chute ou danifique mesas, cadeiras e equipamentos.</dd></div>
+          <div><dt>Área dos computadores</dt><dd>Só fica quem está jogando. Não é permitido ficar ali só pra assistir.</dd></div>
+          <div><dt>Respeito</dt><dd>Racismo, homofobia ou qualquer outro preconceito leva à retirada imediata.</dd></div>
+        </dl>
+        <p class="banimento"><strong>Quebrou a regra, pode ser banido.</strong> Qualquer violação pode resultar em banimento.</p>
+      </div>
+    </div>
+    <div class="palco3d" data-estado="espera">
+      <img class="palco-capa" loading="lazy" src="glacon/capa.webp" alt="Ilustração 3D de um computador gamer com monitor, periféricos e cadeira" width="1600" height="900">
+      <canvas tabindex="0" role="img" aria-label="Setup da arena em 3D. Use as setas para girar e os botões para escolher cada item." hidden></canvas>
+      <div class="pontos"></div>
+      <div class="palco-topo" hidden>
+        <div class="modos" role="group" aria-label="O que ver em 3D">
+          <button type="button" data-modo="estudio" aria-pressed="true">O setup</button>
+          <button type="button" data-modo="arena" aria-pressed="false">Ver a arena</button>
+        </div>
+        <button type="button" class="palco-cheia" aria-label="Tela cheia" title="Tela cheia" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      </div>
+      <div class="palco-base" hidden>
+        <p class="palco-dica">Arraste para girar. Toque num item para ver a ficha.</p>
+        <div class="vistas" role="group" aria-label="Ponto de vista da arena" hidden>
+          <button type="button" data-vista="geral" aria-pressed="true">Geral</button>
+          <button type="button" data-vista="cadeira" aria-pressed="false">Da cadeira</button>
+          <button type="button" data-vista="outro" aria-pressed="false">Outro lado</button>
+          <button type="button" data-vista="fundo" aria-pressed="false">Do fundo</button>
+        </div>
+      </div>
+      <aside class="painel3d" aria-label="Ficha do item" hidden>
+        <div class="painel-barra">
+          <button type="button" class="painel-volta"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><span>Voltar</span></button>
+          <button type="button" class="painel-fecha" aria-label="Fechar ficha" title="Fechar ficha"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        </div>
+        <div class="painel-texto" aria-live="polite"></div>
+        <div class="painel-irmaos" role="group" aria-label="Ver outro item"></div>
+      </aside>
+      <div class="palco-aviso" role="status"><button type="button" class="action primary palco-liga">Abrir em 3D</button><p></p></div>
+    </div>
+    <div class="wrap">
+      <p class="palco-nota">Ilustração 3D baseada em fotos da arena.</p>
+      <details class="fichas">
+        <summary>Ver a ficha completa em texto</summary>
+        <div>
+        <article data-ficha="pc">
+          <p class="ficha-tipo">Computador</p>
+          <h4>O PC da arena</h4>
+          <p>São 30 máquinas, todas com a mesma configuração. Toque em cada peça pra ver de perto.</p>
+          <dl><div><dt>Processador</dt><dd>Intel Core i5-14400F, 14ª geração</dd></div><div><dt>Placa de vídeo</dt><dd>RTX 5060 Ti, 16 GB GDDR7</dd></div><div><dt>Memória</dt><dd>32 GB DDR4 3200 MHz, dual channel</dd></div><div><dt>Refrigeração</dt><dd>Water cooler LE300 RGB</dd></div></dl>
+        </article>
+        <article data-ficha="cpu">
+          <p class="ficha-tipo">Processador</p>
+          <h4>Intel Core i5-14400F</h4>
+          <p>O cérebro da máquina. No CS, é ele quem segura o FPS lá em cima.</p>
+          <dl><div><dt>Geração</dt><dd>14ª</dd></div><div><dt>Núcleos</dt><dd>10 (6 de desempenho e 4 de eficiência)</dd></div><div><dt>Threads</dt><dd>16</dd></div><div><dt>Velocidade</dt><dd>Até 4,7 GHz</dd></div><div><dt>Cache</dt><dd>20 MB</dd></div></dl>
+        </article>
+        <article data-ficha="gpu">
+          <p class="ficha-tipo">Placa de vídeo</p>
+          <h4>GeForce RTX 5060 Ti</h4>
+          <p>Desenha cada quadro do jogo e manda pro monitor.</p>
+          <dl><div><dt>Memória</dt><dd>16 GB</dd></div><div><dt>Tipo</dt><dd>GDDR7</dd></div><div><dt>Geração</dt><dd>RTX série 50</dd></div></dl>
+        </article>
+        <article data-ficha="ram">
+          <p class="ficha-tipo">Memória</p>
+          <h4>32 GB DDR4</h4>
+          <p>Jogo, Discord e navegador abertos ao mesmo tempo, sem engasgar.</p>
+          <dl><div><dt>Capacidade</dt><dd>32 GB</dd></div><div><dt>Velocidade</dt><dd>3200 MHz</dd></div><div><dt>Modo</dt><dd>Dual channel, dois pentes juntos</dd></div></dl>
+        </article>
+        <article data-ficha="cooler">
+          <p class="ficha-tipo">Water cooler</p>
+          <h4>LE300 RGB</h4>
+          <p>Líquido circulando pra manter o processador frio a noite inteira.</p>
+          <dl><div><dt>Radiador</dt><dd>120 mm</dd></div><div><dt>Ventoinha</dt><dd>500 a 2250 RPM</dd></div><div><dt>Bomba</dt><dd>2400 RPM</dd></div><div><dt>Iluminação</dt><dd>RGB</dd></div></dl>
+        </article>
+        <article data-ficha="monitor">
+          <p class="ficha-tipo">Monitor</p>
+          <h4>AOC 24,5" 310 Hz</h4>
+          <p>A tela se atualiza até 310 vezes por segundo. O adversário aparece mais nítido e o movimento fica liso.</p>
+          <dl><div><dt>Tamanho</dt><dd>24,5 polegadas</dd></div><div><dt>Taxa de atualização</dt><dd>310 Hz</dd></div><div><dt>Tempo de resposta</dt><dd>0,3 ms</dd></div><div><dt>Resolução</dt><dd>Full HD</dd></div></dl>
+        </article>
+        <article data-ficha="perifericos">
+          <p class="ficha-tipo">Periféricos</p>
+          <h4>Tudo pronto na mesa</h4>
+          <p>Chegou sem nada? Tem tudo aqui. Toque em cada um pra ver a ficha.</p>
+          <dl><div><dt>Teclado</dt><dd>Redragon ELF Pro</dd></div><div><dt>Mouse</dt><dd>Redragon Cobra M711</dd></div><div><dt>Headset</dt><dd>Evus F-13 Miracle</dd></div><div><dt>Mousepad</dt><dd>Redragon Flick L</dd></div><div><dt>Cadeira</dt><dd>DXRacer Gladiator Series</dd></div></dl><p class="ficha-aviso">Você pode levar seus próprios periféricos. É até recomendado: sua mira já está acostumada com eles.</p>
+        </article>
+        <article data-ficha="teclado">
+          <p class="ficha-tipo">Teclado</p>
+          <h4>Redragon ELF Pro</h4>
+          <p>Mecânico e compacto, sobra mesa pro mouse.</p>
+          <dl><div><dt>Tipo</dt><dd>Mecânico</dd></div><div><dt>Teclas</dt><dd>82</dd></div><div><dt>Switches</dt><dd>Trocáveis, sem solda</dd></div><div><dt>Iluminação</dt><dd>RGB</dd></div></dl><p class="ficha-aviso">Pode levar o seu de casa. É até recomendado.</p>
+        </article>
+        <article data-ficha="mouse">
+          <p class="ficha-tipo">Mouse</p>
+          <h4>Redragon Cobra M711</h4>
+          <p>Formato confortável e sensor que acompanha o flick.</p>
+          <dl><div><dt>Sensibilidade</dt><dd>Até 10.000 DPI</dd></div><div><dt>Botões</dt><dd>7 programáveis</dd></div><div><dt>Resposta</dt><dd>1000 Hz</dd></div><div><dt>Iluminação</dt><dd>RGB</dd></div></dl><p class="ficha-aviso">Pode levar o seu de casa. É até recomendado.</p>
+        </article>
+        <article data-ficha="headset">
+          <p class="ficha-tipo">Headset</p>
+          <h4>Evus F-13 Miracle</h4>
+          <p>Pra ouvir o passo do adversário e a call do seu time.</p>
+          <dl><div><dt>Som</dt><dd>7.1 virtual</dd></div><div><dt>Alto-falantes</dt><dd>50 mm</dd></div><div><dt>Conexão</dt><dd>USB, cabo de 2,2 m</dd></div><div><dt>Frequência</dt><dd>20 Hz a 20 kHz</dd></div><div><dt>Iluminação</dt><dd>RGB</dd></div></dl><p class="ficha-aviso">Pode levar o seu de casa. É até recomendado.</p>
+        </article>
+        <article data-ficha="mousepad">
+          <p class="ficha-tipo">Mousepad</p>
+          <h4>Redragon Flick L</h4>
+          <p>Espaço de sobra pra quem joga com sensibilidade baixa.</p>
+          <dl><div><dt>Tamanho</dt><dd>45 × 40 cm</dd></div><div><dt>Espessura</dt><dd>4 mm</dd></div><div><dt>Superfície</dt><dd>Speed, o mouse desliza fácil</dd></div><div><dt>Borda</dt><dd>Costurada</dd></div></dl><p class="ficha-aviso">Pode levar o seu de casa. É até recomendado.</p>
+        </article>
+        <article data-ficha="cadeira">
+          <p class="ficha-tipo">Cadeira</p>
+          <h4>DXRacer Gladiator Series</h4>
+          <p>Conforto pra aguentar das 19h até a final.</p>
+          <dl><div><dt>Encosto</dt><dd>Alto e reclinável</dd></div><div><dt>Apoios</dt><dd>Cabeça e lombar</dd></div><div><dt>Braços</dt><dd>Com regulagem</dd></div></dl>
+        </article>
+        <article data-ficha="ar">
+          <p class="ficha-tipo">Ar-condicionado</p>
+          <h4>Local climatizado</h4>
+          <p>Tem ar-condicionado dos dois lados da arena. Lá fora pode estar seco e quente; aqui dentro, só o jogo esquenta.</p>
+        </article>
+        <article data-ficha="vidro">
+          <p class="ficha-tipo">Vidro acústico</p>
+          <h4>Resistente ao som</h4>
+          <p>O vidro separa os dois lados da mesa. Dá pra ver o adversário comemorar, mas não dá pra ouvir a call dele.</p>
+        </article>
+        <article data-ficha="geladeira">
+          <p class="ficha-tipo">Bebidas e snacks</p>
+          <h4>Dá pra comprar lá dentro</h4>
+          <p>Energético, refrigerante, água e snacks são vendidos na própria arena. Só lembre: comer na área dos computadores não pode.</p>
+        </article>
+        </div>
+      </details>
+    </div>
+  </section>
   <section id="mix-ou-campeonato" class="section wrap" aria-labelledby="tipos-title">
-    <div class="reveal">
-      <div class="eyebrow">Dois jeitos de jogar</div>
-      <h2 id="tipos-title">Mix ou campeonato?</h2>
+    <div class="tipos-topo reveal">
+      <div>
+        <div class="eyebrow">Dois jeitos de jogar</div>
+        <h2 id="tipos-title">Mix e campeonatos</h2>
+      </div>
+      <p>Além dos mixs de toda semana, a EBCS também tem campeonatos.</p>
     </div>
     <div class="tipos">
       <article class="tipo">
@@ -159,15 +310,15 @@
         <img loading="lazy" src="assets/acervo/final.webp" alt="" width="1280" height="608">
         <div>
           <h3>Campeonato</h3>
-          <p>A edição especial, com data própria e tudo registrado: tabela, estatísticas de cada jogador e partidas pra rever em 3D.</p>
+          <p>A edição especial, com data própria. Aqui os times são feitos antes do campeonato: cada um monta o seu.</p>
           <dl>
-            <div><dt>Última edição</dt><dd>BootCamp Natalino, 27 de dezembro de 2026</dd></div>
-            <div><dt>Quem joga</dt><dd>30 pessoas em seis times</dd></div>
-            <div><dt>Primeira fase</dt><dd>Todos os times se enfrentam em cinco rodadas</dd></div>
+            <div><dt>Quando</dt><dd>Data própria, fora da agenda dos mixs</dd></div>
+            <div><dt>Quem joga</dt><dd>De 6 a 12 times</dd></div>
+            <div><dt>Times</dt><dd>Feitos antes, cada um faz o seu</dd></div>
+            <div><dt>Primeira fase</dt><dd>Todos os times se enfrentam, divididos em chaves de manhã e de tarde</dd></div>
             <div><dt>Reta final</dt><dd>Os quatro melhores vão à semifinal</dd></div>
           </dl>
           <a class="text-link" href="draft.html">Conheça o BootCamp Natalino <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="text-link" href="draft.html#acervo">Assista às partidas no Acervo <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </article>
     </div>
@@ -335,24 +486,6 @@
   </div>
 </section>
 
-  <section id="palavras" class="section palavras" aria-labelledby="palavras-title">
-    <div class="wrap">
-      <div class="reveal">
-        <div class="eyebrow">Pra não ficar perdido</div>
-        <h2 id="palavras-title">O que a galera fala</h2>
-      </div>
-      <dl class="glossario">
-        <div><dt>Round</dt><dd>Uma disputa de uns dois minutos. Um mapa tem vários.</dd></div>
-        <div><dt>Mapa</dt><dd>O cenário da partida. Mirage, Inferno e Nuke são alguns dos mais famosos.</dd></div>
-        <div><dt>Site</dt><dd>O ponto onde a bomba pode ser plantada. Todo mapa tem dois, A e B.</dd></div>
-        <div><dt>CS Rating</dt><dd>A pontuação do jogador dentro do CS2. Serve pra equilibrar os times.</dd></div>
-        <div><dt>Veto</dt><dd>A escolha antes da semifinal: cada capitão risca os mapas que não quer.</dd></div>
-        <div><dt>Clutch</dt><dd>Quando sobra um contra vários, e esse um ganha o round.</dd></div>
-        <div><dt>Ace</dt><dd>Quando uma pessoa elimina os cinco adversários no mesmo round.</dd></div>
-        <div><dt>Eco</dt><dd>O round em que o time economiza dinheiro do jogo pra comprar armas melhores no próximo.</dd></div>
-      </dl>
-    </div>
-  </section>
   <section id="encontros" class="section wrap split">
     <div class="story reveal">
       <div class="eyebrow">Onde jogar</div>

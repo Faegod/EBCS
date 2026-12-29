@@ -174,21 +174,33 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
 - `journey.css` e `journey.js` controlam a navegação e a reprodução das etapas. `scenes.js` desenha a lista, a distribuição das caixas, o sorteio e a premiação. `tournament.js` anima os pontos, as semifinais e a final.
-- `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões, placar de exemplo e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
-- As cenas 3D da página (`assets/inicio/` e `assets/acervo/mix.mp4`) rodam sem som enquanto estiverem visíveis na aba ativa. Cada uma tem seu botão de pausa. Com movimento reduzido ou economia de dados, só começam por solicitação do visitante. Se o vídeo falhar, a página exibe a capa.
+- `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
+- `glacon.css` e `glacon.js` cuidam da seção A Glacon: abas da arena e das regras, fichas do setup e controles do 3D. As fichas ficam em `index.html`, dentro de `.fichas`, e o painel do 3D lê os textos de lá. Para mudar uma especificação ou regra, edite só o HTML.
+- `glacon/` guarda o 3D interativo. `cena.js` só é baixado quando a seção chega perto da tela. Com economia de dados, espera um toque. Sem WebGL, ficam a imagem e a ficha em texto.
+- Os vídeos 3D da página (`assets/inicio/` e `assets/acervo/mix.mp4`) rodam sem som enquanto estiverem visíveis na aba ativa. Cada uma tem seu botão de pausa. Com movimento reduzido ou economia de dados, só começam por solicitação do visitante. Se o vídeo falhar, a página exibe a capa.
 - `mix.css` e `mix.js` controlam as caixas e a comparação dos formatos.
 - `assets/` contém a logo da EBCS e versões WebP, ilustrações criadas para o projeto e fontes locais. As ilustrações são conceituais.
 - As fontes Barlow Condensed, Inter e Anton usam a SIL Open Font License. Veja `OFL.txt` e os arquivos de licença em `assets/`.
 
 ## Animações 3D
 
-Os vídeos, as capas e os retratos usam os agentes do CS2 e ficam em `assets/`. A página não carrega o Three.js. As cenas são feitas no Blender com `tools/acervo-3d/`, a partir dos arquivos da própria instalação do jogo, que é apenas lida. Os modelos pertencem à Valve.
+Os vídeos, as capas e os retratos usam os agentes do CS2 e ficam em `assets/`. Os vídeos não usam o Three.js. As cenas são feitas no Blender com `tools/acervo-3d/`, a partir dos arquivos da própria instalação do jogo, que é apenas lida. Os modelos pertencem à Valve.
 
 1. `node exporta.mjs <pasta do Replay CS2>` e `node exporta-armas.mjs <pasta do Replay CS2>` extraem agentes, armas e animações para `dados/`, que não vai para o Git.
 2. `python converte.py` e `python converte-armas.py` convertem as texturas.
-3. `blender -b -P inicio.py` com `CENA=versus`, `ataque`, `defesa`, `chegada`, `premio` ou `retratos` gera os quadros. `TEMPOS=1,2` tira fotos para conferir e `PARTE=0/2` divide o trabalho. `mix.py` e `final.py` fazem as cenas do Acervo.
+3. `blender -b -P inicio.py` com `CENA=versus`, `ataque`, `defesa` (fora da página atual), `chegada`, `premio` ou `retratos` gera os quadros. `TEMPOS=1,2` tira fotos para conferir e `PARTE=0/2` divide o trabalho. `mix.py` e `final.py` fazem as cenas do Acervo.
 4. `blender -b -P filme.py -- <quadros> <quadro inicial> <saída.mp4> [quantidade]` junta os quadros. `python capas.py` monta as capas em WebP e a folha de retratos.
 
 `assets/mix.mp4` é a cena de `mix.py` a partir do quadro 207, com 210 quadros, para a comemoração cair junto com o fim da partida na etapa da final.
+
+## Arena em 3D
+
+O setup e a arena da Glacon são modelos próprios, feitos em código no Blender com `tools/glacon-3d/`, a partir de fotos do local e das especificações dos fabricantes. É uma ilustração, não uma planta.
+
+1. `blender -b -P gera.py` monta as peças, calcula sombras e luz e grava `glacon/modelo.bin`. `AM=64` faz um rascunho em meio minuto. O padrão, `AM=700`, leva alguns minutos.
+2. `python luz.py` grava o mapa de luz em `glacon/luz.webp`.
+3. `glacon/capa.webp` é uma foto da própria cena, usada enquanto o 3D carrega.
+
+Medidas, posições e móveis ficam em `sala.py`, o computador em `maquina.py` e os periféricos em `perifericos.py`. Os complementos do Three.js em `glacon/three/` seguem a licença MIT, junto dos arquivos.
 
 Valide a página com `node --test tests/browser/inicio.cjs`. Os bonecos anteriores continuam disponíveis em `tools/lan/`, que também guarda o Playwright usado nos testes.

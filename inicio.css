@@ -9,6 +9,12 @@
 .faiscas { position:absolute; z-index:-1; inset:0; width:100%; height:100%; pointer-events:none }
 
 /* Abertura */
+.bar nav a { white-space:nowrap }
+@media (min-width:901px) and (max-width:1240px) {
+  .bar nav { gap:clamp(12px,1.6vw,20px) }
+  .bar nav a { font-size:13px }
+  .bar nav a[href="#formatos"] { display:none }
+}
 .scene { overflow:hidden }
 .scene img { scale:1.03 }
 .intro h1 span {
@@ -27,7 +33,7 @@
 .mouse::before { animation:rolar 1.8s var(--ease) infinite }
 @keyframes rolar { 60%,100% { transform:translateY(7px); opacity:0 } }
 
-/* O jogo em um minuto */
+/* A EBCS em um minuto */
 .jogo { padding-bottom:0 }
 .jogo-topo { display:grid; grid-template-columns:1fr 1fr; gap:8%; align-items:end }
 .jogo-topo p { max-width:54ch; color:var(--muted); font-size:clamp(16px,1.25vw,20px); line-height:1.65 }
@@ -39,42 +45,38 @@
 .versus-placa b:last-child { color:#a9caff }
 .versus-placa i { font-style:normal; font-size:.56em; color:var(--ink); animation:pulso 2s ease-in-out infinite }
 @keyframes pulso { 50% { scale:1.28; opacity:.7 } }
-.lado { position:absolute; bottom:2.5%; font-size:clamp(13px,1.15vw,18px); color:#dcdbd7; text-shadow:0 1px 6px #000 }
-.lado strong { display:block; font:600 clamp(24px,3.2vw,56px)/1 var(--display); text-transform:uppercase }
-.lado.ataque { left:6% } .lado.defesa { right:6%; text-align:right }
-.lado.ataque strong { color:#ffc27a } .lado.defesa strong { color:#a9caff }
 .versus .lan-toggle { bottom:auto; top:16%; right:6% }
 
-.passos { list-style:none; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(16px,2vw,32px); margin-top:clamp(20px,2vw,36px) }
-.cartao, .tipo, .glossario div {
+.minuto { list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:clamp(20px,2vw,36px) }
+.minuto li { padding:0 clamp(16px,1.8vw,32px); border-left:1px solid var(--line) }
+.minuto li:first-child { padding-left:0; border:0 }
+.minuto li:last-child { padding-right:0 }
+.minuto h3 { margin-top:24px; font:600 clamp(26px,2.1vw,34px)/1.05 var(--display); text-transform:uppercase; text-wrap:balance }
+.minuto p { margin-top:12px; color:var(--muted); line-height:1.65 }
+.minuto-cena { display:flex; align-items:flex-end; gap:4%; height:clamp(72px,6.4vw,104px) }
+.cara, .vaga { flex:1; max-width:76px; aspect-ratio:1; border-radius:50% }
+.cara { background:url(assets/avatares.webp) calc(var(--x)*25%) calc(var(--y)*100%)/500% 200%,#2a2d30; box-shadow:0 0 0 2px var(--nivel,#ffffff30) }
+.vaga { border:1.5px dashed #ffffff45 }
+.minuto .chega { --nivel:var(--gold) }
+.minuto li:nth-child(2) .cara:nth-child(2) { --nivel:#e4ae33 }
+.minuto li:nth-child(2) .cara:nth-child(3) { --nivel:#eb4b4b }
+.minuto li:nth-child(2) .cara:nth-child(4) { --nivel:#d32ce6 }
+.minuto li:nth-child(2) .cara:nth-child(5) { --nivel:#8847ff }
+.minuto li:nth-child(2) .chega { --nivel:#4b69ff }
+.niveis { gap:6% }
+.niveis b { flex:1; max-width:56px; height:100%; display:grid; grid-template-rows:2.2fr 1.9fr 1.6fr 1.3fr 1fr; gap:3px }
+.niveis i { background:#4b69ff; border-radius:2px; transform:skewY(-6deg) }
+.niveis i:nth-child(1) { background:#e4ae33 } .niveis i:nth-child(2) { background:#eb4b4b }
+.niveis i:nth-child(3) { background:#d32ce6 } .niveis i:nth-child(4) { background:#8847ff }
+.premio { align-items:baseline; align-content:end; flex-wrap:wrap; gap:0 10px; font:400 clamp(44px,4.6vw,76px)/1 Anton,Impact,sans-serif; color:var(--gold); white-space:nowrap }
+.premio small { font:500 15px/1 Inter,Arial,sans-serif; color:var(--muted) }
+.tipo {
   --tom:var(--gold);
   position:relative; overflow:hidden; border:1px solid var(--line); border-radius:6px;
   background:radial-gradient(360px circle at var(--mx,50%) var(--my,-60%),color-mix(in srgb,var(--tom) 17%,transparent),transparent),#131517;
   transition:border-color .3s,transform .5s var(--ease);
 }
-.cartao.ataque { --tom:var(--brasa) } .cartao.defesa { --tom:var(--gelo) }
-.cartao:hover, .tipo:hover, .glossario div:hover { border-color:color-mix(in srgb,var(--tom) 60%,transparent) }
-.cartao h3 { margin:24px 24px 0; font:600 clamp(26px,2.2vw,36px)/1.05 var(--display); text-transform:uppercase; color:color-mix(in srgb,var(--tom) 62%,white) }
-.cartao > p { margin:12px 24px 28px; color:var(--muted); line-height:1.65 }
-.cartao-cena { position:relative; aspect-ratio:4/3; overflow:hidden; background:#0a0b0c }
-.cartao-cena .lan-video { height:100%; aspect-ratio:auto; object-fit:cover; mask:none; transition:scale 1s var(--ease) }
-.cartao:hover .lan-video { scale:1.05 }
-.cartao-cena::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(transparent 70%,#131517) }
-.cartao-cena .lan-toggle { z-index:1; top:12px; right:12px; bottom:auto }
-.placar .cartao-cena { display:grid; align-content:center; gap:20px; padding:8%; background:radial-gradient(circle at 50% 40%,#d6bf8326,transparent 65%),#0a0b0c }
-.placar .cartao-cena::after { display:none }
-.placar-numeros { display:flex; justify-content:center; align-items:center; gap:.2em; font:400 clamp(64px,8.2vw,136px)/1 Anton,Impact,sans-serif }
-.placar-numeros b { font-weight:400; min-width:1.02em; text-align:right }
-.placar-numeros b:first-child { color:var(--gold) }
-.placar-numeros b:last-child { text-align:left }
-.placar-numeros i { font-style:normal; font-size:.42em; color:var(--muted) }
-.placar-numeros .bate { animation:bate .3s var(--ease) }
-@keyframes bate { from { transform:scale(1.16) } }
-.placar-rounds { display:flex; gap:3px; justify-content:center; height:26px }
-.placar-rounds i { flex:1; max-width:12px; background:#3a3d40; transform:skewX(-12deg); transition:background .2s }
-.placar-rounds i:nth-child(12) { margin-right:12px }
-.placar-rounds .um { background:var(--gold) } .placar-rounds .dois { background:var(--ink) }
-.placar-legenda { display:flex; justify-content:space-between; font-size:13px; color:var(--muted) }
+.tipo:hover { border-color:color-mix(in srgb,var(--tom) 60%,transparent) }
 
 /* Comunidade */
 .moldura::before, .journey-player::before {
@@ -89,8 +91,10 @@
 .moldura::after { content:''; position:absolute; z-index:-1; inset:-12% -5%; background:radial-gradient(closest-side,#d6bf8330,transparent) }
 .moldura .lan-video { aspect-ratio:16/9; mask:none; border-radius:4px }
 
-/* Mix ou campeonato */
+/* Mix e campeonatos */
 #mix-ou-campeonato { border-top:1px solid var(--line) }
+.tipos-topo { display:grid; grid-template-columns:1fr 1fr; gap:20px 8%; align-items:end }
+.tipos-topo p { color:var(--muted); font-size:clamp(16px,1.25vw,20px); line-height:1.65 }
 .tipos { display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2.4vw,40px); margin-top:clamp(28px,3.4vw,56px) }
 .tipo { display:flex; flex-direction:column }
 .tipo.especial { --tom:var(--brasa) }
@@ -104,15 +108,6 @@
 .tipo dl div { display:grid; grid-template-columns:minmax(96px,28%) 1fr; gap:16px; padding-block:12px; border-top:1px solid var(--line) }
 .tipo dt { color:var(--muted); font-size:15px }
 .tipo .text-link { margin-top:auto }
-.tipo .text-link + .text-link { margin-top:0 }
-
-/* Vocabulário */
-.palavras { background:#141517 }
-.glossario { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:clamp(28px,3vw,48px) }
-.glossario div { padding:20px 20px 24px; background-color:#0f1112 }
-.glossario dt { font:600 clamp(24px,1.9vw,32px)/1.1 var(--display); color:var(--ink) }
-.glossario div:hover dt { color:var(--gold) }
-.glossario dd { margin-top:8px; color:var(--muted); line-height:1.55 }
 
 /* Brasília */
 .monument { max-width:100%; height:auto; overflow:visible }
@@ -130,31 +125,25 @@ footer { position:relative; isolation:isolate; overflow:hidden }
 
 @media (max-width:1000px) {
   .intro p { max-width:46vw }
-  .glossario { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .passos { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .placar { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-content:center }
-  .placar .cartao-cena { grid-row:1/3; aspect-ratio:auto; min-height:240px }
-  .placar h3 { align-self:end }
+  .minuto { grid-template-columns:repeat(2,minmax(0,1fr)); gap:40px 0 }
+  .minuto li:nth-child(3) { padding-left:0; border:0 }
+  .minuto li:nth-child(2) { padding-right:0 }
 }
 @media (max-width:740px) {
   .intro p { max-width:44ch }
   .chamadas .action { flex:1 1 100% }
-  .jogo-topo { grid-template-columns:1fr; gap:20px }
-  .versus { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px }
-  .versus .lan-video { grid-column:1/-1 }
+  .jogo-topo, .tipos-topo { grid-template-columns:1fr; gap:20px }
   .versus-placa { top:21vw }
-  .lado { position:static; margin-inline:6% }
   .versus .lan-toggle { top:8px }
-  .passos, .tipos { grid-template-columns:1fr }
-  .placar { display:block }
-  .placar .cartao-cena { min-height:0; aspect-ratio:16/10 }
-  .placar-numeros { font-size:24vw }
+  .tipos { grid-template-columns:1fr }
   .moldura { width:auto; margin-inline:10px }
   .tipo dl div { grid-template-columns:96px 1fr }
 }
-@media (max-width:480px) {
-  .glossario { grid-template-columns:1fr }
-  .glossario div { padding:16px 18px }
+@media (max-width:560px) {
+  .minuto { grid-template-columns:1fr; gap:28px }
+  .minuto li, .minuto li:nth-child(3) { padding:28px 0 0; border:0; border-top:1px solid var(--line) }
+  .minuto li:first-child { padding-top:0; border:0 }
+  .minuto-cena { height:72px }
 }
 @media (prefers-reduced-motion:reduce) {
   .intro h1 span { background:none; color:var(--gold) }

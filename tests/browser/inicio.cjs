@@ -9,7 +9,7 @@ const {chromium}=require('../../tools/lan/node_modules/playwright-core')
 
 const root=path.join(__dirname,'../..')
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'}
-async function open(t) {
+async function open(t,webgl=true) {
   const missing=[]
   const server=http.createServer((req,res)=>{
     const name=decodeURIComponent(new URL(req.url,'http://x').pathname).replace(/^\/EBCS\//,'')||'index.html'
@@ -27,7 +27,7 @@ async function open(t) {
   })
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
-  const browser=await chromium.launch({channel:'chrome'})
+  const browser=await chromium.launch({channel:'chrome',args:webgl?['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']:['--disable-3d-apis']})
   t.after(async()=>{ await browser.close(); server.close() })
   const errors=[]
   const page=async options=>{
@@ -51,7 +51,7 @@ test('Página inicial • larguras, menu, etapas, formatos e movimento reduzido'
       return document.documentElement.scrollWidth-innerWidth
     })
     assert.ok(extra<=0,width+'px excedeu a tela em '+extra+'px')
-    const cut=await p.evaluate(()=>[...document.querySelectorAll('h1,h2,h3,p,dt,dd,.action,.lado')]
+    const cut=await p.evaluate(()=>[...document.querySelectorAll('h1,h2,h3,p,dt,dd,.action,.abas button,.modos button,address span')]
       .filter(el=>el.offsetParent && getComputedStyle(el).visibility!=='hidden')
       .filter(el=>{const r=el.getBoundingClientRect();return r.left<-1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2&&getComputedStyle(el).display!=='inline'})
       .map(el=>el.textContent.trim().slice(0,40)))
@@ -79,21 +79,30 @@ test('Página inicial • larguras, menu, etapas, formatos e movimento reduzido'
   await p.getByRole('button',{name:'Quadrangular'}).press('Enter')
   assert.equal(await prize.textContent(),'R$ 300')
   assert.equal(await p.locator('.mix-squads span').count(),4)
-  // Sem movimento: nada toca sozinho, as partículas somem e o placar mostra o resultado.
-  await p.locator('.passos').scrollIntoViewIfNeeded()
+  // O que saiu da página não volta por engano.
+  const corpo=await p.locator('main').innerText()
+  for(const antigo of ['Plantar a bomba','leva a bomba','O que a galera fala','no Acervo']) assert.ok(!corpo.includes(antigo),antigo)
+  // Abas da Glacon pelo teclado, nos dois sentidos.
+  await p.locator('#aba-arena').press('ArrowRight')
+  assert.equal(await p.locator('#painel-arena').isVisible(),false)
+  assert.match(await p.locator('#painel-regras').innerText(),/banimento/)
+  assert.equal(await p.locator('#painel-regras dt').count(),6)
+  await p.locator('#aba-regras').press('ArrowRight')
+  assert.ok(await p.locator('#painel-arena').isVisible())
+  // Sem movimento: nada toca sozinho e as partículas somem.
+  await p.locator('.minuto').scrollIntoViewIfNeeded()
   await p.waitForTimeout(500)
   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('video')].every(v=>v.paused)))
   assert.equal(await p.locator('.faiscas').first().isVisible(),false)
-  assert.equal(await p.locator('.placar-numeros').innerText().then(x=>x.replace(/\s/g,'')),'13×10')
   // Quem quiser ainda pode dar o play.
-  const toggle=p.locator('[aria-controls=ataque-video]')
+  const toggle=p.locator('[aria-controls=versus-video]')
   await toggle.press('Enter')
-  await p.waitForFunction(()=>!document.querySelector('#ataque-video').paused)
+  await p.waitForFunction(()=>!document.querySelector('#versus-video').paused)
   assert.match(await toggle.getAttribute('aria-label'),/^Pausar/)
   assert.deepEqual([errors,missing],[[],[]])
 })
 
-test('Página inicial • cenas, partículas e placar em movimento',async t=>{
+test('Página inicial • cenas e partículas em movimento',async t=>{
   const {page,errors,missing}=await open(t)
   const p=await page({viewport:{width:1440,height:900}})
   // As brasas chegam aos poucos; espera até aparecerem de fato no canvas.
@@ -104,14 +113,12 @@ test('Página inicial • cenas, partículas e placar em movimento',async t=>{
     for(let i=3;i<data.length;i+=4) total+=data[i]>0
     return total>500
   },null,{polling:250})
-  for(const id of ['versus','ataque','defesa','mix']) {
+  for(const id of ['versus','mix']) {
     await p.locator('#'+id+'-video').scrollIntoViewIfNeeded()
     await p.waitForFunction(id=>{const v=document.querySelector('#'+id+'-video');return !v.paused&&v.currentTime>.2},id)
   }
   // Fora da tela, para de tocar.
   assert.ok(await p.evaluate(()=>document.querySelector('#versus-video').paused))
-  await p.locator('.placar').scrollIntoViewIfNeeded()
-  await p.waitForFunction(()=>document.querySelector('.placar-numeros b').textContent!=='13')
   // Os três vídeos das etapas existem e carregam.
   assert.deepEqual(await p.evaluate(()=>Promise.all(Object.values(mixStory.videos).map(src=>new Promise(done=>{
     const v=document.createElement('video')
@@ -121,4 +128,98 @@ test('Página inicial • cenas, partículas e placar em movimento',async t=>{
     v.src=src
   })))),[true,true,true])
   assert.deepEqual([errors,missing],[[],[]])
+})
+
+const pronto=p=>p.waitForFunction(()=>document.querySelector('.palco3d').dataset.estado==='pronto',null,{timeout:30000})
+const foco=p=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().estado.foco)
+const itens=p=>p.locator('.ponto3d').allTextContents()
+const abre=(p,nome)=>p.locator('.ponto3d',{hasText:nome}).evaluate(b=>b.click())
+
+test('Glacon em 3D • setup, peças, periféricos, arena e teclado',async t=>{
+  const {page,errors,missing}=await open(t)
+  const p=await page({viewport:{width:1280,height:800},reducedMotion:'reduce'})
+  await p.locator('.palco3d').scrollIntoViewIfNeeded()
+  await pronto(p)
+  const titulo=p.locator('.painel-texto h4')
+  assert.deepEqual(await itens(p),['Computador','Monitor','Periféricos'])
+  // O computador abre a ficha e cada peça tem a sua.
+  await abre(p,'Computador')
+  assert.match(await p.locator('.painel-texto').innerText(),/i5-14400F[\s\S]*RTX 5060 Ti[\s\S]*32 GB DDR4[\s\S]*LE300/)
+  assert.deepEqual(await itens(p),['Processador','Placa de vídeo','Memória','Water cooler'])
+  for(const [item,texto] of [['cpu','14400F'],['gpu','5060 Ti'],['ram','32 GB'],['cooler','LE300']]) {
+    await p.locator('.painel-irmaos [data-item='+item+']').press('Enter')
+    assert.equal(await foco(p),item)
+    assert.match(await titulo.innerText(),new RegExp(texto,'i'))
+  }
+  // Esc volta um nível de cada vez.
+  await p.keyboard.press('Escape')
+  assert.equal(await foco(p),'pc')
+  await p.keyboard.press('Escape')
+  assert.equal(await foco(p),null)
+  assert.equal(await p.locator('.painel3d').isVisible(),false)
+  // Periféricos: um clique mostra todos, e cada um abre sozinho.
+  await abre(p,'Periféricos')
+  assert.match(await p.locator('.painel-texto').innerText(),/próprios periféricos/)
+  for(const item of ['teclado','mouse','headset','mousepad','cadeira']) {
+    await p.locator('.painel-irmaos [data-item='+item+']').click()
+    assert.equal(await foco(p),item)
+  }
+  await p.locator('.painel-volta').click()
+  assert.equal(await foco(p),'perifericos')
+  await p.locator('.painel-fecha').click()
+  // A arena e o que só existe nela.
+  await p.getByRole('button',{name:'Ver a arena'}).click()
+  await p.waitForFunction(()=>document.querySelectorAll('.ponto3d').length===6)
+  for(const [item,texto] of [['Ar-condicionado',/climatizado/i],['Vidro acústico',/som/i],['Bebidas e snacks',/comprar/i],['Monitor',/310 Hz/i]]) {
+    await abre(p,item)
+    assert.match(await titulo.innerText(),texto)
+    await p.locator('.painel-fecha').click()
+  }
+  for(const nome of ['Da cadeira','Outro lado','Do fundo','Geral']) {
+    const b=p.locator('.vistas').getByRole('button',{name:nome})
+    await b.click()
+    assert.equal(await b.getAttribute('aria-pressed'),'true')
+  }
+  await p.getByRole('button',{name:'O setup'}).click()
+  await p.waitForFunction(()=>document.querySelectorAll('.ponto3d').length===3)
+  // Fora da tela, a cena para de desenhar.
+  await p.locator('footer').scrollIntoViewIfNeeded()
+  await p.waitForTimeout(400)
+  const quadros=()=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().renderer.info.render.frame)
+  const antes=await quadros()
+  await p.waitForTimeout(400)
+  assert.equal(await quadros(),antes)
+  assert.deepEqual([errors,missing],[[],[]])
+})
+
+test('Glacon em 3D • clique direto no objeto, celular e tela cheia',async t=>{
+  const {page,errors,missing}=await open(t)
+  const p=await page({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+  await p.locator('.palco3d').evaluate(e=>e.scrollIntoView({behavior:'instant'}))
+  await pronto(p)
+  await p.waitForTimeout(3500)
+  // Toque no próprio computador, longe do ponto e do rótulo. Um toque abre só um nível.
+  const alvo=await p.locator('.ponto3d',{hasText:'Computador'}).locator('i').boundingBox()
+  await p.touchscreen.tap(alvo.x+alvo.width/2+4,alvo.y+alvo.height+18)
+  await p.waitForFunction(()=>document.querySelector('.palco3d').cena3d().estado.foco==='pc')
+  await p.waitForTimeout(1200)
+  // A ficha não cobre o topo nem sai da tela.
+  const caixa=await p.locator('.painel3d').boundingBox()
+  assert.ok(caixa.x>=0&&caixa.x+caixa.width<=390)
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await p.locator('.palco-cheia').tap()
+  await p.waitForFunction(()=>document.querySelector('.palco3d').getBoundingClientRect().height>=innerHeight-1)
+  await p.locator('.palco-cheia').tap()
+  await p.waitForFunction(()=>!document.querySelector('.palco3d').classList.contains('cheia'))
+  assert.deepEqual([errors,missing],[[],[]])
+})
+
+test('Glacon sem 3D • a ficha em texto continua disponível',async t=>{
+  const {page,errors}=await open(t,false)
+  const p=await page({viewport:{width:1280,height:800}})
+  await p.locator('.palco3d').scrollIntoViewIfNeeded()
+  await p.waitForFunction(()=>document.querySelector('.palco3d').dataset.estado==='falha',null,{timeout:20000})
+  assert.ok(await p.locator('.palco-capa').isVisible())
+  assert.ok(await p.locator('.fichas [data-ficha=pc]').isVisible())
+  assert.deepEqual(errors,[])
 })
