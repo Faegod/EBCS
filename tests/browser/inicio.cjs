@@ -32,8 +32,8 @@ async function open(t,webgl=true) {
   const errors=[]
   const page=async ({partida,...options}={})=>{
     const p=await browser.newPage(options)
-    // A tela da primeira visita só aparece no teste dela.
-    if(!partida) await p.addInitScript(()=>localStorage.setItem('ebcs.partida','1'))
+    // A tela Partida encontrada cobre toda abertura. Fora do teste dela, a página abre direto.
+    if(!partida) await p.route('**/partida.js*',r=>r.fulfill({contentType:'text/javascript',body:''}))
     p.setDefaultTimeout(8000)
     p.on('pageerror',e=>errors.push(e.message))
     await p.route(url=>url.hostname!=='127.0.0.1',route=>route.abort())
@@ -59,6 +59,9 @@ test('Página inicial • larguras, menu, etapas, formatos e movimento reduzido'
       .map(el=>el.textContent.trim().slice(0,40)))
     assert.deepEqual(cut,[],'texto cortado em '+width+'px')
   }
+  // O topo só leva às seções da página, e a entrada da Central não aparece aqui.
+  assert.deepEqual(await p.locator('.bar nav a').allTextContents(),['A EBCS','A Glacon','Como funciona','Formatos','Onde jogar'])
+  assert.equal(await p.locator('a[href*="login"],a[href*="painel"]').count(),0)
   // Todos os links internos do menu e das chamadas levam a uma seção.
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].map(a=>a.hash).filter(h=>!document.querySelector(h))),[])
   // As oito etapas pelo teclado, nos dois sentidos.
@@ -137,7 +140,7 @@ const foco=p=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().estado.
 const itens=p=>p.locator('.ponto3d').allTextContents()
 const abre=(p,nome)=>p.locator('.ponto3d',{hasText:nome}).evaluate(b=>b.click())
 
-test('Partida encontrada • cinco segundos, aceite, espera do carregamento e segunda visita',async t=>{
+test('Partida encontrada • cinco segundos, aceite, espera do carregamento e toda abertura',async t=>{
   const {page,errors,missing}=await open(t)
   const nova=async options=>{
     const p=await page({partida:true,viewport:{width:390,height:844},...options})
@@ -152,12 +155,12 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
   const some=(p,timeout)=>p.waitForSelector('.partida',{state:'detached',timeout})
 
   await Promise.all([
-    // Sem clicar: conta de 5 até 0, aceita sozinha e abre a página. Na segunda visita não volta.
+    // Sem clicar: conta de 5 até 0, aceita sozinha e abre a página. Na volta, aparece de novo.
     // O navegador que bloqueia o som deixa resume() sem resposta, e nada pode travar por isso.
     (async()=>{
       const p=await nova()
       await p.addInitScript(()=>{ AudioContext.prototype.resume=()=>new Promise(()=>{}) })
-      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      await p.goto(p.url(),{waitUntil:'commit'})
       assert.equal(await texto(p,'.partida-tempo'),'0:05')
       const inicio=Date.now()
       await p.waitForSelector('.partida.aceita')
@@ -166,8 +169,8 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
       await some(p,7000)
       assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('na-partida')||[...document.body.children].some(e=>e.inert)),false)
       assert.ok(await p.getByRole('heading',{level:1}).isVisible())
-      await p.goto(p.url().split('?')[0])
-      assert.equal(await p.locator('.partida').count(),0,'voltou na segunda visita')
+      await p.reload({waitUntil:'commit'})
+      await p.waitForSelector('.partida')
     })(),
     // Aceite antes de a página carregar: para em 9 de 10 e só confirma depois.
     (async()=>{
@@ -176,7 +179,7 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
       const presa=new Promise(ok=>{solta=ok})
       await p.route('**/ebcs-480.webp*',async r=>{await presa;await r.continue()})
       await p.route('**/ct-brasilia-1200*',async r=>{await presa;await r.continue()})
-      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      await p.goto(p.url(),{waitUntil:'commit'})
       await p.locator('.partida-aceitar').click()
       await p.waitForFunction(()=>document.querySelector('.partida-conta').textContent==='9 de 10 prontos')
       await p.waitForTimeout(1500)
@@ -196,7 +199,7 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
     // Teclado: Enter aceita, Esc pula. O botão de som silencia.
     (async()=>{
       const p=await nova()
-      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      await p.goto(p.url(),{waitUntil:'commit'})
       await p.waitForSelector('.partida')
       await p.keyboard.press('Enter')
       await p.waitForSelector('.partida.aceita')
@@ -205,8 +208,7 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
       await p.reload({waitUntil:'commit'})
       const som=p.locator('.partida-som')
       await p.waitForSelector('.partida')
-      if(await som.getAttribute('aria-pressed')==='false') await som.click()
-      await p.waitForSelector('.partida-som[aria-pressed=true]')
+      assert.equal(await som.getAttribute('aria-pressed'),'true','o som vem ligado')
       await som.click()
       assert.equal(await som.getAttribute('aria-pressed'),'false')
       await p.evaluate(()=>{window.sons.length=0})
@@ -214,15 +216,37 @@ test('Partida encontrada • cinco segundos, aceite, espera do carregamento e se
       await p.waitForSelector('.partida.confirmada')
       assert.deepEqual(await p.evaluate(()=>window.sons),[])
     })(),
-    // Movimento reduzido e link direto para uma seção entram sem a tela.
+    // Com as animações do sistema desligadas ela também aparece, e ainda se move.
     (async()=>{
-      assert.equal(await (await nova({reducedMotion:'reduce'})).locator('.partida').count(),0)
+      const p=await nova({viewport:{width:1440,height:900},reducedMotion:'reduce'})
+      await p.goto(p.url(),{waitUntil:'commit'})
+      await p.waitForSelector('.partida')
+      assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.partida-painel')).animationName),'partida-abre')
+      await p.locator('.partida-aceitar').click()
+      await p.waitForSelector('.partida.escolha')
+      await some(p,4000)
+      assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('.intro h1')).animationName),'none')
+    })(),
+    // Link direto para uma seção: mostra a tela e abre no lugar certo.
+    (async()=>{
       const p=await nova()
-      await p.evaluate(()=>localStorage.clear())
       const inicio=p.url()
       await p.goto('about:blank')
-      await p.goto(inicio+'#glacon')
-      assert.equal(await p.locator('.partida').count(),0)
+      await p.goto(inicio+'#glacon',{waitUntil:'commit'})
+      await p.locator('.partida-aceitar').click()
+      await some(p,9000)
+      await p.waitForFunction(()=>Math.abs(document.querySelector('#glacon').getBoundingClientRect().top)<120)
+    })(),
+    // Aberta em segundo plano, a contagem espera a aba aparecer.
+    (async()=>{
+      const p=await nova()
+      await p.addInitScript(()=>{ window.oculta=true; Object.defineProperty(document,'hidden',{get:()=>window.oculta}) })
+      await p.goto(p.url(),{waitUntil:'commit'})
+      await p.waitForSelector('.partida')
+      await p.waitForTimeout(1600)
+      assert.equal(await texto(p,'.partida-tempo'),'0:05')
+      await p.evaluate(()=>{ window.oculta=false; document.dispatchEvent(new Event('visibilitychange')) })
+      await p.waitForFunction(()=>document.querySelector('.partida-tempo').textContent==='0:04')
     })()
   ])
   assert.deepEqual(errors,[])

@@ -23,6 +23,8 @@ test('Login, gestão de listas, página pública e visita por teclado',async t =
   })
   const p = await browser.newPage({reducedMotion:'reduce'})
   p.setDefaultTimeout(6000)
+  // A tela Partida encontrada tem o próprio teste, em inicio.cjs.
+  await p.route('**/partida.js*',r=>r.fulfill({contentType:'text/javascript',body:''}))
   const erros = []
   p.on('pageerror', e => erros.push(e.message))
   p.on('dialog', d => d.accept())
@@ -70,7 +72,7 @@ test('Login, gestão de listas, página pública e visita por teclado',async t =
     await p.keyboard.press('Enter')
     await p.waitForFunction(n=>Number(document.querySelector('[data-value="players"]').textContent)===n,n)
   }
-  await p.click('header [data-entrada]')
+  await p.goto(base+'login.html')
   await p.focus('[data-visitante]')
   await p.keyboard.press('Enter')
   await p.waitForSelector('#edition')

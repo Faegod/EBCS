@@ -50,10 +50,6 @@ h2 { font:600 clamp(44px,5vw,80px)/.98 var(--display) }
 .bar nav { gap:clamp(24px,3vw,52px) }
 .bar nav a { font-weight:500; font-size:14px; padding-block:12px; transition:color .25s }
 .bar nav a:hover,.hero-base a:hover,.baseline a:hover { color:var(--gold) }
-.player-link { min-height:46px; gap:16px; padding:0 20px; border:1px solid #d6bf83ab; background:#0c0d0e55; font-size:14px }
-.player-link:hover { background:var(--gold); color:var(--bg) }
-.player-link .icon { color:var(--gold) }
-.player-link:hover .icon { color:inherit }
 .menu { display:none }
 .hero { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; padding-top:var(--bar); min-height:min(100svh,70vw); background:#0b0b0a }
 .scene,.scene::after,.scene img { position:absolute; inset:0; width:100%; height:100% }
@@ -112,7 +108,6 @@ h2 { font:600 clamp(44px,5vw,80px)/.98 var(--display) }
 footer { background:#090a0a }
 .end { display:flex; gap:5%; align-items:center; padding-block:60px }
 .end h2 { font-size:clamp(36px,3.4vw,60px) }
-.end .action { margin-left:auto }
 .logo { width:148px; mix-blend-mode:screen }
 .baseline { font-size:14px; color:var(--muted); padding-block:28px }
 @media (max-width:1000px) {
@@ -135,7 +130,6 @@ footer { background:#090a0a }
   .menu span { height:2px; width:23px; background:currentColor; transition:transform .25s }
   .menu[aria-expanded=true] span:first-child { transform:translateY(4px) rotate(45deg) }
   .menu[aria-expanded=true] span:last-child { transform:translateY(-4px) rotate(-45deg) }
-  .player-link { margin-left:auto }
   .bar nav { display:none; position:absolute; inset:100% 0 auto; background:#111213; padding:12px 6% 24px; border-bottom:1px solid var(--line) }
   .bar nav.open { display:grid; gap:0 }
   .bar nav a { font-size:16px; padding-block:16px }
@@ -143,8 +137,6 @@ footer { background:#090a0a }
 @media (max-width:740px) {
   :root { --bar:72px }
   .crest { width:48px }
-  .player-link { padding:0 12px; min-height:44px; gap:8px; font-size:13px }
-  .player-link .icon { display:none }
   .hero { min-height:100svh }
   .scene { bottom:auto; height:clamp(380px,114vw,560px) }
   .scene img { object-position:84% top }
@@ -163,11 +155,11 @@ footer { background:#090a0a }
   .story p { margin-top:16px }
   .lan-art { width:min(100%,440px); margin:auto }
   .end { display:grid; justify-items:start; gap:28px }
-  .end .action { margin-left:0 }
   .end .logo { width:108px }
   .baseline { font-size:12px }
 }
 @media(prefers-reduced-motion:reduce) {
   html { scroll-behavior:auto }
-  *,*::before,*::after { animation:none!important; transition:none!important }
+  /* A tela Partida encontrada tem a própria versão calma, em inicio.css. */
+  :not(.partida,.partida *),:not(.partida *)::before,:not(.partida *)::after { animation:none!important; transition:none!important }
 }

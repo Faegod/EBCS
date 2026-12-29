@@ -10,11 +10,6 @@
 
 /* Abertura */
 .bar nav a { white-space:nowrap }
-@media (min-width:901px) and (max-width:1240px) {
-  .bar nav { gap:clamp(12px,1.6vw,20px) }
-  .bar nav a { font-size:13px }
-  .bar nav a[href="#formatos"] { display:none }
-}
 .scene { overflow:hidden }
 .scene img { scale:1.03 }
 .intro h1 span {
@@ -152,7 +147,7 @@ footer { position:relative; isolation:isolate; overflow:hidden }
   .poeira,.faiscas,.leitura { display:none }
 }
 
-/* Partida encontrada, só na primeira visita (partida.js) */
+/* Partida encontrada, a cada abertura (partida.js) */
 .na-partida { overflow:hidden; scrollbar-gutter:stable }
 .na-partida .scene, .na-partida .intro > * { animation-play-state:paused }
 .partida { position:fixed; z-index:60; inset:0; display:grid; place-items:center; padding:24px 16px; overflow:hidden; outline:0; touch-action:manipulation; overscroll-behavior:contain; background:radial-gradient(ellipse 75% 60% at 50% 46%,#1b211e,#0c0d0e 74%); transition:opacity .5s .1s ease-in }
@@ -207,3 +202,4 @@ footer { position:relative; isolation:isolate; overflow:hidden }
 @keyframes partida-vaga { from { scale:.8; filter:brightness(1.8) } }
 @media (max-width:740px) { .partida-vagas { grid-template-columns:repeat(5,1fr); max-width:330px; margin-inline:auto } }
 @media (max-height:480px) { .partida-painel { padding-block:16px } .partida-aceitar { min-height:48px; font-size:26px } .partida-meio { margin-top:12px } .partida-vagas { max-width:480px; margin-inline:auto } .partida-mapas { gap:calc(var(--r)*.3) } }
+@media (prefers-reduced-motion:reduce) { .partida.sai .partida-mapas { scale:1.12 } .partida-aceitar { animation:none } }

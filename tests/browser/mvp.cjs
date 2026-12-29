@@ -19,6 +19,8 @@ test('MVP exclusivo do BootCamp Natalino, navegação por teclado, súmulas e fo
   const browser=await chromium.launch({channel:'chrome'})
   t.after(()=>browser.close())
   const p=await browser.newPage({reducedMotion:'reduce'})
+  // A tela Partida encontrada tem o próprio teste, em inicio.cjs.
+  await p.route('**/partida.js*',r=>r.fulfill({contentType:'text/javascript',body:''}))
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(6000)

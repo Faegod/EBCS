@@ -55,12 +55,6 @@
     } catch { /* A gestão local pode ser aberta com o serviço desligado. */ }
   }
   document.addEventListener('DOMContentLoaded', () => {
-    if (inicial) {
-      for (const link of document.querySelectorAll('[data-entrada]')) {
-        link.href = 'painel.html';
-        link.querySelector('span').textContent = 'Painel';
-      }
-    }
     const form = document.getElementById('acesso');
     if (!form) return;
     const liveDraft = new URLSearchParams(location.search).get('destino') === 'live-draft';

@@ -63,7 +63,7 @@ As páginas da LAN abrem o player publicado no GitHub Pages, portanto o replay p
 
 ## Acesso e gestão da Glacon
 
-Para testar o site completo com Node 26, execute `node agente/servidor.cjs` e abra [a EBCS local](http://127.0.0.1:8765/EBCS/). Em **Entrar**, escolha **Continuar como visitante** para explorar a simulação sem conta ou use `admin` como usuário e senha para abrir o painel. O controle de acesso por aba é provisório. Não exponha o protótipo à internet.
+Para testar o site completo com Node 26, execute `node agente/servidor.cjs` e abra [a EBCS local](http://127.0.0.1:8765/EBCS/). Abra `login.html` e escolha **Continuar como visitante** para explorar a simulação sem conta ou use `admin` como usuário e senha para abrir o painel. O controle de acesso por aba é provisório. Não exponha o protótipo à internet.
 
 O painel reúne as listas do WhatsApp, a configuração de partidas ao vivo, a transmissão e os controles da simulação. No protótipo padrão, o login ativa a gestão local de listas e partidas. Serviços externos ou iniciados com chaves próprias continuam exigindo essas credenciais. O [guia do agente](agente/README.md) explica o conector, as regras e a publicação. O [guia da transmissão](live/README.md) detalha a API das partidas.
 
@@ -174,8 +174,9 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
 - `journey.css` e `journey.js` controlam a navegação e a reprodução das etapas. `scenes.js` desenha a lista, a distribuição das caixas, o sorteio e a premiação. `tournament.js` anima os pontos, as semifinais e a final.
-- `partida.js` mostra a tela **Partida encontrada** só na primeira visita. São cinco segundos para aceitar; sem resposta, ela aceita sozinha. Nove vagas entram logo e a décima espera a página carregar, por no máximo 12 segundos. Depois vêm a confirmação, a roda de mapas e a página. Enter aceita e Esc pula. A tela não aparece com movimento reduzido nem em links diretos para uma seção. Para ver de novo, abra `index.html?partida`.
-- Os sons da tela (`assets/partida.mp3`) são do próprio CS2, da Valve, na ordem e no volume do jogo. O navegador só libera áudio depois de um toque, clique ou tecla. O botão no canto silencia.
+- `partida.js` mostra a tela **Partida encontrada** toda vez que a página inicial abre. São cinco segundos para aceitar; sem resposta, ela aceita sozinha. Nove vagas entram logo e a décima espera a página carregar, por no máximo 12 segundos. Depois vêm a confirmação, a roda de mapas e a página. Enter aceita e Esc pula. Com as animações do sistema desligadas ela aparece com menos movimento.
+- Os sons da tela (`assets/partida.mp3`) são do próprio CS2, da Valve, na ordem e no volume do jogo. O som vem ligado, mas o navegador só libera áudio depois de um toque, clique ou tecla. O botão no canto silencia.
+- A página inicial não tem entrada para a Central. A organização abre `login.html` direto.
 - `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
 - `glacon.css` e `glacon.js` cuidam da seção A Glacon: abas da arena e das regras, fichas de cada item e controles do 3D. As fichas ficam em `index.html`, dentro de `.fichas`, e o painel do 3D lê os textos de lá. Para mudar uma especificação ou regra, edite só o HTML.
 - `glacon/` guarda o 3D interativo. `cena.js` só é baixado quando a seção chega perto da tela. Com economia de dados, espera um toque. Sem WebGL, ficam a imagem e a ficha em texto.

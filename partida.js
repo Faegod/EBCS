@@ -1,16 +1,9 @@
-// Partida encontrada: cobre a primeira visita enquanto a página carrega, no ritmo do CS2.
+// Partida encontrada: aparece a cada abertura da página, no ritmo do CS2.
 // 5 segundos para aceitar, dez vagas, confirmação e escolha de mapa. A última vaga só
 // acende quando a página termina de carregar.
 (() => {
   'use strict';
-  const chave = 'ebcs.partida', raiz = document.documentElement;
-  const pedida = new URLSearchParams(location.search).has('partida');   // ?partida mostra de novo
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash || document.hidden) return;
-  try {
-    if (localStorage.getItem(chave) && !pedida) return;
-    localStorage.setItem(chave,'1');
-  } catch { return; }                                                    // sem memória, ela voltaria sempre
-
+  const raiz = document.documentElement;
   const TEMPO = 5, LIMITE = 12000;                                       // segundos para aceitar; espera máxima pela página
   const mapas = ['Mirage','Inferno','Dust II','Ancient','Anubis','Cache','Nuke'];
   for (const nome of ['partida.webp','partida-mapas.webp']) {
@@ -19,9 +12,9 @@
     imagem.src = 'assets/' + nome;
   }
 
-  /* Som. O navegador só libera áudio depois de um toque, clique ou tecla. */
+  /* Som. Vem ligado, mas o navegador só libera áudio depois de um toque, clique ou tecla. */
   const trechos = {achou:[.12,3.25], bipe:[3.43,1.05], pessoa:[4.55,.2], tique:[4.82,.1], valeu:[5,2.1]};
-  let audio, volume, gravacao, mudo = false;
+  let audio, volume, gravacao, mudo = false, avisou = false;
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     volume = audio.createGain();
@@ -35,6 +28,7 @@
     fonte.buffer = gravacao;
     fonte.connect(volume);
     fonte.start(0,...trechos[nome]);
+    avisou = true;
   }
   // Com o áudio bloqueado, resume() pode nunca responder. A tela não espera mais que isto.
   const libera = () => audio && audio.state !== 'running'
@@ -46,7 +40,7 @@
   tela.setAttribute('role','dialog');
   tela.setAttribute('aria-modal','true');
   tela.setAttribute('aria-label','Partida encontrada');
-  tela.innerHTML = `<button type="button" class="partida-som" aria-label="Som" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="corte" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button>
+  tela.innerHTML = `<button type="button" class="partida-som" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondas" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="corte" d="m16.5 9.5 5 5m0-5-5 5"/></svg></button>
     <div class="partida-painel">
       <p class="partida-titulo">Partida encontrada</p>
       <p class="partida-local">Mix na Glacon, Brasília</p>
@@ -67,19 +61,15 @@
   let restam = TEMPO, prontos = 0, aceita = false, saiu = false, relogio = 0;
   let carregada = document.readyState === 'complete';
   addEventListener('load',() => { carregada = true; },{once:true});
-  const limite = setTimeout(() => { carregada = true; },LIMITE);
+  let limite = 0;
 
   // A página que carrega por baixo não recebe foco nem leitura enquanto a tela está aberta.
   const isola = sim => { for (const e of document.body.children) if (e !== tela && e.tagName !== 'SCRIPT') e.inert = sim; };
   document.addEventListener('DOMContentLoaded',() => { if (!saiu) isola(true); },{once:true});
 
-  function mostraSom() {
-    const ligado = !mudo && audio?.state === 'running';
-    som.setAttribute('aria-pressed',ligado);
-  }
   if (!audio) som.remove();
-  else audio.onstatechange = mostraSom;
-  mostraSom();
+  // Primeiro toque ainda no começo da contagem: solta o aviso de chegada que o navegador segurou.
+  const desperta = () => libera().then(() => { if (!avisou && !aceita && restam > 2) toca('achou'); });
 
   function conta1() {
     restam--;
@@ -138,21 +128,26 @@
   }
   function tecla(e) {
     if (e.key === 'Escape') return sai();
-    libera();
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement !== som) { e.preventDefault(); aceitou(); }
+    else desperta();
   }
 
   aceitar.addEventListener('click',aceitou);
   som.addEventListener('click',() => {
-    if (audio.state === 'running') mudo = !mudo;
-    else { mudo = false; libera(); }
+    mudo = !mudo;
     volume.gain.value = mudo ? 0 : .5;
-    mostraSom();
+    som.setAttribute('aria-pressed',!mudo);
+    if (!mudo) desperta();
   });
-  tela.addEventListener('click',e => { if (!som.contains(e.target)) libera(); });
+  tela.addEventListener('click',e => { if (!som.contains(e.target)) desperta(); });
   addEventListener('keydown',tecla,true);
-  // O aviso de chegada só toca quando o navegador já liberou o som para este site.
-  libera();
-  setTimeout(() => toca('achou'),250);
-  relogio = setTimeout(conta1,1000);
+  function comeca() {
+    limite = setTimeout(() => { carregada = true; },LIMITE);
+    libera();
+    setTimeout(() => { if (!avisou) toca('achou'); },250);
+    relogio = setTimeout(conta1,1000);
+  }
+  // Aberta em segundo plano ou adiantada pelo navegador, a contagem espera a pessoa chegar.
+  if (document.hidden) document.addEventListener('visibilitychange',comeca,{once:true});
+  else comeca();
 })();
