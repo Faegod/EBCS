@@ -362,7 +362,7 @@
     main.innerHTML = tv?tvPage(animate):header()+(admin&&page==='sorteio'&&!view?director():'')+
       (view?drawPage(animate):regular[page]());
     syncLive();
-    if (!tv && !view && page==='acervo') EBCSAcervo.mount($('#archivePage'),{context:directoryContext});
+    if (!tv && !view && page==='acervo') EBCSAcervo.mount($('#archivePage'),{context:directoryContext,route:true});
     if (archive && !tv && !view && page==='jogadores') {
       if (selectedPlayer) PerfilUI.mount(directoryContext, selectedPlayer);
       else RankingUI.mount(directoryContext);
@@ -540,9 +540,11 @@
     if(tv)toggleTV();
     const hash=location.hash.slice(1);
     if(hash==='conteudo')return;
+    // O próprio Acervo troca de tela entre as suas caixas.
+    if(page==='acervo' && !view && hash.startsWith('acervo') && $('#archivePage .acervo'))return;
     const profileRoute=archive && /^perfil\/(\d+)(?:\?destaque=month)?$/.exec(hash);
     selectedPlayer=profileRoute ? directoryContext.players.find(p=>String(p.id)===profileRoute[1] || p.steamId===profileRoute[1]) : null;
-    page=profileRoute?'jogadores':Object.hasOwn(pages,hash)?hash:'central';
+    page=profileRoute?'jogadores':Object.hasOwn(pages,hash.split('/')[0])?hash.split('/')[0]:'central';
     tab='lista';
     filter='all';
     query='';

@@ -71,9 +71,11 @@ test('Replay do Acervo e da súmula • 3D, 2D, log, arquivo local, teclado e la
   }
 
   await page.goto(url+'#acervo')
-  await page.waitForSelector('.ac-list summary')
+  await page.waitForSelector('.ac-event')
+  await page.fill('#search','2026')
   assert.equal(await page.locator('.ac-list [data-watch="3d"]').count(),EBCSPartidas.length)
   assert.equal(await page.locator('.ac-list [data-watch="2d"]').count(),EBCSPartidas.length+catalog.games.length)
+  await page.fill('#search','')
   assert.ok(!seen.length)
 
   // Partida com demo: no celular o 2D não baixa o mapa 3D.

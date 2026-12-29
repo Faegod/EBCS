@@ -66,9 +66,15 @@
   }
   function match(event,g) {
     const sides=[g.a,g.b].map(id=>event.teams.find(t=>t.id===id));
-    const stage=g.series ? (g.series===3?'Final':'Semifinal '+g.series)+' · Mapa '+g.index : g.round+'ª rodada';
+    const serie=g.series && event.playoffs?.series.find(s=>s.id===g.series);
+    const format=serie?.format || g.index || 1;
+    const stage=g.series ? (g.series===3?'Grande final':'Semifinal '+g.series)+(format>1 ? ' · Mapa '+g.index : '') : g.round+'ª rodada';
+    const phase=g.series===3 ? {id:'grande-final',name:'Grande final',order:101} : g.series ? {id:'semifinal',name:'Semifinal',order:100}
+      : g.round ? {id:'rodada-'+g.round,name:g.round+'ª rodada',order:g.round} : null;
+    const champion=event.teams.find(t=>t.id===event.playoffs?.series.find(s=>s.id===3)?.winner)?.name;
     return {title:event.title || 'BootCamp Natalino',kind:event.kind || 'campeonato',date:event.date || '2026-12-27',
       a:sides[0].name,b:sides[1].name,map:g.map,arena:g.arena,score:g.score.join(' × '),stage,
+      phase,series:g.series,index:g.index,format,champion,
       replay:replayFor(event,g),demo:published.find(d=>d.jogo===g.id && radar(d.map)===radar(g.map) && d.date===(event.date || '2026-12-27'))?.id,
       log:g.log && Number.isInteger(event.id) && Number.isInteger(g.id) ? [event.id,g.id] : null,
       rows:sides.flatMap(t=>t.players.map(p=>({nick:p.nick,team:t.name,...g.stats.find(s=>s.id===p.id)})))};
@@ -141,7 +147,7 @@
           `<td class="ac-${key}">${number(r[key])}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>`).join('');
   }
-  const kindName={campeonato:'Campeonato',mix:'Mix',lan:'LAN',table:'Tabela antiga'};
+  const kindName={campeonato:'Campeonato',mix:'Mix',lan:'LAN',table:'Tabelas'};
   const date=g=>g.date?.slice(0,10).split('-').reverse().join('/');
   const supported=['ancient','anubis','cache','dust2','inferno','mirage','nuke'];
   const radar=name=>normalize(name).replace(/^de_/,'').replaceAll(' ','').replace(/^dustii$/,'dust2');
@@ -232,19 +238,91 @@
     if (mode==='demo') pick(file=>watch(game,key,'3d',file));
     else watch(game,key,mode);
   }
-  function entry(g,i,admin) {
-    const meta=[g.stage,g.map,g.arena].filter(Boolean).join(' · ');
-    const desc=g.kind==='table' ? g.title+' · '+g.rows.length+' registros' : meta || 'Partida';
+  const plural=(n,one,many)=>n+' '+(n===1?one:many);
+  const slug=value=>normalize(value).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const longDate=new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const when=g=>/^\d{4}-\d\d-\d\d/.test(g.date) ? longDate.format(new Date(g.date.slice(0,10))) : '';
+  const unique=list=>[...new Set(list.filter(Boolean))];
+  // Cada evento vira uma caixa. O campeonato ainda se divide em rodadas, semifinal e grande final.
+  function gather(games) {
+    const events=new Map();
+    for (const g of games) {
+      const old=g.kind==='table';
+      const title=old ? 'Stats de mix antigos' : g.title;
+      const id=slug((old ? '' : (g.date || '').slice(0,10)+' ')+title);
+      if (!events.has(id)) events.set(id,{id,title,kind:g.kind,date:g.date,games:[],stages:[]});
+      events.get(id).games.push(g);
+    }
+    for (const event of events.values()) {
+      event.champion=event.games.find(g=>g.champion)?.champion;
+      if (event.kind!=='campeonato') continue;
+      event.games.sort((a,b)=>(a.phase?.order || 0)-(b.phase?.order || 0) || (a.series || 0)-(b.series || 0) || (a.index || 0)-(b.index || 0));
+      const stages=new Map();
+      for (const g of event.games) {
+        const {id,name}=g.phase || {id:'partidas',name:'Partidas'};
+        if (!stages.has(id)) stages.set(id,{id,name,games:[]});
+        stages.get(id).games.push(g);
+      }
+      event.stages=[...stages.values()];
+    }
+    return [...events.values()];
+  }
+  // Uma série melhor de três mostra quantos mapas cada equipe venceu.
+  function series(games) {
+    const groups=new Map();
+    for (const g of games) groups.set(g.series,[...(groups.get(g.series) || []),g]);
+    return [...groups].map(([id,list])=>{
+      const wins=[0,0];
+      for (const g of list) {
+        const pair=scoreOf(g);
+        if (pair && pair[0]!==pair[1]) wins[Number(pair[1]>pair[0])]++;
+      }
+      const {a,b,format}=list[0];
+      return {id,list,a,b,score:format>1 ? wins.join(' × ') : list[0].score};
+    });
+  }
+  function duel({a,b,score}) {
+    const pair=scoreOf({score});
+    const side=(name,i)=>`<bdi${pair && pair[i]<pair[1-i] ? ' class="ac-lost"' : ''}>${text(name)}</bdi>`;
+    return `<span class="ac-duel">${side(a,0)}<strong>${text(score)}</strong>${side(b,1)}</span>`;
+  }
+  const mapsOf=games=>unique(games.map(g=>g.map));
+  const art=name=>window.mixMaps?.art(name) || '';
+  function eventBox(event) {
+    const maps=mapsOf(event.games);
+    const facts=event.kind==='table' ? [plural(event.games.length,'tabela','tabelas'),'sem data confirmada']
+      : [plural(event.games.length,'partida','partidas'),maps.length>2 ? maps.length+' mapas' : maps.join(' e ')];
+    return `<span class="ac-kind">${text(kindName[event.kind])}</span>
+      <span class="ac-info">${event.date ? `<time datetime="${text(event.date.slice(0,10))}">${text(when(event))}</time>` : ''}
+        <strong class="ac-name">${text(event.title)}</strong>
+        <span class="ac-facts">${text(facts.filter(Boolean).join(' · '))}</span>
+        ${event.champion ? `<span class="ac-champion">Campeão: <bdi>${text(event.champion)}</bdi></span>` : ''}</span>`;
+  }
+  function stageBox({id,name,games}) {
+    const maps=mapsOf(games);
+    const playoff=!!games[0].series;
+    const champion=id==='grande-final' && games[0].champion;
+    return `<span class="ac-photo">${id==='grande-final' ? '' : maps.slice(0,3).map(art).join('')}</span>
+      <span class="ac-info"><strong class="ac-name">${text(name)}</strong>
+        <span class="ac-facts">${text([maps.join(', '),playoff && games[0].format>1 ? 'melhor de '+games[0].format : '',plural(games.length,'partida','partidas')].filter(Boolean).join(' · '))}</span>
+        ${(playoff ? series(games) : games).map(duel).join('')}
+        ${champion ? `<span class="ac-champion">Campeão: <bdi>${text(champion)}</bdi></span>` : ''}</span>`;
+  }
+  function entry(g,admin,full) {
+    const i=g.position;
+    const place=[g.map,g.arena];
+    const meta=(full || !g.phase ? [g.stage,...place] : [g.format>1 && 'Mapa '+g.index,...place]).filter(Boolean).join(' · ');
+    const desc=g.kind==='table' ? g.title : meta || 'Partida';
     const log=admin && g.log ? '<button class="btn" type="button" data-log="'+i+'">Baixar log</button><span role="status"></span>'
       : admin ? 'Sem log arquivado' : '';
-    const actions=replayButtons(i,g,admin);
-    return `<details><summary>
-      <span class="ac-meta">${window.mixMaps?.art(g.map)||''}${text(desc)}</span>
-      <span class="ac-duel"><bdi>${text(g.a)}</bdi><strong>${text(g.score)}</strong><bdi>${text(g.b)}</bdi></span>
-      <span class="ac-more">${actions?'Frags e replay':'Frags'}</span></summary>
-      ${actions}
-      <div class="ac-sheet" data-sheet="${i}"></div>
-      <div class="ac-log">${log}</div>
+    const label=g.demo ? 'Replay 3D e 2D' : typeof g.replay==='string' ? 'Replay 2D' : g.kind==='table' ? plural(g.rows.length,'jogador','jogadores') : 'Frags';
+    return `<details class="${g.kind==='table' ? 'ac-table' : 'ac-match'}"><summary>
+      <span class="ac-meta">${art(g.map)}<span>${text(desc)}</span></span>
+      ${g.kind==='table' ? '' : duel(g)}
+      <span class="ac-more${g.demo || typeof g.replay==='string' ? ' ac-has-replay' : ''}">${label}</span></summary>
+      <div class="ac-body">${replayButtons(i,g,admin)}
+        <div class="ac-sheet" data-sheet="${i}"></div>
+        <div class="ac-log">${log}</div></div>
     </details>`;
   }
   async function download(button,[event,game],key) {
@@ -266,19 +344,15 @@
       status.textContent='Falha ao baixar o log. Confira a sessão e tente novamente.';
     } finally { button.disabled=false; }
   }
-  function mount(root,{key,current,context,search}={}) {
+  const legend='<p class="ac-legend">K, D e A são abates, mortes e assistências. FK indica o primeiro abate. Traço indica dado ausente.</p>';
+  // Com route, cada tela tem endereço (#acervo/evento/fase) e o botão Voltar retorna uma caixa.
+  function mount(root,{key,current,context,search,route}={}) {
     root.innerHTML=`<section class="acervo" aria-label="Acervo de partidas">
+      <div class="ac-back"></div>
       <div class="ac-tools">
-        <h2>Campeonatos e mixes</h2>
+        <h2 tabindex="-1">Acervo</h2>
         <button type="button" class="btn rp-local" title="O arquivo fica neste dispositivo">Abrir demo ou log</button>
         ${search?'':'<input id="archiveSearch" type="search" aria-label="Buscar no acervo" placeholder="Evento, data, mapa, time ou nick">'}
-        <select aria-label="Tipo de registro" id="archiveType">
-          <option value="">Todos os registros</option>
-          <option value="campeonato">Campeonatos</option>
-          <option value="mix">Mixes</option>
-          ${key?'<option value="lan">Logs da LAN</option>':''}
-          <option value="table">Tabelas antigas</option>
-        </select>
       </div>
       <p role="status" class="ac-count">Consultando acervo…</p>
       <div class="ac-warning" role="alert"></div>
@@ -287,28 +361,100 @@
     const section=root.querySelector('.acervo');
     const field=search || section.querySelector('#archiveSearch');
     section.querySelector('.rp-local').onclick=()=>pick(file=>watch({},null,'3d',file));
-    const type=section.querySelector('select');
+    const heading=section.querySelector('h2');
+    const back=section.querySelector('.ac-back');
     const count=section.querySelector('.ac-count');
     const list=section.querySelector('.ac-list');
     const warning=section.querySelector('.ac-warning');
-    let games;
+    const address=()=>/^#acervo\/([\w/-]+)$/.exec(location.hash)?.[1] || '';
+    let games, events, path=route ? address() : '';
+    const link=(target,style,content)=>route
+      ? `<a class="${style}" data-path="${target}" href="#acervo${target && '/'+target}">${content}</a>`
+      : `<button type="button" class="${style}" data-path="${target}">${content}</button>`;
+    const entries=(rows,full)=>rows.map(g=>entry(g,!!key,full)).join('');
+
+    function results(query) {
+      const words=query.split(/\s+/);
+      const found=games.filter(g=>words.every(w=>g.search.includes(w)));
+      back.replaceChildren();
+      heading.textContent='Resultado da busca';
+      count.textContent=found.length ? plural(found.length,'registro','registros')
+        : 'Nenhum registro encontrado. Tente outro termo.';
+      list.innerHTML=gather(found).map(event=>`<h3>${text([event.title,when(event)].filter(Boolean).join(' · '))}</h3>
+        <div class="${event.kind==='table' ? 'ac-tables' : 'ac-matches'}">${entries(event.games,true)}</div>`).join('')+(found.length ? legend : '');
+    }
+    function home() {
+      back.replaceChildren();
+      heading.textContent='Campeonatos e mixes';
+      const dated=events.filter(e=>e.kind!=='table');
+      count.textContent=dated.length ? plural(dated.length,'evento, do mais novo ao mais antigo','eventos, do mais novo ao mais antigo') : 'Nenhum evento registrado.';
+      list.innerHTML='<div class="ac-events">'+events.map(e=>link(e.id,'ac-box ac-event ac-'+e.kind,eventBox(e))).join('')+'</div>';
+    }
+    function eventScreen(event) {
+      back.innerHTML=link('','ac-return','Todos os eventos');
+      heading.textContent=event.title;
+      if (event.kind==='table') {
+        count.textContent=plural(event.games.length,'tabela','tabelas')+' sem data confirmada. Cada uma pode reunir várias partidas.';
+        list.innerHTML='<div class="ac-tables">'+entries(event.games)+'</div>'+legend;
+        return;
+      }
+      count.textContent=[when(event),plural(event.games.length,'partida','partidas'),event.champion && 'Campeão: '+event.champion].filter(Boolean).join(' · ');
+      list.innerHTML=event.stages.length
+        ? '<div class="ac-stages">'+event.stages.map(s=>link(event.id+'/'+s.id,'ac-box ac-stage ac-'+s.id,stageBox(s))).join('')+'</div>'
+        : '<div class="ac-matches">'+entries(event.games)+'</div>'+legend;
+    }
+    function stageScreen(event,stage) {
+      back.innerHTML=link(event.id,'ac-return',text(event.title));
+      heading.textContent=stage.name;
+      count.textContent=[when(event),mapsOf(stage.games).join(', '),plural(stage.games.length,'partida','partidas')].filter(Boolean).join(' · ');
+      const groups=stage.games[0].series ? series(stage.games) : [];
+      const i=event.stages.indexOf(stage);
+      const near=(item,style)=>item ? link(event.id+'/'+item.id,'ac-near '+style,text(item.name)) : '<span></span>';
+      list.innerHTML=(groups.length>1 || groups[0]?.list.length>1
+        ? groups.map(s=>`<div class="ac-series"><h3>${s.id===3 ? 'Placar da série' : 'Semifinal '+s.id}</h3>${duel(s)}</div>
+          <div class="ac-matches">${entries(s.list)}</div>`).join('')
+        : '<div class="ac-matches">'+entries(stage.games)+'</div>')+legend+
+        `<div class="ac-pager">${near(event.stages[i-1],'ac-prev')}${near(event.stages[i+1],'ac-next')}</div>`;
+    }
     function update() {
       if (!games) return;
-      const query=normalize(field.value).split(/\s+/);
-      const found=games.filter(g=>(!type.value || type.value===g.kind) && query.every(q=>g.search.includes(q)));
-      count.textContent=found.length ? found.length+' '+(found.length===1?'registro':'registros')+' · K, D e A são abates, mortes e assistências. FK indica o primeiro abate. Traço indica dado ausente.'
-        : 'Nenhum registro encontrado. Tente outro termo ou tipo.';
-      let last;
-      list.innerHTML=found.map(g=>{
-        const kind=kindName[g.kind];
-        const heading=g.kind==='table' ? 'Tabelas antigas da Glacon' :
-          [date(g),normalize(g.title).startsWith(normalize(kind))?'':kind,g.title].filter(Boolean).join(' · ');
-        const first=last!==heading;
-        last=heading;
-        const note=g.kind==='table' ? '<p>Sem data confirmada. Uma tabela pode reunir várias partidas.</p>' : '';
-        return (first?'<h3>'+text(heading)+'</h3>'+note:'')+entry(g,g.index,!!key);
-      }).join('');
+      const query=normalize(field.value);
+      if (query) return results(query);
+      const [eventId,stageId]=path.split('/');
+      const event=events.find(e=>e.id===eventId);
+      const stage=event?.stages.find(s=>s.id===stageId);
+      if (stage) stageScreen(event,stage);
+      else if (event) eventScreen(event);
+      else home();
     }
+    function go(target) {
+      const previous=path;
+      path=target;
+      field.value='';
+      update();
+      // Ao voltar, o foco retorna à caixa de onde a pessoa saiu.
+      const origin=previous.startsWith(target) && [...list.querySelectorAll('.ac-box')]
+        .find(box=>previous===box.dataset.path || previous.startsWith(box.dataset.path+'/'));
+      (origin || heading).focus({preventScroll:true});
+      if (origin) origin.scrollIntoView({block:'center'});
+      else {
+        // O menu do campeonato fica preso no topo e não pode cobrir o título.
+        const bar=document.querySelector('.navigation');
+        const covered=bar && getComputedStyle(bar).position==='sticky' ? bar.offsetHeight : 0;
+        const {top}=section.getBoundingClientRect();
+        if (top<covered || top>innerHeight/2) window.scrollBy({top:top-covered-16,behavior:'instant'});
+      }
+    }
+    function navigate() {
+      if (!section.isConnected) return window.removeEventListener('hashchange',navigate);
+      if (/^#acervo(\/|$)/.test(location.hash) && games && address()!==path) go(address());
+      else path=address();
+    }
+    if (route) window.addEventListener('hashchange',navigate);
+    else section.addEventListener('click',e=>{
+      const box=e.target.closest('[data-path]');
+      if (box) go(box.dataset.path);
+    });
     list.addEventListener('toggle',e=>{
       if (!e.target.open) return;
       const sheet=e.target.querySelector('[data-sheet]');
@@ -331,12 +477,12 @@
       }
       games=sources.flatMap(s=>s.value || []).sort((a,b)=>(b.date || '').localeCompare(a.date || ''));
       games.forEach((g,i)=>{
-        g.index=i;
-        g.search=normalize([g.title,g.date,date(g),g.stage,g.map,g.arena,g.a,g.b,
+        g.position=i;
+        g.search=normalize([kindName[g.kind],g.title,g.date,date(g),when(g),g.stage,g.map,g.arena,g.a,g.b,
           ...g.rows.flatMap(r=>[r.nick,...(r.aliases || [])])].join(' '));
       });
+      events=gather(games);
       if (!search) field.oninput=update;
-      type.onchange=update;
       update();
     };
     load();

@@ -24,6 +24,8 @@ Para montar o instalador em Windows x64 com Node 26, compilador do .NET Framewor
 
 ## Replay em 3D e 2D
 
+O Acervo mostra os eventos em caixas, do mais novo ao mais antigo. Um campeonato abre as rodadas, a semifinal e a grande final. Um mix abre as partidas direto. As tabelas sem data ficam em **Stats de mix antigos**. Cada tela tem endereço próprio, como `draft.html#acervo/2026-12-27-bootcamp-natalino/rodada-1`.
+
 Abra o [Acervo](draft.html#acervo), escolha uma partida e selecione **Assistir em 3D** ou **Assistir em 2D**. As mesmas opções aparecem na súmula do jogo. O player funciona no computador e no celular, sem programa auxiliar, em Ancient, Anubis, Cache, Dust II, Inferno, Mirage e Nuke.
 
 - **3D e 2D completos:** partidas com demo publicada em `replay/partidas/`. As posições, a mira, os tiros, as granadas e a C4 vêm da demo. As poses são recriadas a partir dos movimentos.

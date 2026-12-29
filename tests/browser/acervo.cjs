@@ -46,7 +46,7 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
     const extra=await p.evaluate(async()=>{
       await document.fonts.ready
       return Math.max(document.documentElement.scrollWidth-innerWidth,
-        ...Array.from(document.querySelectorAll('nav,table,.ac-tools,.rk-filters'),el=>el.scrollWidth-el.clientWidth))
+        ...Array.from(document.querySelectorAll('nav,table,.ac-tools,.ac-box,.ac-match summary,.rk-filters'),el=>el.scrollWidth-el.clientWidth))
     })
     assert.ok(extra<=1,name+' em '+width+'px excedeu a tela em '+extra+'px')
     if(process.env.EBCS_ACERVO_SHOTS) await p.screenshot({path:'.qa/archive-'+name+'-'+width+'.png'})
@@ -64,10 +64,55 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
   assert.match(await p.innerText('.ac-count'),/Consultando/)
   allow()
   await p.waitForSelector('.ac-warning button')
-  assert.equal(await p.locator('.ac-list details').count(),31)
+  assert.equal(await p.locator('.ac-event').count(),2)
   await p.locator('.ac-warning button').press('Enter')
-  await p.locator('.ac-list details').nth(32).waitFor()
-  assert.equal(await p.locator('.ac-list details').count(),33)
+  await p.locator('.ac-event').nth(3).waitFor()
+  // Do mais novo ao mais antigo, com as tabelas sem data no fim.
+  const boxes=await p.locator('.ac-event .ac-name').allInnerTexts()
+  assert.deepEqual(boxes,['Mix de teste','BootCamp Natalino','Mix na Glacon','Stats de mix antigos'])
+  for(const width of widths) {
+    await resize(width)
+    await layout('eventos')
+  }
+  // Campeonato em rodadas, com endereço, foco e botão Voltar.
+  await p.locator('.ac-campeonato').press('Enter')
+  assert.match(p.url(),/#acervo\/2026-12-27-bootcamp-natalino$/)
+  assert.equal(await p.locator('.acervo h2:focus').innerText(),'BootCamp Natalino')
+  assert.deepEqual(await p.locator('.ac-stage .ac-name').allInnerTexts(),['1ª rodada'])
+  for(const width of widths) {
+    await resize(width)
+    await layout('rodadas')
+  }
+  for(const width of widths) {
+    await resize(width)
+    await p.locator('.ac-rodada-1').scrollIntoViewIfNeeded()
+    await p.evaluate(()=>scrollBy(0,200))
+    await p.locator('.ac-rodada-1').press('Enter')
+    assert.match(await first.innerText(),/Mirage/)
+    const gap=await p.evaluate(()=>document.querySelector('.ac-return').getBoundingClientRect().top-document.querySelector('.navigation').getBoundingClientRect().bottom)
+    assert.ok(gap>=0,'O menu cobriu o título em '+width+'px')
+    if(width===widths.at(-1)) break
+    await p.goBack()
+    await p.waitForSelector('.ac-rodada-1:focus')
+  }
+  await p.goBack()
+  await p.waitForSelector('.ac-rodada-1:focus')
+  await p.goBack()
+  await p.waitForSelector('.ac-campeonato:focus')
+  // Mix sem rodadas mostra as partidas soltas. As tabelas ficam na própria caixa.
+  await p.locator('.ac-mix').last().press('Enter')
+  await first.waitFor()
+  assert.equal(await p.locator('.ac-match').count(),9)
+  await p.locator('.ac-return').press('Enter')
+  await p.locator('.ac-event.ac-table').press('Enter')
+  await first.waitFor()
+  assert.equal(await p.locator('.ac-list details').count(),22)
+  await first.press('Enter')
+  await p.waitForSelector('.ac-sheet table')
+  for(const width of widths) {
+    await resize(width)
+    await layout('tabelas')
+  }
   await p.fill('#search','Núke GZK')
   assert.equal(await p.locator('.ac-list details').count(),1)
   await first.press('Enter')
@@ -81,14 +126,6 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
     await layout('partida')
   }
   await p.fill('#search','')
-  await p.selectOption('#archiveType','campeonato')
-  assert.match(await first.innerText(),/Mirage/)
-  await p.selectOption('#archiveType','mix')
-  assert.match(await first.innerText(),/Nuke/)
-  await p.selectOption('#archiveType','table')
-  assert.match(await first.innerText(),/Tabela/)
-  await first.press('Enter')
-  await p.waitForSelector('.ac-sheet table')
   await p.fill('#search','sem resultado aqui')
   assert.match(await p.innerText('.ac-count'),/Nenhum registro/)
   await tab('players')
@@ -114,7 +151,11 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
   await p.fill('#playerQuery','dudi')
   assert.equal(await p.locator('#playerResults tbody tr').count(),1)
   await tab('archive')
+  await p.locator('button.ac-campeonato').press('Enter')
+  await p.locator('button.ac-rodada-1').press('Enter')
   await first.waitFor()
+  await p.locator('.ac-return').press('Enter')
+  await p.waitForSelector('.ac-rodada-1:focus')
   await p.fill('#archiveSearch','27/12/2026 mirage')
   await first.press('Enter')
   for(const width of widths){
@@ -128,6 +169,11 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
   assert.equal(readFileSync(await file.path(),'utf8'),log)
   assert.equal((await p.request.get(home+'../api/original/draft/archive/1/1/log')).status(),403)
   await p.goto(home+'jogador.html#acervo')
+  await p.locator('.ac-event.ac-table').press('Enter')
+  await first.waitFor()
+  await p.goBack()
+  await p.waitForSelector('.ac-event.ac-table:focus')
+  await p.goForward()
   await first.waitFor()
   await first.press('Enter')
   for(const width of widths){
@@ -154,7 +200,6 @@ test('Acervo e jogadores • teclado, busca, ordenação, permissões e download
   await p.reload()
   await p.waitForSelector('#liveView')
   await tab('archive')
-  await first.waitFor()
-  assert.equal(await p.locator('.ac-list details').count(),33)
+  await p.locator('.ac-event').nth(3).waitFor()
   assert.deepEqual(errors,[])
 })

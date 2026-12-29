@@ -83,7 +83,7 @@ async function gerar() {
     'replay-data.js','replay-catalog.js','replay-partidas.js',
     'draft-control.js','draft-mvp.css','draft-mvp.js','mvp-engine.js','central-maps.js','central-dados.js',
     'central.css','ranking-data.js','arena.css','arena.js','atmosfera.js','motion.css','motion.js','partidas.css',
-    'brasilia.svg','OFL.txt','assets/ct-brasilia.webp','assets/ebcs-160.webp','assets/avatares.webp',
+    'brasilia.svg','OFL.txt','assets/ct-brasilia.webp','assets/mix-poster.webp','assets/taca-poster.webp','assets/ebcs-160.webp','assets/avatares.webp',
     'assets/anton.woff2','assets/inter.woff2','assets/display.woff2','assets/Inter-LICENSE.txt','assets/Anton-LICENSE.txt']
   for(const [dir,regra] of [['assets/replays',/^[a-f0-9]{64}\.json$/],
       ['live',/\.cjs$/],['assets/maps',/\.webp$/],['assets/draft',/\.(jpg|png)$/],['times',/\.(jpg|png)$/]]) {

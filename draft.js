@@ -663,7 +663,7 @@
     search.placeholder=view==='archive' ? 'Evento, mapa, time ou nick' : 'Buscar nick ou equipe';
     search.setAttribute('aria-label',view==='archive' ? 'Buscar no acervo' : 'Buscar nick ou equipe');
     if (view==='archive') {
-      if (!root.querySelector('.acervo')) filterArchive=EBCSAcervo.mount(root,{search,current:data});
+      if (!root.querySelector('.acervo')) filterArchive=EBCSAcervo.mount(root,{search,current:data,route:true});
       return;
     }
     filterArchive=null;
@@ -730,7 +730,7 @@
     const kind = Object.keys(labels).find(k => labels[k]===slug);
     const previous = stack.at(-1);
     stack = history.state?.draft ? history.state.stack : [];
-    if (location.hash==='#acervo' && view!=='archive') {
+    if (/^#acervo(\/|$)/.test(location.hash) && view!=='archive') {
       view='archive';
       $('search').value='';
       render();
