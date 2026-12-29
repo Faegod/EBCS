@@ -48,8 +48,9 @@ test('MVP exclusivo do BootCamp Natalino, navegação por teclado, súmulas e fo
       assert.equal(await p.innerText('#mix-details [data-value=players]'),players)
       await layout()
     }
-    if(await p.isVisible('.menu')) await enter('.menu')
-    await enter('#links [href="draft.html#mvp"]')
+    // O topo da página inicial não leva mais ao MVP. A tela continua no endereço próprio.
+    assert.equal(await p.locator('#links [href^="draft.html"]').count(),0)
+    await p.goto(site+'#mvp')
     await p.waitForSelector('[data-view=mvp][aria-pressed=true]')
     await empty()
     assert.equal(await p.locator('#mvp').evaluate(el=>el.getAnimations({subtree:true}).length),0)
