@@ -8,7 +8,7 @@ const {once}=require('node:events')
 const {chromium}=require('../../tools/lan/node_modules/playwright-core')
 
 const root=path.join(__dirname,'../..')
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'}
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4','.mp3':'audio/mpeg'}
 async function open(t,webgl=true) {
   const missing=[]
   const server=http.createServer((req,res)=>{
@@ -30,8 +30,10 @@ async function open(t,webgl=true) {
   const browser=await chromium.launch({channel:'chrome',args:webgl?['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']:['--disable-3d-apis']})
   t.after(async()=>{ await browser.close(); server.close() })
   const errors=[]
-  const page=async options=>{
+  const page=async ({partida,...options}={})=>{
     const p=await browser.newPage(options)
+    // A tela da primeira visita só aparece no teste dela.
+    if(!partida) await p.addInitScript(()=>localStorage.setItem('ebcs.partida','1'))
     p.setDefaultTimeout(8000)
     p.on('pageerror',e=>errors.push(e.message))
     await p.route(url=>url.hostname!=='127.0.0.1',route=>route.abort())
@@ -135,38 +137,94 @@ const foco=p=>p.evaluate(()=>document.querySelector('.palco3d').cena3d().estado.
 const itens=p=>p.locator('.ponto3d').allTextContents()
 const abre=(p,nome)=>p.locator('.ponto3d',{hasText:nome}).evaluate(b=>b.click())
 
-test('Partida encontrada • só na primeira visita, sai sozinha e aceita toque',async t=>{
+test('Partida encontrada • cinco segundos, aceite, espera do carregamento e segunda visita',async t=>{
   const {page,errors,missing}=await open(t)
-  const tela=p=>p.locator('.partida').count()
-  const p=await page({viewport:{width:390,height:844}})
-  // Sozinha: enche as dez vagas, some e devolve a abertura da página.
-  await p.waitForSelector('.partida',{state:'detached',timeout:5000})
-  assert.equal(await p.evaluate(()=>document.documentElement.className.includes('na-partida')),false)
-  assert.ok(await p.getByRole('heading',{level:1}).isVisible())
-  await p.reload()
-  assert.equal(await tela(p),0,'voltou na segunda visita')
-  // Pedida de novo pelo endereço: o botão aceita e abre na hora.
-  const inicio=p.url()
-  await p.goto(inicio+'?partida',{waitUntil:'commit'})
-  await p.locator('.partida button').click()
-  assert.equal(await p.locator('.partida b').textContent(),'10')
-  await p.waitForSelector('.partida',{state:'detached',timeout:1500})
-  // Pelo teclado, e sem segurar a página se a foto da abertura não chegar.
-  await p.goto(inicio+'?partida',{waitUntil:'commit'})
-  await p.waitForSelector('.partida')
-  await p.keyboard.press('Tab')
-  await p.waitForSelector('.partida',{state:'detached',timeout:1500})
-  await p.route('**/ct-brasilia*',()=>{})
-  await p.goto(inicio+'?partida',{waitUntil:'commit'})
-  await p.waitForSelector('.partida')
-  await p.waitForSelector('.partida',{state:'detached',timeout:4000})
-  // Movimento reduzido e link direto para uma seção entram sem a tela.
-  assert.equal(await tela(await page({reducedMotion:'reduce'})),0)
-  await p.unroute('**/ct-brasilia*')
-  await p.evaluate(()=>localStorage.clear())
-  await p.goto('about:blank')
-  await p.goto(inicio+'#glacon')
-  assert.equal(await tela(p),0)
+  const nova=async options=>{
+    const p=await page({partida:true,viewport:{width:390,height:844},...options})
+    await p.addInitScript(()=>{
+      const toca=AudioBufferSourceNode.prototype.start
+      window.sons=[]
+      AudioBufferSourceNode.prototype.start=function(q,de){ window.sons.push(de); return toca.apply(this,arguments) }
+    })
+    return p
+  }
+  const texto=(p,s)=>p.locator(s).textContent()
+  const some=(p,timeout)=>p.waitForSelector('.partida',{state:'detached',timeout})
+
+  await Promise.all([
+    // Sem clicar: conta de 5 até 0, aceita sozinha e abre a página. Na segunda visita não volta.
+    // O navegador que bloqueia o som deixa resume() sem resposta, e nada pode travar por isso.
+    (async()=>{
+      const p=await nova()
+      await p.addInitScript(()=>{ AudioContext.prototype.resume=()=>new Promise(()=>{}) })
+      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      assert.equal(await texto(p,'.partida-tempo'),'0:05')
+      const inicio=Date.now()
+      await p.waitForSelector('.partida.aceita')
+      const passou=Date.now()-inicio
+      assert.ok(passou>4200&&passou<6500,'aceitou em '+passou+' ms')
+      await some(p,7000)
+      assert.equal(await p.evaluate(()=>document.documentElement.classList.contains('na-partida')||[...document.body.children].some(e=>e.inert)),false)
+      assert.ok(await p.getByRole('heading',{level:1}).isVisible())
+      await p.goto(p.url().split('?')[0])
+      assert.equal(await p.locator('.partida').count(),0,'voltou na segunda visita')
+    })(),
+    // Aceite antes de a página carregar: para em 9 de 10 e só confirma depois.
+    (async()=>{
+      const p=await nova()
+      let solta
+      const presa=new Promise(ok=>{solta=ok})
+      await p.route('**/ebcs-480.webp*',async r=>{await presa;await r.continue()})
+      await p.route('**/ct-brasilia-1200*',async r=>{await presa;await r.continue()})
+      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      await p.locator('.partida-aceitar').click()
+      await p.waitForFunction(()=>document.querySelector('.partida-conta').textContent==='9 de 10 prontos')
+      await p.waitForTimeout(1500)
+      assert.equal(await texto(p,'.partida-conta'),'9 de 10 prontos')
+      assert.equal(await p.locator('.partida-vagas .pronta').count(),9)
+      assert.equal(await p.locator('.partida.confirmada').count(),0)
+      solta()
+      await p.waitForSelector('.partida.confirmada')
+      assert.equal(await p.locator('.partida-vagas .pronta').count(),10)
+      await p.waitForSelector('.partida.escolha')
+      await some(p,4000)
+      const sons=await p.evaluate(()=>window.sons)
+      assert.equal(sons.filter(s=>s===4.55).length,10,'um toque por jogador')
+      assert.ok(sons.includes(4.82),'tique da espera')
+      assert.equal(sons.at(-1),5,'confirmação por último')
+    })(),
+    // Teclado: Enter aceita, Esc pula. O botão de som silencia.
+    (async()=>{
+      const p=await nova()
+      await p.goto(p.url()+'?partida',{waitUntil:'commit'})
+      await p.waitForSelector('.partida')
+      await p.keyboard.press('Enter')
+      await p.waitForSelector('.partida.aceita')
+      await p.keyboard.press('Escape')
+      await some(p,2000)
+      await p.reload({waitUntil:'commit'})
+      const som=p.locator('.partida-som')
+      await p.waitForSelector('.partida')
+      if(await som.getAttribute('aria-pressed')==='false') await som.click()
+      await p.waitForSelector('.partida-som[aria-pressed=true]')
+      await som.click()
+      assert.equal(await som.getAttribute('aria-pressed'),'false')
+      await p.evaluate(()=>{window.sons.length=0})
+      await p.locator('.partida-aceitar').click()
+      await p.waitForSelector('.partida.confirmada')
+      assert.deepEqual(await p.evaluate(()=>window.sons),[])
+    })(),
+    // Movimento reduzido e link direto para uma seção entram sem a tela.
+    (async()=>{
+      assert.equal(await (await nova({reducedMotion:'reduce'})).locator('.partida').count(),0)
+      const p=await nova()
+      await p.evaluate(()=>localStorage.clear())
+      const inicio=p.url()
+      await p.goto('about:blank')
+      await p.goto(inicio+'#glacon')
+      assert.equal(await p.locator('.partida').count(),0)
+    })()
+  ])
   assert.deepEqual(errors,[])
   assert.deepEqual(missing,[])
 })
