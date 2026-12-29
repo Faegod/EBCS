@@ -37,8 +37,55 @@
   }
   function avatar(c,id,x,y,size) {
     if (art.faces.naturalWidth) {
-      c.drawImage(art.faces,(id%5)*240,id<5?0:240,240,240,x-size/2,y-size/2,size,size);
+      const cell = art.faces.naturalWidth/5, left = x-size/2, top = y-size/2;
+      c.save();
+      c.beginPath();
+      c.roundRect(left,top,size,size,size*.09);
+      c.clip();
+      const back = c.createLinearGradient(0,top,0,top+size);
+      back.addColorStop(0,id<5?'#343a42':'#4a3d1f');
+      back.addColorStop(1,id<5?'#15181b':'#1a1710');
+      rect(c,left,top,size,size,back);
+      // O recorte aproxima o rosto para continuar legível no celular.
+      c.drawImage(art.faces,(id%5+.12)*cell,((id<5?0:1)+.13)*cell,cell*.76,cell*.76,left,top,size,size);
+      rect(c,left,top+size-size*.03,size,size*.03,id<5?'#aab4c0':gold);
+      c.restore();
     }
+  }
+  // Partículas calculadas pelo tempo da etapa: pausar ou voltar mostra sempre o mesmo quadro.
+  const noise = n => { const v = Math.sin(n*127.1)*43758.5453; return v-Math.floor(v); };
+  function ambience(c,t) {
+    const glow = c.createRadialGradient(600,430,60,600,430,760);
+    glow.addColorStop(0,'#d6bf8314');
+    glow.addColorStop(1,'#d6bf8300');
+    rect(c,0,0,1200,960,glow);
+    c.fillStyle = gold;
+    for (let i=0;i<30;i++) {
+      const life = (noise(i)+t*(.05+.07*noise(i+40)))%1;
+      c.globalAlpha = .5*Math.sin(Math.PI*life)*(.4+.6*noise(i+80));
+      c.beginPath();
+      c.arc(1200*noise(i+120)+34*Math.sin(t*.8+i),960*(1-life),1.5+2.6*noise(i+160),0,7);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  function burst(c,x,y,since,count=26,reach=250) {
+    if (since<=0 || since>=1.3) return;
+    const out = 1-(1-since/1.3)**3;
+    c.save();
+    c.lineCap = 'round';
+    for (let i=0;i<count;i++) {
+      const angle = i/count*Math.PI*2+noise(i), far = reach*(.45+.55*noise(i+9))*out;
+      const px = x+Math.cos(angle)*far, py = y+Math.sin(angle)*far+70*since*since, tail = 26*(1-out)+3;
+      c.globalAlpha = 1-since/1.3;
+      c.strokeStyle = i%4 ? gold : ink;
+      c.lineWidth = 3+3*noise(i+30);
+      c.beginPath();
+      c.moveTo(px,py);
+      c.lineTo(px-Math.cos(angle)*tail,py-Math.sin(angle)*tail);
+      c.stroke();
+    }
+    c.restore();
   }
   function check(c,x,y,progress) {
     if (!progress) return;
@@ -79,6 +126,7 @@
     const join = ease(t,.04,.72);
     c.save();
     c.globalAlpha = join;
+    burst(c,936,366,t-3.45,34,330);
     avatar(c,7,936,366+66*(1-join),326);
     text(c,names[7],936,587,79,ink,center);
     text(c,confirmed>.4?'Confirmado':'Vaga 5',936,680,54,gold,center);
@@ -116,7 +164,7 @@
       const move=ease(t,.25+i*.92,.64);
       const assigned=ease(t,.69+i*.92,.49);
       rect(c,64,y-76,1072,2,rule);
-      avatar(c,id,148,y,140);
+      avatar(c,id,148,y,132);
       text(c,names[id],248,y,62);
       c.save();
       c.globalAlpha=move;
@@ -156,11 +204,12 @@
         const swap=shuffle<0 && shuffle>=-5 && shuffle%2!==0;
         const team=swap?1-side:side;
         const id=team===0?r+5:r;
-        avatar(c,id,x,cy,100+34*progress);
+        burst(c,x,cy,t-start-(r%2===side?0:.18)-.62,14,120);
+        avatar(c,id,x,cy,100+24*progress);
         c.save();
         c.globalAlpha=1-ease(progress,0,.2)+ease(progress,.68,.32);
         const inTeam=progress>.5;
-        text(c,names[id],inTeam?x+132:x,inTeam?cy:cy+64,inTeam?58:44,ink,center);
+        text(c,names[id],inTeam?x+142:x,inTeam?cy:cy+64,inTeam?54:44,ink,center);
         c.restore();
       }
     }
@@ -189,12 +238,14 @@
   }
 
   window.mixStory={
-    durations:[6,6,7,8,10,8,7,7],
+    burst,
+    durations:[6,6,7,8,10,8,7,6],
     videos:{1:'assets/chegada.mp4',6:'assets/mix.mp4',7:'assets/taca.mp4'},
     draw(canvas,index,t,video){
       const c=canvas.getContext('2d');
       c.save();
       rect(c,0,0,1200,960,'#0c0d0e');
+      if(!this.videos[index]) ambience(c,t);
       if(index===0) confirmation(c,t);
       else if(index===1) videoFrame(c,video,art.arrival);
       else if(index===2) boxes(c,t);

@@ -184,25 +184,22 @@
 
   function final(ctx, t, video, art) {
     const game = video?.readyState >= 2 ? video : art?.lan;
-    const finish = ease(t, 5.45, .5);
     if (game && (game.videoWidth || game.naturalWidth)) {
-      const size = 848 - 92 * finish;
-      const x = (1200 - size) / 2;
-      const y = 130 - 36 * finish;
-      ctx.drawImage(game, x, y, size, size);
-      // Igual à máscara da bancada na seção da comunidade.
+      const y = 226, height = 675;
+      ctx.drawImage(game, 0, y, 1200, height);
+      // As bordas somem no fundo da etapa.
       for (const horizontal of [true, false]) {
-        const edge = ctx.createLinearGradient(x, y, x + (horizontal ? size : 0), y + (horizontal ? 0 : size));
+        const edge = ctx.createLinearGradient(0, y, horizontal ? 1200 : 0, y + (horizontal ? 0 : height));
         edge.addColorStop(0, '#0c0d0e');
-        edge.addColorStop(.06, '#0c0d0e00');
-        edge.addColorStop(.92, '#0c0d0e00');
+        edge.addColorStop(horizontal ? .05 : .08, '#0c0d0e00');
+        edge.addColorStop(horizontal ? .95 : .74, '#0c0d0e00');
         edge.addColorStop(1, '#0c0d0e');
-        fill(ctx, x, y, size, size, edge);
+        fill(ctx, 0, y - 1, 1200, height + 2, edge);
       }
     }
     // Cada dígito indica o vencedor de um round do mapa decisivo.
     const sequence = '211212' + '211121' + '221211' + '21121';
-    const played = sequence.slice(0, Math.floor(ease(t, .25, 5.15) * sequence.length));
+    const played = sequence.slice(0, Math.floor(ease(t, .2, 3.6) * sequence.length));
     const first = played.split('1').length - 1;
     const second = played.length - first;
     team(ctx, 1, 60, 118, 80);
@@ -217,9 +214,10 @@
       fill(ctx, 64, 210, bar, 8, gold);
       fill(ctx, 64 + bar, 210, 1072 - bar, 8, ink);
     }
-    const announce = ease(t, 5.93, .32);
+    const announce = ease(t, 4.05, .32);
+    window.mixStory.burst(ctx, 600, 868, t - 4.05, 44, 520);
     layer(ctx, announce, () => {
-      label(ctx, 'Time 1 campeão', 600, 852 + (1 - announce) * 48, 92, gold, 'center');
+      label(ctx, 'Time 1 campeão', 600, 868 + (1 - announce) * 48, 104, gold, 'center');
     });
   }
 

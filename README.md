@@ -174,15 +174,21 @@ O exemplo do quadrangular distribui uma pessoa de cada caixa por equipe. Cada co
 
 - `style.css` e `main.js` controlam a interface, o menu e a apresentação do mix.
 - `journey.css` e `journey.js` controlam a navegação e a reprodução das etapas. `scenes.js` desenha a lista, a distribuição das caixas, o sorteio e a premiação. `tournament.js` anima os pontos, as semifinais e a final.
-- A animação 3D da comunidade (`assets/mix.mp4`) roda sem som enquanto estiver visível na aba ativa. O botão pausa e retoma a cena. Com a preferência de movimento reduzido, o vídeo só começa por solicitação do visitante. Se o vídeo falhar, a página exibe `assets/mix-poster.webp`.
+- `inicio.css` e `inicio.js` cuidam das boas-vindas: brasas da abertura, luz nos cartões, placar de exemplo e confete. As partículas param fora da tela, em segundo plano, com movimento reduzido e com economia de dados.
+- As cenas 3D da página (`assets/inicio/` e `assets/acervo/mix.mp4`) rodam sem som enquanto estiverem visíveis na aba ativa. Cada uma tem seu botão de pausa. Com movimento reduzido ou economia de dados, só começam por solicitação do visitante. Se o vídeo falhar, a página exibe a capa.
 - `mix.css` e `mix.js` controlam as caixas e a comparação dos formatos.
 - `assets/` contém a logo da EBCS e versões WebP, ilustrações criadas para o projeto e fontes locais. As ilustrações são conceituais.
 - As fontes Barlow Condensed, Inter e Anton usam a SIL Open Font License. Veja `OFL.txt` e os arquivos de licença em `assets/`.
 
 ## Animações 3D
 
-O vídeo de 12 segundos e sua imagem de capa ficam em `assets/`. A página não carrega o Three.js. Para editar a cena, use `tools/lan/scene.mjs`. O renderizador local utiliza Node.js, Chrome com WebGL 2 e codificação H.264 via WebCodecs.
+Os vídeos, as capas e os retratos usam os agentes do CS2 e ficam em `assets/`. A página não carrega o Three.js. As cenas são feitas no Blender com `tools/acervo-3d/`, a partir dos arquivos da própria instalação do jogo, que é apenas lida. Os modelos pertencem à Valve.
 
-Dentro de `tools/lan/`, execute `npm ci --ignore-scripts` e `npm run render -- 0 3.7 8.12` para conferir os quadros da bancada, do microfone e da comemoração. Execute `npm run render` sem argumentos para produzir o vídeo e a capa nessa pasta. Após revisar, copie `mix.mp4` e `mix-poster.webp` para `assets/`.
+1. `node exporta.mjs <pasta do Replay CS2>` e `node exporta-armas.mjs <pasta do Replay CS2>` extraem agentes, armas e animações para `dados/`, que não vai para o Git.
+2. `python converte.py` e `python converte-armas.py` convertem as texturas.
+3. `blender -b -P inicio.py` com `CENA=versus`, `ataque`, `defesa`, `chegada`, `premio` ou `retratos` gera os quadros. `TEMPOS=1,2` tira fotos para conferir e `PARTE=0/2` divide o trabalho. `mix.py` e `final.py` fazem as cenas do Acervo.
+4. `blender -b -P filme.py -- <quadros> <quadro inicial> <saída.mp4> [quantidade]` junta os quadros. `python capas.py` monta as capas em WebP e a folha de retratos.
 
-Os personagens e a iluminação ficam em `studio.mjs`. Para editar a recepção e a premiação, veja `journey.mjs`. Execute `npm run render -- chegada`, `npm run render -- taca` e `npm run render -- avatares` para gerar os dois vídeos, as capas e os retratos. Copie os arquivos MP4 e WebP revisados para `assets/`.
+`assets/mix.mp4` é a cena de `mix.py` a partir do quadro 207, com 210 quadros, para a comemoração cair junto com o fim da partida na etapa da final.
+
+Valide a página com `node --test tests/browser/inicio.cjs`. Os bonecos anteriores continuam disponíveis em `tools/lan/`, que também guarda o Playwright usado nos testes.

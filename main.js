@@ -21,9 +21,11 @@ document.addEventListener('focusin',event => {
   if (!links.contains(event.target) && !menu.contains(event.target)) toggleMenu(false);
 });
 
-function setupCommunityVideo() {
-  const video = document.querySelector('.lan-video');
-  const toggle = document.querySelector('.lan-toggle');
+// Cada cena 3D toca só enquanto aparece na tela e tem o próprio botão de pausa.
+function setupScene(area) {
+  const video = area.querySelector('.lan-video');
+  const toggle = area.querySelector('.lan-toggle');
+  const name = toggle.dataset.nome;
   if (!('IntersectionObserver' in window)) return;
 
   let inView = false;
@@ -36,12 +38,12 @@ function setupCommunityVideo() {
   function updateControl() {
     toggle.classList.toggle('playing', !video.paused);
     toggle.setAttribute('aria-label', video.paused
-      ? 'Reproduzir animação da comunidade'
-      : 'Pausar animação da comunidade');
+      ? 'Reproduzir ' + name
+      : 'Pausar ' + name);
   }
 
   function syncPlayback() {
-    const wantsMotion = manualChoice ?? !reduced.matches;
+    const wantsMotion = manualChoice ?? !(reduced.matches || navigator.connection?.saveData);
     if (!inView || document.hidden || !wantsMotion) {
       video.pause();
     } else if (video.paused) {
@@ -84,7 +86,7 @@ function setupCommunityVideo() {
   toggle.hidden = false;
   observer.observe(video);
 }
-setupCommunityVideo();
+document.querySelectorAll('.lan-art').forEach(setupScene);
 
 // Revelar ao entrar sem esconder conteúdo quando o script não carregar.
 if ('IntersectionObserver' in window && 'animate' in Element.prototype) {

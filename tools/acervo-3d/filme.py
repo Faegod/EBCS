@@ -1,7 +1,7 @@
 """Junta os quadros em MP4. O filme começa no quadro da capa; como a cena é um ciclo, nada pula.
-Uso: blender -b -P filme.py -- pasta-dos-quadros quadro-da-capa saida.mp4"""
+Uso: blender -b -P filme.py -- pasta-dos-quadros quadro-da-capa saida.mp4 [quantidade]"""
 import bpy,sys,os
-q,k,o=sys.argv[sys.argv.index('--')+1:];k=int(k);L=sorted(os.listdir(q));L=L[k:]+L[:k];q=os.path.abspath(q)
+q,k,o,*n=sys.argv[sys.argv.index('--')+1:];k=int(k);L=sorted(os.listdir(q));L=(L[k:]+L[:k])[:int(n[0]) if n else None];q=os.path.abspath(q)
 bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;i=bpy.data.images.load(os.path.join(q,L[0]));s.render.resolution_x,s.render.resolution_y=i.size;s.render.fps=30;s.frame_start=1;s.frame_end=len(L);s.view_settings.view_transform='Standard'
 e=s.sequence_editor_create();c=e.strips;t=c.new_image('q',os.path.join(q,L[0]),1,1)
 for n in L[1:]:t.elements.append(n)
